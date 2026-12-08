@@ -698,7 +698,7 @@
                 <div class="min-w-0 flex-1">
                   <div class="mb-4 flex flex-wrap items-center gap-2">
                     <span class="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">Top 5 Sellers</span>
-                    <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>Live / refreshes every 3 seconds</span>
+                    <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>Ranking updates hourly</span>
                   </div>
                   <div class="flex items-center gap-3">
                     <span id="top-seller-rank" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 font-display text-lg font-black text-amber-300">#1</span>
@@ -711,7 +711,8 @@
                     <div><p id="top-seller-units" class="font-display text-3xl font-black text-emerald-300">—</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Units claimed</p></div>
                     <div class="border-l border-slate-700 pl-5"><p id="top-seller-price" class="font-mono text-lg font-bold text-white">—</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit price</p></div>
                   </div>
-                  <p class="mt-4 max-w-xl text-[11px] leading-relaxed text-slate-400">Ranked by completed pickup claims. The list refreshes with the admin dashboard data.</p>
+                  <p class="mt-4 max-w-xl text-[11px] leading-relaxed text-slate-400">Ranked by completed pickup claims; pending reservations are not counted. Top-five ranking recalculates every hour.</p>
+                  <p id="top-seller-updated-at" class="mt-1 text-[10px] font-mono text-slate-500">Ranking updated — PHT</p>
                 </div>
                 <div class="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
                   <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] sm:h-36 sm:w-36">
@@ -3655,6 +3656,8 @@
         this._knownReservationRefs = new Set((this.reservations || []).map(x => x.ref_code));
         this._hasRenderedInitialQueue = false;
         this.topSellerIndex = 0;
+        this.topSellerProducts = this.calculateTopSellerProducts();
+        this.topSellerUpdatedAt = new Date();
 
         this.init();
       }
@@ -3710,6 +3713,8 @@
         this.startAdminRealtimeSync();
         if (this._topSellerInterval) clearInterval(this._topSellerInterval);
         this._topSellerInterval = setInterval(() => this.changeTopSellerSlide(1), 6000);
+        if (this._topSellerRankingInterval) clearInterval(this._topSellerRankingInterval);
+        this._topSellerRankingInterval = setInterval(() => this.refreshTopSellerRanking(), 60 * 60 * 1000);
 
         window.addEventListener('hashchange', () => {
           const newTab = (window.location.hash || '').replace('#', '').trim();
@@ -3736,6 +3741,10 @@
        * and dashboard KPIs every 3 seconds without full page reload.
        */
       getTopSellerProducts() {
+        return Array.isArray(this.topSellerProducts) ? this.topSellerProducts : this.calculateTopSellerProducts();
+      }
+
+      calculateTopSellerProducts() {
         const products = Array.isArray(this.catalog) ? this.catalog : Object.values(this.catalog || {});
         return products
           .filter(product => Number(product && product.units_sold) > 0)
@@ -3745,6 +3754,22 @@
             return String(a.name || '').localeCompare(String(b.name || ''));
           })
           .slice(0, 5);
+      }
+
+      refreshTopSellerRanking() {
+        const sellers = this.calculateTopSellerProducts();
+        const currentSeller = this.getTopSellerProducts()[this.topSellerIndex];
+        this.topSellerProducts = sellers;
+        this.topSellerUpdatedAt = new Date();
+
+        if (currentSeller) {
+          const currentIndex = sellers.findIndex(seller => String(seller.id) === String(currentSeller.id));
+          this.topSellerIndex = currentIndex >= 0 ? currentIndex : 0;
+        } else {
+          this.topSellerIndex = 0;
+        }
+
+        this.renderTopSellerCarousel();
       }
 
       changeTopSellerSlide(direction) {
@@ -3767,6 +3792,16 @@
         const imageEl = document.getElementById('top-seller-image');
         const placeholderEl = document.getElementById('top-seller-image-placeholder');
         const dotsEl = document.getElementById('top-seller-dots');
+        const updatedAtEl = document.getElementById('top-seller-updated-at');
+
+        if (updatedAtEl && this.topSellerUpdatedAt) {
+          const updatedTime = new Intl.DateTimeFormat('en-PH', {
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZone: 'Asia/Manila'
+          }).format(this.topSellerUpdatedAt);
+          updatedAtEl.textContent = `Ranking updated ${updatedTime} PHT`;
+        }
 
         if (sellers.length === 0) {
           this.topSellerIndex = 0;
