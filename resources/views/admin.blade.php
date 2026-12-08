@@ -3658,6 +3658,7 @@
         this.topSellerIndex = 0;
         this.topSellerProducts = this.calculateTopSellerProducts();
         this.topSellerUpdatedAt = new Date();
+        this.topSellerImageCache = new Map();
 
         this.init();
       }
@@ -3772,6 +3773,77 @@
         this.renderTopSellerCarousel();
       }
 
+      removeWhiteProductBackground(imageEl) {
+        const originalWidth = imageEl.naturalWidth;
+        const originalHeight = imageEl.naturalHeight;
+        if (!originalWidth || !originalHeight) return null;
+
+        const scale = Math.min(1, 900 / Math.max(originalWidth, originalHeight));
+        const width = Math.max(1, Math.round(originalWidth * scale));
+        const height = Math.max(1, Math.round(originalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) return null;
+
+        try {
+          context.drawImage(imageEl, 0, 0, width, height);
+          const imageData = context.getImageData(0, 0, width, height);
+          const pixels = imageData.data;
+          const pixelCount = width * height;
+          const visited = new Uint8Array(pixelCount);
+          const queue = new Int32Array(pixelCount);
+          let head = 0;
+          let tail = 0;
+
+          const enqueueIfWhiteBackground = (pixelIndex) => {
+            if (visited[pixelIndex]) return;
+            const offset = pixelIndex * 4;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
+            const darkest = Math.min(red, green, blue);
+            const brightest = Math.max(red, green, blue);
+            if (pixels[offset + 3] === 0 || darkest < 185 || brightest - darkest > 55) return;
+
+            visited[pixelIndex] = 1;
+            queue[tail++] = pixelIndex;
+          };
+
+          for (let x = 0; x < width; x++) {
+            enqueueIfWhiteBackground(x);
+            enqueueIfWhiteBackground((height - 1) * width + x);
+          }
+          for (let y = 1; y < height - 1; y++) {
+            enqueueIfWhiteBackground(y * width);
+            enqueueIfWhiteBackground(y * width + width - 1);
+          }
+
+          while (head < tail) {
+            const pixelIndex = queue[head++];
+            const offset = pixelIndex * 4;
+            const brightness = (pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3;
+            const backgroundAlpha = Math.max(0, Math.min(1, (245 - brightness) / 55));
+            pixels[offset + 3] = Math.round(pixels[offset + 3] * backgroundAlpha);
+
+            const x = pixelIndex % width;
+            const y = Math.floor(pixelIndex / width);
+            if (x > 0) enqueueIfWhiteBackground(pixelIndex - 1);
+            if (x < width - 1) enqueueIfWhiteBackground(pixelIndex + 1);
+            if (y > 0) enqueueIfWhiteBackground(pixelIndex - width);
+            if (y < height - 1) enqueueIfWhiteBackground(pixelIndex + width);
+          }
+
+          if (tail < pixelCount * 0.005) return null;
+          context.putImageData(imageData, 0, 0);
+          return canvas.toDataURL('image/png');
+        } catch (error) {
+          return null;
+        }
+      }
+
       changeTopSellerSlide(direction) {
         const sellers = this.getTopSellerProducts();
         if (sellers.length < 2) return;
@@ -3829,16 +3901,60 @@
         if (imageEl) {
           const imagePath = String(seller.image_path || '').trim();
           if (imagePath) {
-            imageEl.hidden = false;
             imageEl.alt = seller.name ? `${seller.name} product image` : 'Top-selling product image';
-            imageEl.onerror = () => {
+            const imageUrl = /^https?:\/\//i.test(imagePath) || /^data:image\//i.test(imagePath)
+              ? imagePath
+              : ('{{ asset("") }}' + imagePath.replace(/^\/+/, ''));
+            const cacheKey = imageUrl;
+            const showPlaceholder = () => {
               imageEl.hidden = true;
               if (placeholderEl) placeholderEl.hidden = false;
             };
-            imageEl.src = /^https?:\/\//i.test(imagePath)
-              ? imagePath
-              : ('{{ asset("") }}' + imagePath.replace(/^\/+/, ''));
-            if (placeholderEl) placeholderEl.hidden = true;
+            const showImage = () => {
+              if (imageEl.dataset.sourcePath !== cacheKey) return;
+              imageEl.dataset.imageFailed = 'false';
+              imageEl.hidden = false;
+              if (placeholderEl) placeholderEl.hidden = true;
+            };
+
+            if (imageEl.dataset.sourcePath !== cacheKey) {
+              imageEl.dataset.sourcePath = cacheKey;
+              imageEl.dataset.imageFailed = 'false';
+              imageEl.hidden = true;
+              if (placeholderEl) placeholderEl.hidden = false;
+              imageEl.onerror = () => {
+                if (imageEl.dataset.sourcePath === cacheKey) {
+                  imageEl.dataset.imageFailed = 'true';
+                  showPlaceholder();
+                }
+              };
+
+              if (this.topSellerImageCache.has(cacheKey)) {
+                const cachedImage = this.topSellerImageCache.get(cacheKey);
+                imageEl.onload = showImage;
+                imageEl.src = cachedImage || imageUrl;
+              } else {
+                imageEl.onload = () => {
+                  if (imageEl.dataset.sourcePath !== cacheKey) return;
+                  const processedImage = this.removeWhiteProductBackground(imageEl);
+                  this.topSellerImageCache.set(cacheKey, processedImage);
+                  if (this.topSellerImageCache.size > 20) {
+                    this.topSellerImageCache.delete(this.topSellerImageCache.keys().next().value);
+                  }
+                  imageEl.onload = showImage;
+                  if (processedImage) imageEl.src = processedImage;
+                  else showImage();
+                };
+                imageEl.src = imageUrl;
+              }
+            } else {
+              if (imageEl.dataset.imageFailed === 'true') {
+                showPlaceholder();
+              } else {
+                imageEl.hidden = false;
+                if (placeholderEl) placeholderEl.hidden = true;
+              }
+            }
           } else {
             imageEl.hidden = true;
             if (placeholderEl) placeholderEl.hidden = false;
