@@ -10,6 +10,10 @@ use App\Models\ActivityLog;
 use App\Models\SystemUser;
 use App\Models\SupportTicket;
 use App\Models\SupportMessage;
+use App\Models\PaymentSession;
+use App\Services\CheckoutCart;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MerchController extends Controller
 {
@@ -22,7 +26,7 @@ class MerchController extends Controller
         // 1. Fetch active merchandise products for the catalog
         $products = Product::where('is_active', true)->orderBy('id', 'asc')->get();
 
-        // 2. Check for active student session and sync avatar if available in database or Supabase
+        // 2. Check for active student session and sync avatar if available in database
         $studentUser = session('student_user');
         if ($studentUser && empty($studentUser['avatar'])) {
             try {
@@ -393,208 +397,115 @@ class MerchController extends Controller
     /**
      * STUDENT CHECKOUT: Save new student reservation into database
      */
-    public function storeReservation(Request $request)
+    public function storeReservation(Request $request, CheckoutCart $cart)
     {
-        // Simple input validation
+        $student = $request->session()->get('student_user');
+        abort_unless(!empty($student['student_id']), 401, 'Please sign in before reserving merchandise.');
         $validated = $request->validate([
-            'student_name' => 'required|string|max:255',
-            'student_id'   => 'required|string|max:50',
-            'department'   => 'required|string|max:255',
-            'year_level'   => 'required|string|max:50',
-            'contact'      => 'nullable|string|max:50',
-            'pickup_date'  => 'nullable|string',
-            'pickup_slot'  => 'nullable|string',
-            'items'        => 'required|array|min:1',
-            'total_amount' => 'required|numeric',
-            'notes'        => 'nullable|string',
-            'payment_method' => 'nullable|string',
-            'payment_reference' => 'nullable|string',
-            'receipt_image' => 'nullable|string',
+            'student_name' => 'required|string|max:255', 'student_id' => 'required|string|max:50',
+            'department' => 'required|string|max:255', 'year_level' => 'required|string|max:50',
+            'contact' => 'nullable|string|max:50', 'pickup_date' => 'nullable|date|after_or_equal:today',
+            'pickup_slot' => 'nullable|string|max:255', 'items' => 'required|array|min:1|max:100',
+            'total_amount' => 'required|numeric|min:0', 'notes' => 'nullable|string|max:2000',
+            'payment_method' => 'required|in:Cash on Pickup,GCash Online,Maya Online,Debit/Credit Card',
+            'payment_reference' => 'nullable|string|max:255', 'payment_token' => 'nullable|string|max:64',
+            'receipt_image' => 'nullable|string|max:7000000', 'receipt_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+        abort_unless($validated['student_id'] === $student['student_id'], 403, 'You can only place reservations for your signed-in account.');
+        $studentRecord = \App\Models\Student::where('student_id', $student['student_id'])->first();
+        abort_if($studentRecord && $studentRecord->isBanned(), 403, 'This account cannot place reservations. Please contact the ICS council.');
 
-        // Process uploaded receipt if provided
-        $receiptPath = null;
-        if ($request->hasFile('receipt_file')) {
-            $dir = public_path('uploads/receipts');
-            if (!file_exists($dir)) {
-                @mkdir($dir, 0777, true);
-            }
-            $file = $request->file('receipt_file');
-            $filename = 'receipt_' . time() . '_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
-            $file->move($dir, $filename);
-            $receiptPath = 'uploads/receipts/' . $filename;
-        } elseif (!empty($request->receipt_image)) {
-            $rawImg = trim($request->receipt_image);
-
-            // Handle base64 data URI (from mobile/desktop canvas, file reader, or direct base64)
-            if (str_contains($rawImg, ';base64,')) {
-                try {
-                    $dir = public_path('uploads/receipts');
-                    if (!file_exists($dir)) {
-                        @mkdir($dir, 0777, true);
-                    }
-
-                    $ext = 'jpg';
-                    $parts = explode(';base64,', $rawImg);
-                    if (count($parts) === 2) {
-                        $meta = strtolower($parts[0]);
-                        if (str_contains($meta, 'png')) $ext = 'png';
-                        elseif (str_contains($meta, 'webp')) $ext = 'webp';
-                        elseif (str_contains($meta, 'gif')) $ext = 'gif';
-                        else $ext = 'jpg';
-
-                        $decoded = base64_decode(str_replace(' ', '+', $parts[1]));
-                        if ($decoded !== false && strlen($decoded) > 0) {
-                            $filename = 'receipt_' . time() . '_' . Str::random(10) . '.' . $ext;
-                            $targetFilePath = $dir . DIRECTORY_SEPARATOR . $filename;
-                            if (@file_put_contents($targetFilePath, $decoded) !== false) {
-                                $receiptPath = 'uploads/receipts/' . $filename;
-                            }
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    \Log::warning('Receipt upload save warning: ' . $e->getMessage());
+        return DB::transaction(function () use ($request, $validated, $student, $cart) {
+            $payment = null;
+            $paymentData = [];
+            $method = $validated['payment_method'];
+            if (!empty($validated['payment_token'])) {
+                $payment = PaymentSession::where('token', $validated['payment_token'])->lockForUpdate()->first();
+                $paymentData = $payment?->payload ?? [];
+                if (!$payment || $paymentData['student_id'] !== $student['student_id'] || $paymentData['method'] !== $method
+                    || ($paymentData['status'] ?? '') !== 'paid' || $payment->isExpired()) {
+                    throw ValidationException::withMessages(['payment_token' => 'Payment could not be verified for this account and method. Please complete checkout first.']);
                 }
-
-                // If file writing on disk failed, keep the raw base64 data URL in DB (now longText)
-                if (empty($receiptPath)) {
-                    $receiptPath = $rawImg;
+                if ($payment->reservation_id) {
+                    $existing = Reservation::find($payment->reservation_id);
+                    if ($existing && CheckoutCart::signature($validated['items']) === $paymentData['cart_signature']) {
+                        return response()->json(['success' => true, 'reservation' => $existing, 'is_duplicate' => true, 'message' => 'Your reservation is already recorded.']);
+                    }
+                    throw ValidationException::withMessages(['payment_token' => 'This payment has already been used for a reservation.']);
                 }
-            } elseif ($rawImg !== 'images/gcash_qr.jpg' && !str_contains($rawImg, 'gcash_qr')) {
-                // Already a valid path or web URL, ignore placeholder qr codes
-                $receiptPath = $rawImg;
             }
-        }
 
-        $paymentMethod = $request->input('payment_method', 'Cash on Pickup');
-        $paymentRef = trim($request->input('payment_reference') ?? '');
-        $isRealtimeVerified = $request->boolean('payment_verified');
-        $paymentStatus = ($paymentMethod === 'Cash on Pickup')
-            ? 'Unpaid'
-            : ($isRealtimeVerified ? 'Verified' : 'Pending Verification');
-
-        // Online Payment Validation: Require either Reference Number OR Receipt Image
-        if (in_array($paymentMethod, ['GCash Online', 'Maya Online', 'Debit/Credit Card'])) {
-            if (empty($paymentRef) && empty($receiptPath)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "For {$paymentMethod}, please complete the QR/Online Test Payment, enter a Reference Number, OR upload a Receipt Screenshot.",
-                ], 422);
+            $quote = $cart->quote($validated['items'], true);
+            if ($payment && ($paymentData['cart_signature'] !== CheckoutCart::signature($quote['items']) || $paymentData['amount_centavos'] !== $quote['amount_centavos'])) {
+                throw ValidationException::withMessages(['payment_token' => 'Your cart changed after payment. Restore the paid items or contact the ICS council.']);
             }
-        }
-
-        // Moderation Check: Block banned students from placing reservations
-        $studentModCheck = \App\Models\Student::where('student_id', $validated['student_id'])->first();
-        if ($studentModCheck && $studentModCheck->isBanned()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Banned Account: Hindi ka pinapayagang mag-reserve dahil sa paglabag sa alituntunin.',
-            ], 403);
-        }
-
-        // Idempotency / Anti-Spam Check:
-        // Prevent duplicate reservations from rapid / spam clicking "Confirm and Generate Slip"
-        $recentReservation = Reservation::where('student_id', $validated['student_id'])
-            ->where('total_amount', $validated['total_amount'])
-            ->where('created_at', '>=', now()->subSeconds(10))
-            ->latest('id')
-            ->first();
-
-        if ($recentReservation) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Your reservation is already recorded in the queue!',
-                'reservation' => $recentReservation,
-                'is_duplicate' => true,
+            $reference = $method === 'Cash on Pickup' ? null : ($paymentData['reference_number'] ?? trim($validated['payment_reference'] ?? ''));
+            $receipt = $paymentData['receipt_image'] ?? null;
+            $rawReceipt = $validated['receipt_image'] ?? null;
+            if (!$payment && $method !== 'Cash on Pickup' && $rawReceipt) {
+                if (!preg_match('/^data:image\/(png|jpeg|webp);base64,(.+)$/s', $rawReceipt, $match)) {
+                    throw ValidationException::withMessages(['receipt_image' => 'Please upload a JPG, PNG or WebP receipt image.']);
+                }
+                $bytes = base64_decode($match[2], true);
+                $imageInfo = $bytes === false ? false : @getimagesizefromstring($bytes);
+                if (!$imageInfo || strlen($bytes) > 5 * 1024 * 1024 || !in_array($imageInfo['mime'], ['image/png', 'image/jpeg', 'image/webp'])) {
+                    throw ValidationException::withMessages(['receipt_image' => 'The receipt must be a valid image smaller than 5 MB.']);
+                }
+                $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$imageInfo['mime']];
+                $receipt = 'uploads/receipts/receipt_'.Str::random(24).'.'.$ext;
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('uploads/receipts'));
+                if (file_put_contents(public_path($receipt), $bytes) === false) {
+                    throw new \RuntimeException('Receipt could not be saved. Please retry.');
+                }
+            } elseif (!$payment && $method !== 'Cash on Pickup' && $request->hasFile('receipt_file')) {
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('uploads/receipts'));
+                $filename = 'receipt_'.Str::random(24).'.'.$request->file('receipt_file')->extension();
+                $request->file('receipt_file')->move(public_path('uploads/receipts'), $filename);
+                $receipt = 'uploads/receipts/'.$filename;
+            }
+            if ($method === 'Debit/Credit Card' && !$payment) {
+                throw ValidationException::withMessages(['payment_token' => 'Complete card payment through the payment portal first.']);
+            }
+            if ($method !== 'Cash on Pickup' && !$payment && !$reference && !$receipt) {
+                throw ValidationException::withMessages(['payment_reference' => 'Complete online payment or provide a reference number or receipt for council verification.']);
+            }
+            $paymentStatus = $method === 'Cash on Pickup' ? 'Unpaid' : ($payment ? (!empty($paymentData['is_test']) ? 'Test Payment' : 'Verified') : 'Pending Verification');
+            $recent = Reservation::where('student_id', $student['student_id'])->where('status', 'Pending')
+                ->where('created_at', '>=', now()->subSeconds(10))->latest('id')->first();
+            if (!$payment && $recent && $recent->payment_method === $method && $recent->items === $quote['items'] && $recent->payment_reference === ($reference ?: null)) {
+                return response()->json(['success' => true, 'reservation' => $recent, 'is_duplicate' => true, 'message' => 'Your reservation is already recorded.']);
+            }
+            $reservation = Reservation::create([
+                'ref_code' => 'ICS-'.date('Y').'-'.strtoupper(Str::random(8)),
+                'student_name' => $student['name'], 'student_id' => $student['student_id'],
+                'department' => $validated['department'], 'year_level' => $validated['year_level'],
+                'contact' => ($validated['contact'] ?? null) ?: 'Not provided',
+                'pickup_date' => $validated['pickup_date'] ?? now()->addDays(2)->toDateString(),
+                'pickup_slot' => $validated['pickup_slot'] ?? '10:30 AM - 12:30 PM (Batch 2 Midday)',
+                'items' => $quote['items'], 'total_amount' => $quote['amount_centavos'] / 100,
+                'status' => 'Pending', 'payment_method' => $method, 'payment_status' => $paymentStatus,
+                'payment_reference' => $reference ?: null, 'receipt_image' => $receipt,
+                'notes' => $validated['notes'] ?? 'Online Reservation',
             ]);
-        }
-
-        // Generate unique Reference Code (e.g. ICS-2026-X941K)
-        $refCode = 'ICS-' . date('Y') . '-' . strtoupper(Str::random(5));
-
-        // Save into reservations table with resilient database fallbacks
-        $reservationData = [
-            'ref_code'          => $refCode,
-            'student_name'      => $validated['student_name'],
-            'student_id'        => $validated['student_id'],
-            'department'        => $validated['department'],
-            'year_level'        => $validated['year_level'],
-            'contact'           => $validated['contact'] ?? 'Student Account Verified',
-            'pickup_date'       => $validated['pickup_date'] ?? date('Y-m-d', strtotime('+2 days')),
-            'pickup_slot'       => $validated['pickup_slot'] ?? '10:30 AM - 12:30 PM (Batch 2 Midday)',
-            'items'             => $validated['items'],
-            'total_amount'      => $validated['total_amount'],
-            'status'            => 'Pending',
-            'payment_method'    => $paymentMethod,
-            'payment_status'    => $paymentStatus,
-            'payment_reference' => !empty($paymentRef) ? $paymentRef : null,
-            'receipt_image'     => $receiptPath,
-            'notes'             => $validated['notes'] ?? 'Online Reservation',
-        ];
-
-        try {
-            $reservation = Reservation::create($reservationData);
-        } catch (\Throwable $dbErr) {
-            \Log::warning('Initial reservation create failed: ' . $dbErr->getMessage());
-            // Fallback: If receipt_image was too large for DB column or threw an error, store path or null and retry
-            if (!empty($reservationData['receipt_image']) && strlen($reservationData['receipt_image']) > 500) {
-                $reservationData['receipt_image'] = 'uploads/receipts/pending_receipt.png';
-            }
-            $reservation = Reservation::create($reservationData);
-        }
-
-        // Deduct available stock and increment reserved stock
-        try {
-            foreach ($validated['items'] as $item) {
-                $itemId = $item['productId'] ?? $item['id'] ?? $item['item_code'] ?? 0;
-                $prod = Product::where('item_code', $itemId)
-                    ->orWhere('id', $itemId)
-                    ->first();
-
-                if ($prod) {
-                    $qty = intval($item['quantity'] ?? 1);
-                    $prod->current_stock = max(0, $prod->current_stock - $qty);
-                    $prod->units_reserved = ($prod->units_reserved ?? 0) + $qty;
-
-                    // Also deduct stock for the specific selected size (XS, S, M, L, etc.)
-                    if (is_array($prod->sizes) && isset($item['size']) && isset($prod->sizes[$item['size']])) {
-                        $sizes = $prod->sizes;
-                        $sizes[$item['size']] = max(0, $sizes[$item['size']] - $qty);
-                        $prod->sizes = $sizes;
+            foreach ($quote['products'] as $id => $product) {
+                $product->current_stock -= $quote['quantities'][$id];
+                $product->units_reserved += $quote['quantities'][$id];
+                if (is_array($product->sizes)) {
+                    $sizes = $product->sizes;
+                    foreach ($quote['sizes'][$id] as $size => $quantity) {
+                        $sizes[$size] -= $quantity;
                     }
-                    $prod->save();
+                    $product->sizes = $sizes;
                 }
+                $product->save();
             }
-        } catch (\Throwable $stockErr) {
-            \Log::warning('Stock deduction warning: ' . $stockErr->getMessage());
-        }
-
-        // Record in Audit Trail log with GCash details
-        try {
-            $auditPaymentInfo = $paymentMethod;
-            if (!empty($paymentRef)) {
-                $auditPaymentInfo .= " [Ref: {$paymentRef}]";
+            if ($payment) {
+                $payment->update(['reservation_id' => $reservation->id]);
             }
-            if (!empty($receiptPath)) {
-                $auditPaymentInfo .= " [Receipt Attached]";
-            }
+            ActivityLog::record('CREATE', "Reservation [{$reservation->ref_code}] via {$method}: {$paymentStatus}. Total PHP ".number_format($reservation->total_amount, 2), $student['student_id'], $student['name'], 'Reservations');
 
-            ActivityLog::record(
-                'CREATE',
-                "New reservation [{$refCode}] from {$validated['student_name']} ({$validated['student_id']}) with total PHP " . number_format($validated['total_amount'], 2) . " via {$auditPaymentInfo}",
-                $validated['student_id'],
-                $validated['student_name'],
-                'Reservations'
-            );
-        } catch (\Throwable $logErr) {
-            \Log::warning('Audit log write warning: ' . $logErr->getMessage());
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Your reservation has been placed successfully!',
-            'reservation' => $reservation,
-        ]);
+            return response()->json(['success' => true, 'message' => 'Your reservation has been placed successfully!', 'reservation' => $reservation]);
+        }, 3);
     }
 
     /**
@@ -602,8 +513,13 @@ class MerchController extends Controller
      */
     public function updateReservationStatus(Request $request, $id)
     {
+        $actor = session('student_user') ?? [];
+        $authorized = (!empty($actor['email']) || !empty($actor['student_id'])) && SystemUser::where('status', 'Active')->where(function ($query) use ($actor) {
+            $query->where('email', $actor['email'] ?? '')->orWhere('user_code', $actor['student_id'] ?? '');
+        })->exists();
         $validated = $request->validate([
             'status' => 'required|in:Pending,Ready for Pickup,Claimed,Cancelled',
+            'payment_status' => 'nullable|in:Unpaid,Pending Verification,Verified,Paid on Pickup',
         ]);
 
         $reservation = is_numeric($id) ? Reservation::find($id) : Reservation::where('ref_code', $id)->first();
@@ -612,6 +528,9 @@ class MerchController extends Controller
         }
         $oldStatus = $reservation->status;
         $newStatus = $validated['status'];
+        $ownerCancellation = $newStatus === 'Cancelled' && $oldStatus !== 'Claimed'
+            && $reservation->student_id === ($actor['student_id'] ?? null) && !$request->has('payment_status');
+        abort_unless($authorized || $ownerCancellation, 403, 'Only authorized ICS officers can update payment or order status.');
 
         // Conflict prevention: If there is an unresolved support ticket for this reservation, block claiming/readying
         if (in_array($newStatus, ['Claimed', 'Ready for Pickup'])) {
@@ -627,14 +546,22 @@ class MerchController extends Controller
             }
         }
 
-        $reservation->status = $newStatus;
-        if ($request->has('payment_status')) {
-            $reservation->payment_status = $request->input('payment_status');
-        } elseif ($newStatus === 'Claimed') {
-            $reservation->payment_status = ($reservation->payment_method === 'Cash on Pickup') ? 'Paid on Pickup' : 'Verified';
-        } elseif ($newStatus === 'Ready for Pickup' && in_array($reservation->payment_method, ['GCash Online', 'Maya Online', 'Debit/Credit Card'])) {
-            $reservation->payment_status = 'Verified';
+        $paymentStatus = $reservation->payment_status;
+        if ($paymentStatus !== 'Test Payment' && $request->filled('payment_status')) {
+            $paymentStatus = $validated['payment_status'];
+            if ($paymentStatus === 'Verified' && !$reservation->payment_reference && !$reservation->receipt_image) {
+                throw ValidationException::withMessages(['payment_status' => 'Payment needs a transaction reference or receipt before verification.']);
+            }
         }
+        if (in_array($newStatus, ['Ready for Pickup', 'Claimed']) && $reservation->payment_method !== 'Cash on Pickup'
+            && !in_array($paymentStatus, ['Verified', 'Test Payment'])) {
+            throw ValidationException::withMessages(['payment_status' => 'Verify the online payment before preparing or releasing this order.']);
+        }
+        if ($newStatus === 'Claimed' && $reservation->payment_method === 'Cash on Pickup') {
+            $paymentStatus = 'Paid on Pickup';
+        }
+        $reservation->status = $newStatus;
+        $reservation->payment_status = $paymentStatus;
 
         // Set or clear physical pickup claim timestamp & releasing officer
         if ($newStatus === 'Claimed') {
@@ -2018,10 +1945,11 @@ class MerchController extends Controller
             }
         }
 
-        $query = $ticket->messages()->orderBy('created_at', 'asc');
+        $query = $ticket->messages()->orderBy('id', 'asc');
 
-        if ($request->filled('after_id')) {
-            $query->where('id', '>', (int)$request->query('after_id'));
+        if ($isPolling) {
+            $query->select('id', 'ticket_id', 'sender_type', 'sender_name', 'message', 'is_system', 'created_at')
+                  ->where('id', '>', (int)$request->query('after_id'));
         }
 
         $messages = $query->get();
@@ -2083,16 +2011,18 @@ class MerchController extends Controller
             'is_system'   => false,
         ]);
 
-        // If admin replies and ticket was 'Open', mark as 'In Progress'
+        // If admin replies and ticket was 'Open', mark as 'In Progress'; otherwise bump updated_at cleanly
         if ($request->sender_type === 'admin' && $ticket->status === 'Open') {
             $ticket->update(['status' => 'In Progress']);
+        } else {
+            $ticket->touch();
         }
 
         return response()->json([
             'success'        => true,
             'message'        => $msg,
             'message_record' => $msg,
-            'ticket'         => $ticket->fresh(['messages', 'reservation']),
+            'ticket'         => $ticket,
         ]);
     }
 

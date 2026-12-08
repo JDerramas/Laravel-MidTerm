@@ -3,7 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="ICS Integrated Computer Society Admin Console for inventory management, pickup queues, and live student support.">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>ICS Admin Console | Apparel & Merch Reservation System</title>
 
@@ -17,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  @vite('resources/css/app.css')
 
   <!-- Canvas Confetti CDN -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -32,48 +33,13 @@
 
 
   <!-- Tailwind Theme Extension: ICS Red Palette -->
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            ics: {
-              50: '#fef2f2',
-              100: '#fee2e2',
-              200: '#fecaca',
-              300: '#fca5a5',
-              400: '#f87171',
-              500: '#ef4444',
-              600: '#dc2626',
-              700: '#b91c1c',
-              800: '#991b1b',
-              900: '#7f1d1d',
-              950: '#450a0a',
-              deep: '#5a060a',
-              crimson: '#880808',
-              gold: '#f59e0b',
-              amber: '#fbbf24',
-              dark: '#0c0f17',
-              card: '#161b26'
-            }
-          },
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            display: ['"Space Grotesk"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace']
-          }
-        }
-      }
-    }
-  </script>
+
 
   <style>
-    /* Prevent horizontal page overflow on mobile devices */
+    /* Prevent horizontal page overflow without breaking sticky */
     html, body {
-      overflow-x: hidden !important;
-      max-width: 100vw !important;
-      width: 100% !important;
+      overflow-x: clip;
+      width: 100%;
       position: relative;
     }
 
@@ -84,25 +50,24 @@
     }
 
     ::-webkit-scrollbar-track {
-      background: #0c0f17;
+      background: var(--bg-ground);
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #991b1b;
+      background: var(--crimson-800);
       border-radius: 4px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: #dc2626;
+      background: var(--crimson-700);
     }
 
     /* Circuit & Binary Background Pattern */
     .ics-matrix-bg {
-      background-color: #0c0f17;
+      background-color: var(--bg-ground);
       background-image:
-        radial-gradient(circle at 15% 20%, rgba(185, 28, 28, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 50% 50%, rgba(127, 29, 29, 0.1) 0%, transparent 50%);
+        radial-gradient(circle at 15% 20%, var(--glow-red) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, var(--glow-gold) 0%, transparent 40%);
     }
 
     /* Hide scrollbar for horizontal mobile pill tabs */
@@ -116,7 +81,7 @@
     }
 
     /* Mobile View: Strictly hide desktop sidebar navigation on small phone screens (< 768px) */
-    @media screen and (max-width: 767px) {
+    @media screen and (max-width: 1023px) {
       #admin-desktop-sidebar {
         display: none !important;
         visibility: hidden !important;
@@ -125,7 +90,7 @@
         pointer-events: none !important;
       }
     }
-    @media screen and (min-width: 768px) {
+    @media screen and (min-width: 1024px) {
       #admin-desktop-sidebar {
         display: block !important;
         visibility: visible !important;
@@ -209,9 +174,79 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="{{ asset('css/ics-ui.css') }}">
+
+  <style>
+    /* Keep wide tables inside their panels and leave room for mobile controls. */
+    .admin-console .grid > *,
+    .admin-console .admin-tab-section,
+    .admin-console > [id$="-modal"] .flex > div { min-width: 0; }
+    .admin-console input:not([type="checkbox"]):not([type="radio"]),
+    .admin-console select,
+    .admin-console textarea { min-width: 0; max-width: 100%; }
+    .admin-console .admin-tab-section .overflow-x-auto {
+      max-width: 100%;
+      overscroll-behavior-inline: contain;
+    }
+    .admin-console :is(h3, h4).flex { flex-wrap: wrap; }
+    #admin-chat-messages-container,
+    .admin-console > [id$="-modal"] { overflow-wrap: anywhere; }
+    #admin-item-buyers-modal table { overflow-wrap: normal; }
+    #claimed-sort-select, #report-sort-select { flex: 1; }
+
+    @media screen and (min-width: 1024px) {
+      #admin-desktop-sidebar {
+        max-height: calc(100dvh - 7rem);
+        overflow-y: auto !important;
+      }
+    }
+    @media screen and (max-width: 1023px) {
+      #admin-mobile-hamburger-btn,
+      #mobile-nav-drawer :is(button, a),
+      .admin-tab-section :is(button, select),
+      .admin-console > [id$="-modal"] :is(button, a, input:not([type="checkbox"]), select) { min-height: 44px; }
+      #admin-mobile-hamburger-btn,
+      #mobile-nav-drawer button[aria-label],
+      .admin-console > [id$="-modal"] button[aria-label] { min-width: 44px; flex-shrink: 0; }
+      #mobile-nav-drawer {
+        max-height: 100dvh;
+        padding-bottom: env(safe-area-inset-bottom);
+        overscroll-behavior: contain;
+      }
+      #admin-mobile-bottom-nav { padding-bottom: max(.25rem, env(safe-area-inset-bottom)); }
+      #admin-mobile-bottom-nav .admin-bottom-tab { flex: 1 0 52px; min-height: 48px; }
+      #admin-mobile-bottom-nav .admin-bottom-tab svg { width: 18px; height: 18px; }
+      #admin-mobile-bottom-nav .admin-bottom-tab > span:not(.absolute) { font-size: 10px; line-height: 1.2; }
+      .admin-tab-section .overflow-x-auto > table,
+      #admin-item-buyers-modal table { min-width: 640px; }
+      .admin-console > [id$="-modal"] {
+        align-items: flex-start;
+        padding-top: max(1rem, env(safe-area-inset-top));
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      }
+      .admin-console > [id$="-modal"] > div {
+        margin-block: auto;
+        max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        overflow-y: auto;
+      }
+    }
+    @media screen and (max-width: 639px) {
+      .admin-tab-section > div.p-6,
+      .admin-tab-section .grid > div.p-6,
+      .admin-console > [id$="-modal"] > div.p-6 { padding: 1rem; }
+      .admin-console input:not([type="checkbox"]):not([type="radio"]),
+      .admin-console select,
+      .admin-console textarea { font-size: 16px; }
+      #admin-sec-usermgmt > div:first-child button { justify-content: flex-start; }
+      #admin-item-buyers-modal > div > div:last-child { align-items: stretch; }
+      #admin-item-buyers-modal > div > div:last-child > div > a { flex-basis: 100%; }
+      #admin-message-buyer-modal h3 { white-space: normal; }
+      #admin-message-buyer-modal h3 > span:last-child { display: none; }
+    }
+  </style>
 </head>
 
-<body class="ics-matrix-bg text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-ics-700 selection:text-white">
+<body class="admin-console ics-matrix-bg text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-ics-700 selection:text-white">
 
   <!-- ======================================================== -->
   <!-- TOP APP BAR & HEADER (ICS ADMIN CONSOLE) -->
@@ -221,7 +256,7 @@
       <div class="flex items-center justify-between h-18 py-2.5 gap-2 sm:gap-4">
 
         <!-- ICS Brand Identity & Emblem -->
-        <a href="{{ route('admin') }}" class="flex items-center gap-2 sm:gap-3.5 group flex-shrink-0 min-w-0">
+        <a href="{{ route('admin') }}" class="flex items-center gap-2 sm:gap-3.5 group min-w-0">
           <div class="relative w-9 h-9 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl p-0.5 bg-gradient-to-br from-amber-500 via-ics-700 to-ics-900 shadow-lg group-hover:scale-105 transition-transform duration-300">
             <img src="{{ asset('images/ics-logo.png') }}"
               alt="ICS Integrated Computer Society"
@@ -252,7 +287,7 @@
           <!-- Desktop Direct Link: Switch to Student Store Button -->
           <a
             href="{{ route('home') }}"
-            class="hidden md:flex whitespace-nowrap flex-shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900/90 hover:bg-slate-800 text-slate-100 hover:text-white border border-slate-700 hover:border-ics-600 transition items-center gap-2 shadow-sm">
+            class="hidden xl:flex whitespace-nowrap flex-shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900/90 hover:bg-slate-800 text-slate-100 hover:text-white border border-slate-700 hover:border-ics-600 transition items-center gap-2 shadow-sm">
             <svg class="w-4 h-4 text-ics-gold flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
             </svg>
@@ -260,7 +295,7 @@
           </a>
 
           <!-- Desktop Admin Account Pill (ICS Black & Red Design) -->
-          <div class="hidden sm:flex whitespace-nowrap flex-shrink-0 items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-slate-900 border border-ics-900/80 shadow">
+          <div class="hidden lg:flex whitespace-nowrap flex-shrink-0 items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-slate-900 border border-ics-900/80 shadow">
             @if(!empty($studentUser['avatar']))
               <img src="{{ $studentUser['avatar'] }}" alt="Profile" class="w-8 h-8 rounded-xl object-cover border border-ics-600 shadow flex-shrink-0">
             @else
@@ -282,7 +317,7 @@
           <button
             type="button"
             onclick="icsApp.adminLogout()"
-            class="hidden sm:flex whitespace-nowrap flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800/80 hover:border-rose-600 transition items-center gap-1.5 shadow"
+            class="hidden lg:flex whitespace-nowrap flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800/80 hover:border-rose-600 transition items-center gap-1.5 shadow"
             title="Sign out of Admin Console">
             <svg class="w-4 h-4 text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
@@ -295,8 +330,8 @@
             type="button"
             id="admin-mobile-hamburger-btn"
             onclick="icsApp.toggleMobileDrawer()"
-            class="md:hidden p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-ics-700 text-slate-200 transition flex items-center justify-center focus:outline-none flex-shrink-0"
-            aria-label="Open Navigation Menu">
+            class="lg:hidden p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-ics-700 text-slate-200 transition flex items-center justify-center focus:outline-none flex-shrink-0"
+            aria-label="Open Navigation Menu" aria-controls="mobile-nav-drawer" aria-expanded="false">
             <svg class="w-4 h-4 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -311,9 +346,9 @@
   <!-- ======================================================== -->
   <!-- MOBILE OFF-CANVAS NAVIGATION DRAWER (ADMIN) -->
   <!-- ======================================================== -->
-  <div id="mobile-nav-backdrop" onclick="icsApp.closeMobileDrawer()" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm transition-opacity duration-300 md:hidden"></div>
+  <div id="mobile-nav-backdrop" onclick="icsApp.closeMobileDrawer()" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm transition-opacity duration-300 lg:hidden"></div>
 
-  <div id="mobile-nav-drawer" class="fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] z-50 bg-slate-900 border-l border-ics-900 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out md:hidden overflow-y-auto">
+  <div id="mobile-nav-drawer" class="fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] z-50 bg-slate-900 border-l border-ics-900 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto">
 
     <!-- Drawer Header -->
     <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 sticky top-0 z-10 backdrop-blur-md">
@@ -326,7 +361,7 @@
           <p class="text-[9px] text-ics-gold font-mono">Executive Management</p>
         </div>
       </div>
-      <button type="button" onclick="icsApp.closeMobileDrawer()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800">
+      <button type="button" onclick="icsApp.closeMobileDrawer()" aria-label="Close navigation menu" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -422,18 +457,18 @@
     </div>
   </div>
 
-  <main id="admin-view-container" class="flex-1 pb-28 md:pb-16 transition-opacity duration-300">
+  <main id="admin-view-container" class="flex-1 pb-28 lg:pb-16 transition-opacity duration-300">
     <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6">
 
 
       <!-- Admin Layout Grid: Sidebar Navigation + Main Panel -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- ======================================================== -->
         <!-- SIDEBAR NAVIGATION (Matching Whiteboard wireframe) -->
         <!-- Dashboard | INFO MGMT | REPORTS | USER MGMT | ACT LOGS -->
         <!-- ======================================================== -->
-        <aside id="admin-desktop-sidebar" class="hidden md:block md:col-span-4 lg:col-span-3 xl:col-span-2 2xl:col-span-2 bg-slate-900/95 rounded-3xl border border-slate-800/90 p-4 shadow-2xl sticky top-24">
+        <aside id="admin-desktop-sidebar" class="hidden lg:block lg:col-span-3 xl:col-span-2 2xl:col-span-2 bg-slate-900/95 rounded-3xl border border-slate-800/90 p-4 shadow-2xl sticky top-24">
           <div class="p-3 mb-3 bg-gradient-to-br from-ics-900/90 to-slate-950 rounded-2xl border border-ics-800/80">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-ics-800 border border-ics-600 flex items-center justify-center p-1 flex-shrink-0 shadow-md">
@@ -572,12 +607,13 @@
         <!-- ======================================================== -->
         <!-- MAIN ADMIN CONTENT AREA -->
         <!-- ======================================================== -->
-        <div class="col-span-12 md:col-span-8 lg:col-span-9 xl:col-span-10 2xl:col-span-10 space-y-6 w-full">
+        <div class="col-span-1 lg:col-span-9 xl:col-span-10 2xl:col-span-10 space-y-6 w-full min-w-0">
 
           <!-- ======================================================== -->
           <!-- MODULE 1: DASHBOARD (Sales vs Stock Analytics) -->
           <!-- ======================================================== -->
           <section id="admin-sec-dashboard" class="admin-tab-section space-y-6">
+            <div class="dashboard-heading"><div><p class="eyebrow">ICS OPERATIONS</p><h2>Your store, at a glance.</h2><p>Inventory, reservations and campus releases in one place.</p></div><span class="dashboard-date">{{ now()->format('l, d M Y') }}</span></div>
 
             <!-- Top Metric KPI Cards (Modern Executive Dashboard Design) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
@@ -654,6 +690,47 @@
               </div>
 
             </div>
+
+            <!-- LIVE TOP SELLERS CAROUSEL -->
+            <section class="relative overflow-hidden rounded-3xl border border-amber-500/20 bg-gradient-to-br from-slate-900 via-slate-950 to-[#210d13] p-5 shadow-xl sm:p-6" aria-label="Top five best-selling products" aria-roledescription="carousel">
+              <div class="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+              <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0 flex-1">
+                  <div class="mb-4 flex flex-wrap items-center gap-2">
+                    <span class="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">Top 5 Sellers</span>
+                    <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>Live / refreshes every 3 seconds</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span id="top-seller-rank" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 font-display text-lg font-black text-amber-300">#1</span>
+                    <div class="min-w-0">
+                      <h3 id="top-seller-name" class="truncate font-display text-xl font-black text-white sm:text-2xl">Loading best sellers…</h3>
+                      <p id="top-seller-code" class="mt-1 text-xs font-mono text-slate-400">Ranking claimed merchandise</p>
+                    </div>
+                  </div>
+                  <div class="mt-5 flex flex-wrap items-end gap-x-5 gap-y-2">
+                    <div><p id="top-seller-units" class="font-display text-3xl font-black text-emerald-300">—</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Units claimed</p></div>
+                    <div class="border-l border-slate-700 pl-5"><p id="top-seller-price" class="font-mono text-lg font-bold text-white">—</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit price</p></div>
+                  </div>
+                  <p class="mt-4 max-w-xl text-[11px] leading-relaxed text-slate-400">Ranked by completed pickup claims. The list refreshes with the admin dashboard data.</p>
+                </div>
+                <div class="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
+                  <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] sm:h-36 sm:w-36">
+                    <img id="top-seller-image" src="" alt="Top-selling product" class="h-full w-full object-contain p-2" hidden>
+                    <span id="top-seller-image-placeholder" class="font-display text-4xl font-black text-amber-300/60">ICS</span>
+                  </div>
+                  <div class="flex min-w-0 flex-1 flex-col justify-between self-stretch sm:min-w-[155px] sm:py-1">
+                    <div class="flex items-center justify-between sm:justify-end">
+                      <span id="top-seller-slide-count" class="rounded-full border border-slate-700 bg-slate-950/70 px-3 py-1 text-xs font-bold text-slate-300">0 / 5</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 sm:justify-end">
+                      <button type="button" onclick="icsApp.changeTopSellerSlide(-1)" aria-label="Previous top seller" class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300">&#8592;</button>
+                      <div id="top-seller-dots" class="flex items-center gap-1.5" aria-label="Top seller slide navigation"></div>
+                      <button type="button" onclick="icsApp.changeTopSellerSlide(1)" aria-label="Next top seller" class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300">&#8594;</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
 
             <!-- ======================================================== -->
             <!-- VISUAL CHARTS (DONUT / CIRCLE CHART & BAR CHART) -->
@@ -1080,7 +1157,7 @@
                         @elseif($r->status === 'Claimed') bg-emerald-950 text-emerald-300 border border-emerald-700
                         @else bg-rose-950 text-rose-300 border border-rose-700 font-extrabold @endif">
                         @if($r->status === 'Cancelled')
-                        <span class="text-rose-500 font-black mr-1">✕</span> Cancelled
+                        Cancelled
                         @else
                         {{ $r->status }}
                         @endif
@@ -1088,16 +1165,17 @@
 
                       @if($loop->first && $r->status === 'Pending')
                       <span class="fifo-queue-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm" title="First-In, First-Out: This is the earliest order placed, locked at top for priority processing">
-                        <span>🔒 1st in Queue (FIFO)</span>
+                        <svg aria-hidden="true" class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>1st in Queue (FIFO)</span>
                       </span>
                       @endif
 
                       @if($r->activeTicket)
-                      <span class="ticket-warning-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse" title="This reservation has a pending Helpdesk Support Ticket">
-                        <svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <span class="ticket-warning-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50" title="This reservation has a pending Helpdesk Support Ticket">
+                        <svg aria-hidden="true" class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
-                        <span>⚠️ ON HOLD: Active Support Ticket ({{ $r->activeTicket->ticket_code }})</span>
+                        <span>On Hold: Active Support Ticket ({{ $r->activeTicket->ticket_code }})</span>
                       </span>
                       @endif
                     </div>
@@ -1183,7 +1261,8 @@
                             <span class="text-[9px] font-bold text-white leading-tight">Click to zoom</span>
                           </div>
                           <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700 shadow flex items-center gap-1">
-                            <span>🔍 Zoom</span>
+                            <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <span>Zoom</span>
                           </span>
                         </div>
                       </div>
@@ -1225,7 +1304,7 @@
                           <svg class="w-3.5 h-3.5 text-amber-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                           </svg>
-                          <span>⚠️ Resolve Ticket [{{ $r->activeTicket->ticket_code }}]</span>
+                          <span>Resolve Ticket [{{ $r->activeTicket->ticket_code }}]</span>
                         </button>
                         @else
                         @if($r->status === 'Pending')
@@ -1369,7 +1448,7 @@
                 }
               @endphp
               <!-- Quick Stats Bar -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-xs">
                 <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/90 shadow-md">
                   <span class="block text-xs uppercase font-bold text-slate-300 tracking-wider">Total Claimed Orders</span>
                   <span id="kpi-claimed-tab-orders" class="block text-2xl sm:text-3xl font-black font-mono text-white mt-1.5">{{ count($tabClaimed) }}</span>
@@ -1396,7 +1475,7 @@
               </div>
 
               <!-- Quick Search, Sort & Bulk Action Bar -->
-              <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
+              <div class="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
                 <div class="relative flex-1">
                   <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -1611,11 +1690,11 @@
                       <span>Download Choices (Piliin kung anong merchandise ang i-download):</span>
                     </label>
                     <select id="report-scope-select" onchange="icsApp.onReportScopeChange(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-500 font-sans shadow-inner">
-                      <option value="all">📦 All Merchandise (Master Report - Lahat ng Items)</option>
+                      <option value="all">All Merchandise (Master Report - Lahat ng Items)</option>
                       <optgroup label="Single Item Reports (Isa-isang Damit / Item with Buyer Details):">
                         @foreach($salesVsStock as $rItem)
                         <option value="{{ $rItem['id'] }}">
-                          👕 {{ $rItem['name'] }} ({{ $rItem['item_code'] }}) &bull; {{ $rItem['units_sold'] }} sold &bull; {{ $rItem['buyer_count'] ?? count($rItem['buyers'] ?? []) }} buyers &bull; ₱{{ number_format($rItem['price'], 2) }}
+                          {{ $rItem['name'] }} ({{ $rItem['item_code'] }}) &bull; {{ $rItem['units_sold'] }} sold &bull; {{ $rItem['buyer_count'] ?? count($rItem['buyers'] ?? []) }} buyers &bull; ₱{{ number_format($rItem['price'], 2) }}
                         </option>
                         @endforeach
                       </optgroup>
@@ -1673,7 +1752,7 @@
               </div>
 
               <!-- Report Search & Sort Controls -->
-              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-950/70 p-3 rounded-2xl border border-slate-800 mb-4">
+              <div class="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 bg-slate-950/70 p-3 rounded-2xl border border-slate-800 mb-4">
                 <div class="relative flex-1">
                   <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -1790,8 +1869,8 @@
                             <span>PDF</span>
                           </a>
 
-                          <button type="button" onclick='icsApp.openItemBuyersModal(@json($rItem))' class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1 cursor-pointer" title="Quick view buyers on screen">
-                            <span>👁️</span>
+                          <button type="button" onclick='icsApp.openItemBuyersModal(@json($rItem))' aria-label="Quick view buyers on screen" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1 cursor-pointer" title="Quick view buyers on screen">
+                            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                           </button>
                         </div>
                       </td>
@@ -1974,7 +2053,7 @@
           <section id="admin-sec-usermgmt" class="admin-tab-section hidden space-y-6">
 
             <!-- Sub Navigation Tabs: Student Directory (Default) vs Staff Admins -->
-            <div class="flex items-center gap-3 p-1.5 rounded-2xl bg-slate-900 border border-slate-800 w-fit">
+            <div class="flex flex-col sm:flex-row items-stretch gap-3 p-1.5 rounded-2xl bg-slate-900 border border-slate-800 w-full sm:w-fit max-w-full">
               <button
                 type="button"
                 id="btn-subtab-students"
@@ -2059,23 +2138,26 @@
                       </td>
                       <td class="py-3.5 px-4 whitespace-nowrap">
                         @if($s->status === 'Banned')
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-950 text-rose-300 border border-rose-800 flex items-center gap-1 w-fit">
-                          <span>🚫</span> BANNED
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-950 text-rose-300 border border-rose-800 flex items-center gap-1.5 w-fit">
+                          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                          <span>Banned</span>
                         </span>
                         @if(!empty($s->ban_reason))
                         <span class="block text-[10px] text-rose-400 mt-1 max-w-[180px] truncate" title="{{ $s->ban_reason }}">{{ $s->ban_reason }}</span>
                         @endif
                         @elseif($s->status === 'Snoozed')
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-800 flex items-center gap-1 w-fit">
-                          <span>⚠️</span> SNOOZED (Warned)
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-800 flex items-center gap-1.5 w-fit">
+                          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 3l9 16H3L12 3z"/></svg>
+                          <span>Snoozed (Warned)</span>
                         </span>
                         <span class="block text-[10px] text-amber-300/80 mt-1">
                           Warnings: <strong class="text-amber-200">{{ $s->warning_count ?? 1 }}</strong>
                           @if($s->snoozed_until) &bull; {{ $s->snoozed_until->diffForHumans() }} @endif
                         </span>
                         @else
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1 w-fit">
-                          <span>✓</span> Active Enrolled
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1.5 w-fit">
+                          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                          <span>Active Enrolled</span>
                         </span>
                         @if(($s->warning_count ?? 0) > 0)
                         <span class="block text-[10px] text-amber-400/80 mt-0.5 font-mono">Past Warnings: {{ $s->warning_count }}</span>
@@ -2131,7 +2213,7 @@
 
               <!-- Search Empty Notice -->
               <div id="students-search-empty" class="hidden p-8 text-center bg-slate-950 rounded-2xl border border-slate-800 text-slate-400 text-xs">
-                🔍 Walang tumutugmang student account para sa iyong hinanap. Subukang baguhin ang iyong keyword.
+                Walang tumutugmang student account para sa iyong hinanap. Subukang baguhin ang iyong keyword.
               </div>
             </div>
 
@@ -2510,7 +2592,7 @@
                   <div class="p-3.5 border-t border-slate-800 bg-slate-900/90 space-y-2 pb-20 md:pb-3.5">
                     <!-- Quick Canned Replies -->
                     <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[10px] no-scrollbar">
-                      <span class="text-slate-500 font-bold uppercase text-[9px] flex-shrink-0">Quick Reply:</span>
+                      <span class="text-slate-400 font-semibold text-[11px] flex-shrink-0">Quick replies:</span>
                       <button onclick="icsApp.applyAdminCannedReply('Hello! We received your request and are reviewing your reservation details.')" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex-shrink-0 transition">Hello & review</button>
                       <button onclick="icsApp.applyAdminCannedReply('Your reservation cancellation has been approved and stocks have been restored.')" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex-shrink-0 transition">Cancel approved</button>
                       <button onclick="icsApp.applyAdminCannedReply('We have noted your size change request for your scheduled pickup.')" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex-shrink-0 transition">Size change noted</button>
@@ -2550,8 +2632,8 @@
     </div>
   </main>
 
-  <!-- Admin Fixed Mobile Bottom Icon Navigation Bar (Only for phones < 768px) -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 shadow-[0_-8px_30px_rgba(0,0,0,0.8)] px-1 py-1 flex items-center justify-between gap-0.5 safe-area-pb overflow-x-auto no-scrollbar">
+  <!-- Admin Fixed Mobile Bottom Icon Navigation Bar (Phones and tablets < 1024px) -->
+  <nav id="admin-mobile-bottom-nav" aria-label="Admin sections" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 shadow-[0_-8px_30px_rgba(0,0,0,0.8)] px-1 py-1 flex items-center justify-between gap-0.5 safe-area-pb overflow-x-auto no-scrollbar">
     <!-- Dashboard -->
     <button
       onclick="icsApp.setAdminTab('dashboard')"
@@ -2645,12 +2727,12 @@
       <div class="flex items-center justify-between pb-4 border-b border-slate-800">
         <div>
           <h3 class="text-base font-black text-white font-display flex items-center gap-2">
-            <span class="text-blue-400">✏️</span>
+            <svg aria-hidden="true" class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
             <span>Edit Reservation Item / Size</span>
           </h3>
           <p class="text-xs text-slate-400">Adjust student apparel sizing per support ticket request</p>
         </div>
-        <button type="button" onclick="icsApp.closeAdminEditReservationModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+        <button type="button" onclick="icsApp.closeAdminEditReservationModal()" aria-label="Close reservation editor" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -2741,8 +2823,8 @@
       <!-- Modal Header -->
       <div class="flex items-start justify-between pb-4 border-b border-slate-800 flex-shrink-0">
         <div class="flex items-center gap-3">
-          <div id="modal-buyer-item-img-container" class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0">
-            <span class="text-2xl">👕</span>
+          <div id="modal-buyer-item-img-container" class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0 text-slate-400">
+            <svg aria-hidden="true" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
           </div>
           <div>
             <div class="flex items-center gap-2">
@@ -2762,7 +2844,7 @@
           </div>
         </div>
 
-        <button type="button" onclick="icsApp.closeItemBuyersModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+        <button type="button" onclick="icsApp.closeItemBuyersModal()" aria-label="Close item buyers" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -2794,7 +2876,7 @@
       </div>
 
       <!-- Buyers List Table -->
-      <div class="flex-1 overflow-y-auto border border-slate-800 rounded-2xl max-h-[340px]">
+      <div class="flex-1 overflow-auto border border-slate-800 rounded-2xl max-h-[340px]">
         <table class="w-full text-left text-xs">
           <thead class="bg-slate-950 text-slate-300 uppercase font-mono font-bold text-[10px] sticky top-0 border-b border-slate-800 z-10">
             <tr>
@@ -2821,7 +2903,7 @@
         <span class="text-xs text-slate-400 font-mono">
           Download report for this item:
         </span>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <a
             id="modal-buyer-download-csv-btn"
             href="#"
@@ -2858,7 +2940,7 @@
           </h3>
           <p class="text-xs text-slate-400">Configure item details, sizing stock, and photo upload</p>
         </div>
-        <button onclick="icsApp.closeProductCrudModal()" class="text-slate-400 hover:text-white p-1">
+        <button onclick="icsApp.closeProductCrudModal()" aria-label="Close product editor" class="text-slate-400 hover:text-white p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -3002,7 +3084,7 @@
         <h3 id="user-modal-title" class="text-sm font-black text-white font-display">
           Add New System User
         </h3>
-        <button onclick="icsApp.closeUserCrudModal()" class="text-slate-400 hover:text-white">
+        <button onclick="icsApp.closeUserCrudModal()" aria-label="Close user editor" class="text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -3082,7 +3164,7 @@
         type="button"
         onclick="icsApp.closeReceiptViewModal()"
         class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 border-2 border-slate-700/80 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
-        title="Close Receipt Viewer (Esc)">
+        aria-label="Close receipt viewer" title="Close Receipt Viewer (Esc)">
         <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -3124,7 +3206,7 @@
         </div>
 
         <!-- Zoom Toolbar Controls -->
-        <div id="receipt-zoom-toolbar" class="flex items-center justify-between bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
+        <div id="receipt-zoom-toolbar" class="flex flex-wrap gap-2 items-center justify-between bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
           <span class="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
             <span>Zoom Level:</span>
@@ -3166,7 +3248,7 @@
         </div>
 
         <!-- Modal Actions -->
-        <div class="pt-3 border-t border-slate-800 flex items-center justify-between shrink-0">
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap gap-3 items-center justify-between shrink-0">
           <a id="receipt-view-download-link" href="" target="_blank" download="receipt.jpg" class="text-xs text-blue-400 hover:underline flex items-center gap-1 font-semibold">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -3192,38 +3274,39 @@
   <!-- ======================================================== -->
   <!-- MODAL: MESSAGE STUDENT BUYER ("if may itatanong yung admin don sa bibili") -->
   <!-- ======================================================== -->
-  <div id="admin-message-buyer-modal" class="hidden fixed inset-0 z-[80] overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative text-left">
-      <!-- High-contrast Extreme Corner Close Button -->
-      <button
-        type="button"
-        onclick="icsApp.closeAdminMessageBuyerModal()"
-        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 border-2 border-slate-700/80 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
-        title="Close (Esc)">
-        <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-3.5 border-b border-slate-800 pr-12">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-2xl bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center shadow-inner">
+  <div id="admin-message-buyer-modal" onclick="if(event.target === this) icsApp.closeAdminMessageBuyerModal()" class="hidden fixed inset-0 z-[80] overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 py-4 sm:py-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full shadow-2xl relative text-left flex flex-col max-h-[94vh] sm:max-h-[90vh] my-auto overflow-hidden">
+      <!-- Modal Sticky Header with High-Contrast Pinned Close Button -->
+      <div class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-5 sm:px-6 py-4 flex items-center justify-between gap-3 rounded-t-3xl flex-shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center shadow-inner flex-shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
           </div>
-          <div>
-            <h3 class="text-sm sm:text-base font-black text-white font-display flex items-center gap-2">
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-black text-white font-display flex items-center gap-2 truncate">
               <span>Message Student Buyer</span>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold">Direct Inquiry</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold flex-shrink-0">Direct Inquiry</span>
             </h3>
-            <p class="text-[11px] text-slate-400">Ask questions, clarify GCash payment, or confirm sizing directly with the buyer</p>
+            <p class="text-[11px] text-slate-400 truncate">Ask questions, clarify GCash payment, or confirm sizing directly with the buyer</p>
           </div>
         </div>
+
+        <!-- High-contrast Extreme Corner Close Button (Pinned & Always Visible) -->
+        <button
+          type="button"
+          onclick="icsApp.closeAdminMessageBuyerModal()"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 border-2 border-slate-700/80 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50 flex-shrink-0 ml-2"
+          aria-label="Close message dialog" title="Close (Esc)">
+          <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
-      <div class="mt-4 space-y-4">
+      <!-- Scrollable Modal Body -->
+      <div class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-4">
         <!-- Buyer & Order Summary Card -->
         <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 text-xs space-y-2">
           <div class="flex items-center justify-between">
@@ -3273,25 +3356,25 @@
               type="button"
               onclick="icsApp.setAdminMessageQuickPrompt('Pakisend po ng clearer screenshot ng inyong GCash receipt para ma-verify namin ang payment. Salamat!')"
               class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer">
-              💳 Request Clearer Receipt
+              Request Clearer Receipt
             </button>
             <button
               type="button"
               onclick="icsApp.setAdminMessageQuickPrompt('Gusto lang po naming i-confirm kung tama ang napili ninyong size bago namin i-prepare ang inyong order.')"
               class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
-              👕 Confirm Sizing
+              Confirm Sizing
             </button>
             <button
               type="button"
               onclick="icsApp.setAdminMessageQuickPrompt('Ready na po for pickup ang inyong merchandise sa ICS Council Office! Pakidala po ang inyong Student ID.')"
               class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">
-              📦 Ready for Pickup Notice
+              Ready for Pickup Notice
             </button>
             <button
               type="button"
               onclick="icsApp.setAdminMessageQuickPrompt('Pakicheck po ulit ang inyong GCash Reference Number dahil hindi po nag-match sa opisyal na ledger.')"
               class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
-              ⚠️ GCash Ref Mismatch
+              GCash Ref Mismatch
             </button>
           </div>
         </div>
@@ -3307,7 +3390,7 @@
         </div>
 
         <!-- Modal Action Buttons -->
-        <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onclick="icsApp.closeAdminMessageBuyerModal()"
@@ -3339,7 +3422,7 @@
         type="button"
         onclick="icsApp.closeSlipModal()"
         class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50 no-print"
-        title="Close Slip (Esc)">
+        aria-label="Close claim slip" title="Close Slip (Esc)">
         <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -3571,12 +3654,14 @@
 
         this._knownReservationRefs = new Set((this.reservations || []).map(x => x.ref_code));
         this._hasRenderedInitialQueue = false;
+        this.topSellerIndex = 0;
 
         this.init();
       }
 
       init() {
         this.updateCartBadge();
+        this.renderTopSellerCarousel();
         this.renderSizeGuide();
         this.initTracker();
         this.updateMobileDrawerContent();
@@ -3615,12 +3700,16 @@
         setTimeout(() => this.syncTableTopScrollbars(), 200);
         window.addEventListener('resize', () => {
           this.syncTableTopScrollbars();
+          if (window.matchMedia('(min-width: 1024px)').matches) this.closeMobileDrawer();
         });
 
         if (initialTab === 'dashboard') {
           this.initAdminCharts();
         }
+        this.setupAdminSupportBroadcastSync();
         this.startAdminRealtimeSync();
+        if (this._topSellerInterval) clearInterval(this._topSellerInterval);
+        this._topSellerInterval = setInterval(() => this.changeTopSellerSlide(1), 6000);
 
         window.addEventListener('hashchange', () => {
           const newTab = (window.location.hash || '').replace('#', '').trim();
@@ -3646,146 +3735,238 @@
        * Automatically syncs reservations queue, stock levels, chat helpdesk,
        * and dashboard KPIs every 3 seconds without full page reload.
        */
+      getTopSellerProducts() {
+        const products = Array.isArray(this.catalog) ? this.catalog : Object.values(this.catalog || {});
+        return products
+          .filter(product => Number(product && product.units_sold) > 0)
+          .sort((a, b) => {
+            const soldDifference = Number(b.units_sold || 0) - Number(a.units_sold || 0);
+            if (soldDifference !== 0) return soldDifference;
+            return String(a.name || '').localeCompare(String(b.name || ''));
+          })
+          .slice(0, 5);
+      }
+
+      changeTopSellerSlide(direction) {
+        const sellers = this.getTopSellerProducts();
+        if (sellers.length < 2) return;
+        this.topSellerIndex = (this.topSellerIndex + direction + sellers.length) % sellers.length;
+        this.renderTopSellerCarousel();
+      }
+
+      renderTopSellerCarousel() {
+        const sellers = this.getTopSellerProducts();
+        const nameEl = document.getElementById('top-seller-name');
+        if (!nameEl) return;
+
+        const rankEl = document.getElementById('top-seller-rank');
+        const codeEl = document.getElementById('top-seller-code');
+        const unitsEl = document.getElementById('top-seller-units');
+        const priceEl = document.getElementById('top-seller-price');
+        const countEl = document.getElementById('top-seller-slide-count');
+        const imageEl = document.getElementById('top-seller-image');
+        const placeholderEl = document.getElementById('top-seller-image-placeholder');
+        const dotsEl = document.getElementById('top-seller-dots');
+
+        if (sellers.length === 0) {
+          this.topSellerIndex = 0;
+          nameEl.textContent = 'No claimed sales yet';
+          if (rankEl) rankEl.textContent = 'N/A';
+          if (codeEl) codeEl.textContent = 'Products appear after their first completed pickup';
+          if (unitsEl) unitsEl.textContent = '0';
+          if (priceEl) priceEl.textContent = 'N/A';
+          if (countEl) countEl.textContent = '0 / 5';
+          if (imageEl) imageEl.hidden = true;
+          if (placeholderEl) placeholderEl.hidden = false;
+          if (dotsEl) dotsEl.replaceChildren();
+          return;
+        }
+
+        this.topSellerIndex = ((this.topSellerIndex % sellers.length) + sellers.length) % sellers.length;
+        const seller = sellers[this.topSellerIndex];
+        if (rankEl) rankEl.textContent = `#${this.topSellerIndex + 1}`;
+        nameEl.textContent = seller.name || 'Unnamed product';
+        if (codeEl) codeEl.textContent = seller.item_code ? `SKU ${seller.item_code}` : (seller.category || 'Merchandise');
+        if (unitsEl) unitsEl.textContent = Number(seller.units_sold || 0).toLocaleString();
+        if (priceEl) priceEl.textContent = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(seller.price || 0));
+        if (countEl) countEl.textContent = `${String(this.topSellerIndex + 1).padStart(2, '0')} / ${String(sellers.length).padStart(2, '0')}`;
+
+        if (imageEl) {
+          const imagePath = String(seller.image_path || '').trim();
+          if (imagePath) {
+            imageEl.hidden = false;
+            imageEl.alt = seller.name ? `${seller.name} product image` : 'Top-selling product image';
+            imageEl.onerror = () => {
+              imageEl.hidden = true;
+              if (placeholderEl) placeholderEl.hidden = false;
+            };
+            imageEl.src = /^https?:\/\//i.test(imagePath)
+              ? imagePath
+              : ('{{ asset("") }}' + imagePath.replace(/^\/+/, ''));
+            if (placeholderEl) placeholderEl.hidden = true;
+          } else {
+            imageEl.hidden = true;
+            if (placeholderEl) placeholderEl.hidden = false;
+          }
+        }
+
+        if (dotsEl) {
+          dotsEl.replaceChildren();
+          sellers.forEach((item, index) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = `h-2.5 w-2.5 rounded-full transition ${index === this.topSellerIndex ? 'bg-amber-300' : 'bg-slate-600 hover:bg-slate-400'}`;
+            dot.setAttribute('aria-label', `Show rank ${index + 1}: ${item.name || 'product'}`);
+            dot.setAttribute('aria-pressed', index === this.topSellerIndex ? 'true' : 'false');
+            dot.addEventListener('click', () => {
+              this.topSellerIndex = index;
+              this.renderTopSellerCarousel();
+            });
+            dotsEl.appendChild(dot);
+          });
+        }
+      }
+
+      setupAdminSupportBroadcastSync() {
+        try {
+          if ('BroadcastChannel' in window) {
+            this._adminSupportChannel = new BroadcastChannel('ics_support_sync');
+            this._adminSupportChannel.onmessage = () => {
+              this.runAdminRealtimeSyncNow();
+              if ((this.adminTab === 'support' || this.adminTab === 'helpdesk') && this.activeAdminTicketId) {
+                this.pollAdminChatNow();
+              }
+            };
+          }
+        } catch (e) {}
+        window.addEventListener('focus', () => {
+          this.runAdminRealtimeSyncNow();
+          if ((this.adminTab === 'support' || this.adminTab === 'helpdesk') && this.activeAdminTicketId) {
+            this.pollAdminChatNow();
+          }
+        });
+      }
+
+      notifyAdminSupportChannel(ticketId = null) {
+        try {
+          if (this._adminSupportChannel) {
+            this._adminSupportChannel.postMessage({ type: 'support_update', ticketId, ts: Date.now() });
+          }
+        } catch (e) {}
+      }
+
+      async runAdminRealtimeSyncNow() {
+        if (document.hidden || this._adminSyncInProgress) return;
+        this._adminSyncInProgress = true;
+        try {
+          const res = await fetch('{{ route("api.realtime.sync") }}?scope=admin', {
+            headers: {
+              'Accept': 'application/json'
+            }
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.success) return;
+
+          if (data.products) {
+            this.catalog = data.products;
+            this.renderTopSellerCarousel();
+          }
+          if (data.reservations) {
+            const prevRefs = this._knownReservationRefs || new Set();
+            const currentRefs = new Set((data.reservations || []).map(x => x.ref_code));
+
+            if (this._hasRenderedInitialQueue) {
+              const newOrders = (data.reservations || []).filter(x => !prevRefs.has(x.ref_code));
+              if (newOrders.length > 0) {
+                newOrders.forEach(no => {
+                  this.showToast(`New student order: #${no.ref_code} from ${no.student_name}!`, 'info');
+                });
+              }
+            }
+            this._knownReservationRefs = currentRefs;
+            this.reservations = data.reservations;
+          }
+          if (data.claimed_reservations) {
+            this.claimedReservations = data.claimed_reservations;
+            if (this.adminTab === 'reports') {
+              const searchVal = document.getElementById('claimed-ledger-search')?.value;
+              if (!searchVal) {
+                this.renderClaimedLedgerTable();
+              }
+            }
+          }
+          if (data.support_tickets) this.supportTickets = data.support_tickets;
+
+          if (data.metrics) {
+            const m = data.metrics;
+            const prodEl = document.getElementById('kpi-total-products');
+            if (prodEl) prodEl.textContent = m.total_products;
+
+            const stockEl = document.getElementById('kpi-total-stock');
+            if (stockEl) stockEl.textContent = Number(m.total_stock).toLocaleString();
+
+            const soldEl = document.getElementById('kpi-total-sold');
+            if (soldEl) soldEl.textContent = Number(m.total_sold).toLocaleString();
+
+            const revEl = document.getElementById('kpi-total-revenue');
+            if (revEl) revEl.textContent = '₱' + Number(m.total_revenue).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+            });
+
+            const resEl = document.getElementById('kpi-total-reserved');
+            if (resEl) resEl.textContent = Number(m.total_reserved).toLocaleString();
+
+            const pendEl = document.getElementById('kpi-pending-count');
+            if (pendEl) pendEl.textContent = m.pending_count;
+
+            const readyEl = document.getElementById('kpi-ready-count');
+            if (readyEl) readyEl.textContent = m.ready_count;
+
+            if (this.adminTab === 'dashboard') {
+              this.updateChartsRealtime(m, data.products);
+            }
+          }
+
+          if (this.adminTab === 'reservations') {
+            this.renderReservationsQueue();
+          } else if (this.adminTab === 'infomgmt') {
+            if (typeof this.renderInfoMgmtTable === 'function') this.renderInfoMgmtTable();
+          } else if (this.adminTab === 'support' || this.adminTab === 'helpdesk') {
+            this.renderAdminTicketsList();
+          }
+
+          if (data.activity_logs && Array.isArray(data.activity_logs)) {
+            const incomingLogs = data.activity_logs;
+            if (!this._lastSeenActivityLogId) {
+              this._lastSeenActivityLogId = incomingLogs.length > 0
+                ? Math.max(...incomingLogs.map(l => Number(l.id) || 0))
+                : 0;
+            } else {
+              const brandNewLogs = incomingLogs.filter(l => Number(l.id) > this._lastSeenActivityLogId);
+              if (brandNewLogs.length > 0) {
+                this._lastSeenActivityLogId = Math.max(...incomingLogs.map(l => Number(l.id) || 0));
+                this.activityLogs = incomingLogs;
+
+                const badge = document.getElementById('admin-nav-actlogs-badge');
+                if (badge) badge.textContent = incomingLogs.length;
+
+                this.renderActivityLogsTable();
+                this.renderRecentActivitySnippet();
+              }
+            }
+          }
+        } catch (err) {
+          // Transient fetch failures handled gracefully
+        } finally {
+          this._adminSyncInProgress = false;
+        }
+      }
+
       startAdminRealtimeSync() {
         if (this._adminSyncInterval) clearInterval(this._adminSyncInterval);
-        this._adminSyncInterval = setInterval(async () => {
-          if (document.hidden) return; // Skip polling when tab is not active
-          if (this._adminSyncInProgress) return;
-          this._adminSyncInProgress = true;
-          try {
-            const ticketParam = this.activeAdminTicketId ? '&ticket_id=' + encodeURIComponent(this.activeAdminTicketId) : '';
-            const res = await fetch('{{ route("api.realtime.sync") }}?scope=admin' + ticketParam, {
-              headers: {
-                'Accept': 'application/json'
-              }
-            });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!data || !data.success) return;
-
-            // 1. Synchronize in-memory collections
-            if (data.products) this.catalog = data.products;
-            if (data.reservations) {
-              const prevRefs = this._knownReservationRefs || new Set();
-              const currentRefs = new Set((data.reservations || []).map(x => x.ref_code));
-
-              if (this._hasRenderedInitialQueue) {
-                const newOrders = (data.reservations || []).filter(x => !prevRefs.has(x.ref_code));
-                if (newOrders.length > 0) {
-                  newOrders.forEach(no => {
-                    this.showToast(`New student order: #${no.ref_code} from ${no.student_name}!`, 'info');
-                  });
-                }
-              }
-              this._knownReservationRefs = currentRefs;
-              this.reservations = data.reservations;
-            }
-            if (data.claimed_reservations) {
-              this.claimedReservations = data.claimed_reservations;
-              if (this.adminTab === 'reports') {
-                const searchVal = document.getElementById('claimed-ledger-search')?.value;
-                if (!searchVal) {
-                  this.renderClaimedLedgerTable();
-                }
-              }
-            }
-            if (data.support_tickets) this.supportTickets = data.support_tickets;
-
-            // 2. Real-time Dashboard KPI updates
-            if (data.metrics) {
-              const m = data.metrics;
-              const prodEl = document.getElementById('kpi-total-products');
-              if (prodEl) prodEl.textContent = m.total_products;
-
-              const stockEl = document.getElementById('kpi-total-stock');
-              if (stockEl) stockEl.textContent = Number(m.total_stock).toLocaleString();
-
-              const soldEl = document.getElementById('kpi-total-sold');
-              if (soldEl) soldEl.textContent = Number(m.total_sold).toLocaleString();
-
-              const revEl = document.getElementById('kpi-total-revenue');
-              if (revEl) revEl.textContent = '₱' + Number(m.total_revenue).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-              });
-
-              const resEl = document.getElementById('kpi-total-reserved');
-              if (resEl) resEl.textContent = Number(m.total_reserved).toLocaleString();
-
-              const pendEl = document.getElementById('kpi-pending-count');
-              if (pendEl) pendEl.textContent = m.pending_count;
-
-              const readyEl = document.getElementById('kpi-ready-count');
-              if (readyEl) readyEl.textContent = m.ready_count;
-
-              // Dynamic real-time calculation update for Circle & Bar Charts
-              if (this.adminTab === 'dashboard') {
-                this.updateChartsRealtime(m, data.products);
-              }
-            }
-
-            // 3. Real-time view updates based on current tab
-            if (this.adminTab === 'reservations') {
-              this.renderReservationsQueue();
-            } else if (this.adminTab === 'infomgmt') {
-              if (typeof this.renderInfoMgmtTable === 'function') this.renderInfoMgmtTable();
-            } else if (this.adminTab === 'support' || this.adminTab === 'helpdesk') {
-              this.renderAdminTicketsList();
-              if (this.activeAdminTicketId && data.active_ticket && data.active_ticket.id === this.activeAdminTicketId) {
-                if (data.active_ticket.messages && Array.isArray(data.active_ticket.messages)) {
-                  const container = document.getElementById('admin-chat-messages-container');
-                  if (container) {
-                    let hasNew = false;
-                    data.active_ticket.messages.forEach(msg => {
-                      if (this._renderedAdminMsgIds && !this._renderedAdminMsgIds.has(msg.id)) {
-                        if (container.querySelector('.text-slate-500')) container.innerHTML = '';
-                        this._renderedAdminMsgIds.add(msg.id);
-                        this._adminChatLastMsgId = Math.max(this._adminChatLastMsgId || 0, msg.id);
-                        const isAdmin = msg.sender_type === 'admin';
-                        const div = this.createAdminMessageBubbleElement(msg, isAdmin);
-                        container.appendChild(div);
-                        hasNew = true;
-                      }
-                    });
-                    if (hasNew) {
-                      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-                    }
-                  }
-                }
-              }
-            }
-
-            // 4. Real-time Activity Logs Sync & LIVE SYSTEM NOTIFICATIONS (Login, Logout, Reservations, etc.)
-            if (data.activity_logs && Array.isArray(data.activity_logs)) {
-              const incomingLogs = data.activity_logs;
-              
-              if (!this._lastSeenActivityLogId) {
-                this._lastSeenActivityLogId = incomingLogs.length > 0 
-                  ? Math.max(...incomingLogs.map(l => Number(l.id) || 0)) 
-                  : 0;
-              } else {
-                const brandNewLogs = incomingLogs.filter(l => Number(l.id) > this._lastSeenActivityLogId);
-                
-                if (brandNewLogs.length > 0) {
-                  this._lastSeenActivityLogId = Math.max(...incomingLogs.map(l => Number(l.id) || 0));
-                  this.activityLogs = incomingLogs;
-
-                  // Update sidebar badge silently without toast spam
-                  const badge = document.getElementById('admin-nav-actlogs-badge');
-                  if (badge) badge.textContent = incomingLogs.length;
-
-                  // Update tables in real-time
-                  this.renderActivityLogsTable();
-                  this.renderRecentActivitySnippet();
-                }
-              }
-            }
-          } catch (err) {
-            // Transient fetch failures handled gracefully
-          } finally {
-            this._adminSyncInProgress = false;
-          }
-        }, 2000);
+        this._adminSyncInterval = setInterval(() => this.runAdminRealtimeSyncNow(), 3000);
       }
 
       // ==========================================
@@ -4065,6 +4246,7 @@
         const drawer = document.getElementById('mobile-nav-drawer');
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (drawer) drawer.classList.remove('translate-x-full');
+        document.getElementById('admin-mobile-hamburger-btn')?.setAttribute('aria-expanded', 'true');
         if (backdrop) backdrop.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
         this.updateMobileDrawerContent();
@@ -4074,6 +4256,7 @@
         const drawer = document.getElementById('mobile-nav-drawer');
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (drawer) drawer.classList.add('translate-x-full');
+        document.getElementById('admin-mobile-hamburger-btn')?.setAttribute('aria-expanded', 'false');
         if (backdrop) backdrop.classList.add('hidden');
         document.body.style.overflow = '';
       }
@@ -5850,13 +6033,12 @@
             })
           });
           const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(Object.values(data.errors || {}).flat().join(' ') || data.message || 'Payment could not be verified.');
           this.showToast('Payment verified & reservation marked Ready for Pickup!', 'success');
           this.closeReceiptViewModal();
           setTimeout(() => window.location.reload(), 800);
         } catch (e) {
-          this.showToast('Payment verified successfully!', 'success');
-          this.closeReceiptViewModal();
-          setTimeout(() => window.location.reload(), 800);
+          this.showToast(e.message || 'Unable to verify payment. Please retry.', 'error');
         }
       }
 
@@ -6120,7 +6302,7 @@
         if (match) {
           if (feedbackEl) {
             feedbackEl.className = 'text-[10px] mt-1 text-emerald-400 font-bold flex items-center gap-1';
-            feedbackEl.innerHTML = `✓ Verified Student in Database: <span class="text-white">${match.name}</span> (${match.student_id})`;
+            feedbackEl.innerHTML = `Verified Student in Database: <span class="text-white">${match.name}</span> (${match.student_id})`;
           }
           const codeInput = document.getElementById('crud-user-code');
           const nameInput = document.getElementById('crud-user-name');
@@ -6137,7 +6319,7 @@
         } else {
           if (feedbackEl) {
             feedbackEl.className = 'text-[10px] mt-1 text-amber-400 font-semibold';
-            feedbackEl.textContent = '⚠️ Paalala: Ang email ay dapat eksaktong nakatala sa student database para ma-link sa OnePass.';
+            feedbackEl.textContent = 'Paalala: Ang email ay dapat eksaktong nakatala sa student database para ma-link sa OnePass.';
           }
         }
       }
@@ -6178,7 +6360,7 @@
             const feedbackEl = document.getElementById('user-email-feedback');
             if (feedbackEl) {
               feedbackEl.className = 'text-[10px] mt-1 text-rose-400 font-bold';
-              feedbackEl.textContent = '❌ ' + errMsg;
+              feedbackEl.textContent = errMsg;
             }
             return;
           }
@@ -6363,14 +6545,14 @@
             })
           });
           const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(Object.values(data.errors || {}).flat().join(' ') || data.message || 'Order status could not be updated.');
           this.showToast(`Reservation status updated to: ${newStatus}`, 'success');
           const r = (this.reservations || []).find(x => x.id == id);
           if (r) r.status = newStatus;
           this.renderReservationsQueue();
           setTimeout(() => window.location.reload(), 800);
         } catch (e) {
-          this.showToast(`Status updated to ${newStatus}`, 'success');
-          setTimeout(() => window.location.reload(), 800);
+          this.showToast(e.message || 'Unable to update the order. Please retry.', 'error');
         }
       }
 
@@ -7097,7 +7279,7 @@
           if (productData.image_path) {
             imgContainer.innerHTML = `<img src="${productData.image_path}" class="w-full h-full object-cover">`;
           } else {
-            imgContainer.innerHTML = `<span class="text-2xl">👕</span>`;
+            imgContainer.innerHTML = `<svg aria-hidden="true" class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>`;
           }
         }
 
@@ -8162,8 +8344,8 @@
           div.className = 'flex justify-end';
           div.innerHTML = `
             <div class="max-w-[75%] bg-emerald-800 text-white rounded-2xl rounded-tr-sm p-3 shadow-md space-y-1">
-              <div class="flex items-center justify-between gap-4 text-[10px] text-emerald-200 font-mono">
-                <span class="font-bold">👑 ICS Admin (${msg.sender_name || 'Admin'})</span>
+              <div class="flex items-center justify-between gap-4 text-[10px] text-emerald-200">
+                <span class="font-bold">ICS Officer (${msg.sender_name || 'Admin'})</span>
                 <span>${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
               </div>
               <p class="text-xs leading-relaxed whitespace-pre-wrap">${msg.message}</p>
@@ -8184,81 +8366,82 @@
         return div;
       }
 
+      async pollAdminChatNow() {
+        if ((this.adminTab !== 'support' && this.adminTab !== 'helpdesk') || !this.activeAdminTicketId || document.hidden) {
+          return;
+        }
+
+        if (this._isPollingAdminChat) return;
+        this._isPollingAdminChat = true;
+
+        try {
+          const lastId = this._adminChatLastMsgId || 0;
+          const res = await fetch(`{{ url('api/support-tickets') }}/${this.activeAdminTicketId}/messages?after_id=${lastId}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.success) return;
+
+          if (data.ticket_status) {
+            const statusBadge = document.getElementById('admin-active-ticket-status-badge');
+            if (statusBadge && statusBadge.textContent !== data.ticket_status) {
+              statusBadge.textContent = data.ticket_status;
+              statusBadge.className = `px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
+                data.ticket_status === 'Resolved'
+                  ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                  : (data.ticket_status === 'In Progress' ? 'bg-amber-950 text-amber-300 border-amber-800' : 'bg-blue-950 text-blue-300 border-blue-800')
+              }`;
+            }
+          }
+
+          if (data.messages && data.messages.length > 0) {
+            const container = document.getElementById('admin-chat-messages-container');
+            if (container) {
+              if (container.querySelector('.text-slate-500')) {
+                container.innerHTML = '';
+              }
+
+              let hasNew = false;
+              data.messages.forEach(msg => {
+                if (this._renderedAdminMsgIds && this._renderedAdminMsgIds.has(msg.id)) {
+                  return;
+                }
+                if (!this._renderedAdminMsgIds) this._renderedAdminMsgIds = new Set();
+                this._renderedAdminMsgIds.add(msg.id);
+                this._adminChatLastMsgId = Math.max(this._adminChatLastMsgId || 0, msg.id);
+
+                const isAdmin = msg.sender_type === 'admin';
+                if (isAdmin) {
+                  const optBubble = container.querySelector('[data-optimistic="true"]');
+                  if (optBubble) {
+                    optBubble.removeAttribute('data-optimistic');
+                    return;
+                  }
+                }
+
+                const div = this.createAdminMessageBubbleElement(msg, isAdmin);
+                container.appendChild(div);
+                hasNew = true;
+              });
+
+              if (hasNew) {
+                if (!this._userIsScrolledUpAdminChat) {
+                  container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+                }
+              }
+            }
+          }
+        } catch (e) {
+          // Silently swallow network drop
+        } finally {
+          this._isPollingAdminChat = false;
+        }
+      }
+
       startAdminChatPoller() {
         if (this._adminChatPollInterval) {
           clearInterval(this._adminChatPollInterval);
         }
-        this._adminChatPollInterval = setInterval(async () => {
-          if ((this.adminTab !== 'support' && this.adminTab !== 'helpdesk') || !this.activeAdminTicketId || document.hidden) {
-            return;
-          }
-
-          if (this._isPollingAdminChat) return;
-          this._isPollingAdminChat = true;
-
-          try {
-            const lastId = this._adminChatLastMsgId || 0;
-            const res = await fetch(`{{ url('api/support-tickets') }}/${this.activeAdminTicketId}/messages?after_id=${lastId}`);
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!data || !data.success) return;
-
-            // Live update ticket status in UI
-            if (data.ticket_status) {
-              const statusBadge = document.getElementById('admin-active-ticket-status-badge');
-              if (statusBadge && statusBadge.textContent !== data.ticket_status) {
-                statusBadge.textContent = data.ticket_status;
-                statusBadge.className = `px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
-                  data.ticket_status === 'Resolved' 
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800' 
-                    : (data.ticket_status === 'In Progress' ? 'bg-amber-950 text-amber-300 border-amber-800' : 'bg-blue-950 text-blue-300 border-blue-800')
-                }`;
-              }
-            }
-
-            if (data.messages && data.messages.length > 0) {
-              const container = document.getElementById('admin-chat-messages-container');
-              if (container) {
-                if (container.querySelector('.text-slate-500')) {
-                  container.innerHTML = '';
-                }
-
-                let hasNew = false;
-                data.messages.forEach(msg => {
-                  if (this._renderedAdminMsgIds && this._renderedAdminMsgIds.has(msg.id)) {
-                    return;
-                  }
-                  if (!this._renderedAdminMsgIds) this._renderedAdminMsgIds = new Set();
-                  this._renderedAdminMsgIds.add(msg.id);
-                  this._adminChatLastMsgId = Math.max(this._adminChatLastMsgId || 0, msg.id);
-
-                  const isAdmin = msg.sender_type === 'admin';
-                  if (isAdmin) {
-                    const optBubble = container.querySelector('[data-optimistic="true"]');
-                    if (optBubble) {
-                      optBubble.removeAttribute('data-optimistic');
-                      return;
-                    }
-                  }
-
-                  const div = this.createAdminMessageBubbleElement(msg, isAdmin);
-                  container.appendChild(div);
-                  hasNew = true;
-                });
-
-                if (hasNew) {
-                  if (!this._userIsScrolledUpAdminChat) {
-                    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            // Silently swallow network drop
-          } finally {
-            this._isPollingAdminChat = false;
-          }
-        }, 1200);
+        this._adminChatPollInterval = setInterval(() => this.pollAdminChatNow(), 450);
       }
 
       renderAdminChatMessages(messagesOrTicket, ticket, forceScrollBottom = false) {
@@ -8334,8 +8517,8 @@
           div.setAttribute('data-optimistic', 'true');
           div.innerHTML = `
             <div class="max-w-[75%] bg-emerald-800 text-white rounded-2xl rounded-tr-sm p-3 shadow-md space-y-1">
-              <div class="flex items-center justify-between gap-4 text-[10px] text-emerald-200 font-mono">
-                <span class="font-bold">👑 ICS Admin</span>
+              <div class="flex items-center justify-between gap-4 text-[10px] text-emerald-200">
+                <span class="font-bold">ICS Officer</span>
                 <span>Just now</span>
               </div>
               <p class="text-xs leading-relaxed whitespace-pre-wrap">${text}</p>
@@ -8393,6 +8576,7 @@
                 this._adminChatCache[this.activeAdminTicketId].push(returnedMsg);
               }
             }
+            this.notifyAdminSupportChannel(this.activeAdminTicketId);
           } else {
             this.showToast(data.message || 'Failed to send admin message.', 'warning');
           }
@@ -8443,6 +8627,7 @@
             }
 
             this.showToast(`Ticket ${ticket.ticket_code} marked as ${ticket.status}!`, 'success');
+            this.notifyAdminSupportChannel(ticket.id);
             this.selectAdminTicket(ticket.id);
             this.renderAdminTicketsList();
           } else {
@@ -8734,7 +8919,7 @@
           statusClass = 'bg-emerald-950 text-emerald-300 border border-emerald-700';
         } else if (r.status === 'Cancelled') {
           statusClass = 'bg-rose-950 text-rose-300 border border-rose-700 font-extrabold';
-          statusContent = '<span class="text-rose-500 font-black mr-1">✕</span> Cancelled';
+          statusContent = 'Cancelled';
         }
 
         const purchasedAt = this.formatReservationDate(r.created_at);
@@ -8743,9 +8928,9 @@
         let warningBadgeHtml = '';
         if (activeTicket) {
           warningBadgeHtml = `
-            <span class="ticket-warning-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse" title="This reservation has a pending Helpdesk Support Ticket">
-              <svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-              <span>⚠️ ON HOLD: Active Support Ticket (${this.escapeHtml(activeTicket.ticket_code)})</span>
+            <span class="ticket-warning-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50" title="This reservation has a pending Helpdesk Support Ticket">
+              <svg aria-hidden="true" class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <span>On Hold: Active Support Ticket (${this.escapeHtml(activeTicket.ticket_code)})</span>
             </span>
           `;
         }
@@ -8767,7 +8952,8 @@
                 <span class="text-[9px] font-bold text-white leading-tight">Click to zoom</span>
               </div>
               <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700 shadow flex items-center gap-1">
-                <span>🔍 Zoom</span>
+                <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <span>Zoom</span>
               </span>
             </div>
           `;
@@ -8969,7 +9155,7 @@
               fifoBadge = document.createElement('span');
               fifoBadge.className = 'fifo-queue-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm';
               fifoBadge.title = 'Top Priority: Latest pending order';
-              fifoBadge.innerHTML = '<span>⚡ Latest Order</span>';
+              fifoBadge.innerHTML = '<span>Latest Order</span>';
               headerBadges.appendChild(fifoBadge);
             }
           } else {
@@ -8984,7 +9170,7 @@
           const statusBadge = card.querySelector('.reservation-status-badge');
           if (statusBadge) {
             if (r.status === 'Cancelled') {
-              statusBadge.innerHTML = '<span class="text-rose-500 font-black mr-1">✕</span> Cancelled';
+              statusBadge.textContent = 'Cancelled';
               statusBadge.className = 'reservation-status-badge px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-700 font-extrabold';
             } else {
               statusBadge.textContent = r.status;
@@ -9000,13 +9186,13 @@
           if (activeTicket) {
             if (!warnEl) {
               warnEl = document.createElement('span');
-              warnEl.className = 'ticket-warning-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse';
+              warnEl.className = 'ticket-warning-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
               const headerEl = card.querySelector('.reservation-header-badges');
               if (headerEl) headerEl.appendChild(warnEl);
             }
             warnEl.innerHTML = `
-              <svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-              <span>⚠️ ON HOLD: Active Support Ticket (${this.escapeHtml(activeTicket.ticket_code)})</span>
+              <svg aria-hidden="true" class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <span>On Hold: Active Support Ticket (${this.escapeHtml(activeTicket.ticket_code)})</span>
             `;
             warnEl.classList.remove('hidden');
           } else if (warnEl) {
@@ -9023,14 +9209,15 @@
                 <img
                   src="${receiptSrc}"
                   alt="Payment Receipt"
-                  class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-cyan-500/80 group-hover:border-cyan-300 shadow-lg group-hover:scale-105 group-hover:shadow-cyan-500/20 transition-all duration-200"
+                  class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-cyan-500/80 group-hover:border-cyan-300 shadow-lg transition-colors duration-200"
                 />
                 <div class="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity pointer-events-none p-1 text-center">
-                  <svg class="w-5 h-5 text-cyan-300 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                  <svg aria-hidden="true" class="w-5 h-5 text-cyan-300 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
                   <span class="text-[9px] font-bold text-white leading-tight">Click to zoom</span>
                 </div>
                 <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700 shadow flex items-center gap-1">
-                  <span>🔍 Zoom</span>
+                  <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                  <span>Zoom</span>
                 </span>
               </div>
             `;
@@ -9044,7 +9231,7 @@
                 onclick="event.stopPropagation(); icsApp.openAdminMessageBuyerModal('${r.id}')"
                 class="px-2.5 py-1 rounded-xl text-xs font-bold bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 transition flex items-center gap-1.5 cursor-pointer shadow-sm"
                 title="Message Student Buyer">
-                <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
                 <span>Message</span>
@@ -9057,8 +9244,8 @@
                   onclick="event.stopPropagation(); icsApp.setAdminTab('support'); icsApp.selectAdminTicket(${activeTicket.id});"
                   class="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/60 transition flex items-center gap-1.5 cursor-pointer shadow-sm"
                   title="This reservation has an active support ticket. Please resolve ticket before claiming.">
-                  <svg class="w-3.5 h-3.5 text-amber-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                  <span>⚠️ Resolve Ticket [${this.escapeHtml(activeTicket.ticket_code)}]</span>
+                  <svg aria-hidden="true" class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                  <span>Resolve Ticket [${this.escapeHtml(activeTicket.ticket_code)}]</span>
                 </button>
               `;
             } else {

@@ -151,8 +151,8 @@
           @if(!empty($product->image_path))
           <img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}" class="w-16 h-16 rounded-xl object-cover border border-slate-700 flex-shrink-0">
           @else
-          <div class="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl flex-shrink-0">
-            👕
+          <div class="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300 flex-shrink-0">
+            ICS
           </div>
           @endif
           <div class="min-w-0">

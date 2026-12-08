@@ -3,14 +3,14 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Official Integrated Computer Society (ICS) Apparel &amp; Merch Portal for campus uniform reservations, size guides, order tracking, and student support.">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>ICS Integrated Computer Society | Apparel & Merch Reservation System</title>
 
   <!-- Performance Optimization: DNS Prefetch & Preconnect -->
   <link rel="dns-prefetch" href="//fonts.googleapis.com">
   <link rel="dns-prefetch" href="//fonts.gstatic.com">
-  <link rel="dns-prefetch" href="//cdn.tailwindcss.com">
   <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <link rel="dns-prefetch" href="//onepass-gdbe.onrender.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  @vite('resources/css/app.css')
 
   <!-- Canvas Confetti CDN -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -31,48 +31,13 @@
 
 
   <!-- Tailwind Theme Extension: ICS Red Palette -->
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            ics: {
-              50: '#fef2f2',
-              100: '#fee2e2',
-              200: '#fecaca',
-              300: '#fca5a5',
-              400: '#f87171',
-              500: '#ef4444',
-              600: '#dc2626',
-              700: '#b91c1c',
-              800: '#991b1b',
-              900: '#7f1d1d',
-              950: '#450a0a',
-              deep: '#5a060a',
-              crimson: '#880808',
-              gold: '#f59e0b',
-              amber: '#fbbf24',
-              dark: '#0c0f17',
-              card: '#161b26'
-            }
-          },
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            display: ['"Space Grotesk"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace']
-          }
-        }
-      }
-    }
-  </script>
+
 
   <style>
-    /* Prevent any horizontal page overflow on mobile devices */
+    /* Prevent horizontal page overflow while preserving sticky headers */
     html, body {
-      overflow-x: hidden !important;
-      max-width: 100vw !important;
-      width: 100% !important;
+      overflow-x: clip;
+      width: 100%;
       position: relative;
     }
 
@@ -83,25 +48,24 @@
     }
 
     ::-webkit-scrollbar-track {
-      background: #0c0f17;
+      background: var(--bg-ground);
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #991b1b;
+      background: var(--crimson-800);
       border-radius: 4px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: #dc2626;
+      background: var(--crimson-700);
     }
 
-    /* Circuit & Binary Background Pattern */
+    /* Circuit & Ambient Background Pattern */
     .ics-matrix-bg {
-      background-color: #0c0f17;
+      background-color: var(--bg-ground);
       background-image:
-        radial-gradient(circle at 15% 20%, rgba(185, 28, 28, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 50% 50%, rgba(127, 29, 29, 0.1) 0%, transparent 50%);
+        radial-gradient(circle at 15% 20%, var(--glow-red) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, var(--glow-gold) 0%, transparent 40%);
     }
 
     /* Hide scrollbar for horizontal mobile pill tabs */
@@ -122,8 +86,8 @@
       }
 
       body.slip-modal-open {
-        background: #ffffff !important;
-        color: #000000 !important;
+        background: var(--print-paper) !important;
+        color: var(--print-ink) !important;
         margin: 0 !important;
         padding: 0 !important;
       }
@@ -147,13 +111,13 @@
         display: block !important;
         position: static !important;
         box-shadow: none !important;
-        border: 2px solid #0f172a !important;
+        border: 2px solid var(--border-subtle) !important;
         border-radius: 1rem !important;
         width: 100% !important;
         max-width: 100% !important;
         padding: 1.5rem !important;
-        background: #ffffff !important;
-        color: #000000 !important;
+        background: var(--print-paper) !important;
+        color: var(--print-ink) !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
@@ -165,35 +129,36 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="{{ asset('css/ics-ui.css') }}">
 </head>
 
-<body class="ics-matrix-bg text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-ics-700 selection:text-white">
+<body class="storefront ics-matrix-bg text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-ics-700 selection:text-white">
 
   <!-- ======================================================== -->
   <!-- TOP APP BAR & HEADER (ICS BRANDING & PROFILE) -->
   <!-- ======================================================== -->
   <header class="sticky top-0 z-40 bg-ics-dark/95 backdrop-blur-md border-b border-ics-900/80 shadow-2xl">
     <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-      <div class="flex items-center justify-between h-18 py-2">
+      <div class="flex items-center justify-between gap-2 h-18 py-2">
 
-        <!-- ICS Brand Identity & Emblem (Clean Responsive, No Midterm label) -->
-        <div class="flex items-center gap-2 sm:gap-3.5 cursor-pointer group flex-shrink-0 min-w-0" onclick="icsApp.switchPortalView('student')">
-          <div class="relative w-9 h-9 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl p-0.5 bg-gradient-to-br from-ics-gold via-ics-700 to-ics-900 shadow-lg group-hover:scale-105 transition-transform duration-300">
+        <!-- ICS Brand Identity & Emblem -->
+        <div class="flex items-center gap-2.5 sm:gap-3.5 cursor-pointer group min-w-0" onclick="icsApp.switchPortalView('student')">
+          <div class="relative w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0 rounded-2xl p-0.5 bg-gradient-to-br from-ics-gold via-ics-700 to-ics-900 shadow-lg transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none">
             <img src="{{ asset('images/ics-logo.png') }}"
               alt="ICS Integrated Computer Society"
               class="w-full h-full object-contain rounded-xl bg-ics-950 p-0.5">
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-1 sm:gap-2">
-              <h1 class="text-xs sm:text-lg font-black tracking-tight leading-none text-white font-display uppercase flex items-center gap-1 sm:gap-1.5 truncate">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <h1 class="text-sm sm:text-base font-bold leading-tight text-white font-display flex items-center gap-1.5 truncate">
                 <span>ICS</span>
-                <span class="text-ics-gold font-normal">|</span>
-                <span class="bg-gradient-to-r from-red-400 via-ics-gold to-yellow-300 bg-clip-text text-transparent hidden sm:inline">Integrated Computer Society</span>
-                <span class="bg-gradient-to-r from-red-400 via-ics-gold to-yellow-300 bg-clip-text text-transparent sm:hidden truncate">Merch Portal</span>
+                <span class="text-slate-500 font-normal" aria-hidden="true">/</span>
+                <span class="text-amber-300 hidden sm:inline">Integrated Computer Society</span>
+                <span class="text-amber-300 sm:hidden truncate">Merch Portal</span>
               </h1>
             </div>
-            <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:flex items-center gap-1.5 mt-0.5">
-              <span class="text-ics-gold font-semibold tracking-wider">Official Merch Portal</span>
+            <p class="text-[11px] text-slate-300 font-medium hidden sm:block mt-0.5">
+              Official Merch Portal
             </p>
           </div>
         </div>
@@ -205,8 +170,8 @@
           <!-- Desktop Size Guide Trigger -->
           <button
             onclick="icsApp.openSizeGuideModal()"
-            class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-ics-900/60 border border-slate-800 transition whitespace-nowrap flex-shrink-0">
-            <svg class="w-4 h-4 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white hover:bg-ics-900/60 border border-slate-800 transition-colors whitespace-nowrap flex-shrink-0">
+            <svg aria-hidden="true" class="w-4 h-4 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
             </svg>
             <span>Size Guide</span>
@@ -215,38 +180,32 @@
           <!-- Desktop & Mobile Customer Support Desk Trigger -->
           <button
             type="button"
-            id="nav-support-btn"
+            id="nav-support-btn" aria-label="Open student support"
             onclick="icsApp.openStudentSupportModal()"
-            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-400 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/80 hover:border-emerald-500 shadow-md transition whitespace-nowrap flex-shrink-0 cursor-pointer"
+            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-300 bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-700/80 hover:border-emerald-500 shadow-md transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer"
             title="Customer Support & Helpdesk">
             <div class="relative flex items-center justify-center">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
               </svg>
-              <span id="header-support-ping" class="hidden absolute -top-1 -right-1 flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </span>
+              <span id="header-support-ping" class="hidden absolute -top-1 -right-1 inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
             </div>
             <span class="hidden sm:inline">Support</span>
           </button>
 
           <!-- Reservation Cart Button (Always visible on mobile & desktop) -->
           <button
-            id="nav-cart-btn"
+            id="nav-cart-btn" aria-label="Open reservation cart"
             onclick="icsApp.openCartDrawer()"
-            class="relative px-2.5 sm:px-3.5 py-1.5 bg-gradient-to-r from-ics-gold to-yellow-400 hover:from-yellow-400 hover:to-yellow-300 active:scale-95 text-ics-dark rounded-xl text-xs font-black shadow-lg transition flex items-center gap-1.5 sm:gap-2 whitespace-nowrap flex-shrink-0">
-            <svg class="w-4 h-4 text-ics-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            class="relative px-2.5 sm:px-3.5 py-1.5 bg-gradient-to-r from-ics-gold to-yellow-400 hover:from-yellow-400 hover:to-yellow-300 active:scale-95 text-ics-dark rounded-xl text-xs font-bold shadow-lg transition-transform flex items-center gap-1.5 sm:gap-2 whitespace-nowrap flex-shrink-0">
+            <svg aria-hidden="true" class="w-4 h-4 text-ics-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
             </svg>
             <span class="hidden sm:inline">My Cart</span>
-            <span id="nav-cart-badge" class="bg-ics-800 text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-ics-dark">
+            <span id="nav-cart-badge" class="bg-ics-800 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-ics-dark">
               0
             </span>
           </button>
-
-          <!-- Mobile Active Portal Pill Indicator (Hidden as requested) -->
-          <span id="header-active-portal-badge" class="hidden"></span>
 
           <!-- Unified Header User Profile & Auth Widget -->
           <div id="header-user-profile-container" class="relative hidden lg:block">
@@ -362,10 +321,9 @@
               <a
                 href="{{ route('oauth.login') }}"
                 id="header-student-login-btn"
-                class="flex px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-ics-700 via-ics-crimson to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white border border-ics-600/70 shadow-md transition items-center gap-2 active:scale-95 group whitespace-nowrap flex-shrink-0"
+                class="flex px-3.5 py-1.5 rounded-xl text-xs font-bold bg-ics-800 hover:bg-ics-700 text-white border border-ics-600/80 shadow-md transition-colors items-center gap-2 whitespace-nowrap flex-shrink-0"
                 title="Sign in with your verified OnePass campus account">
-                <span class="w-2 h-2 rounded-full bg-ics-gold animate-pulse"></span>
-                <svg class="w-3.5 h-3.5 text-white group-hover:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
                 <span>Student Login (OnePass)</span>
@@ -374,10 +332,10 @@
                 href="https://onepass-gdbe.onrender.com/onepass/login"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-ics-gold hover:text-amber-300 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition flex items-center gap-1 shadow-sm whitespace-nowrap flex-shrink-0"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-ics-gold hover:text-amber-300 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-colors flex items-center gap-1 whitespace-nowrap flex-shrink-0"
                 title="Don't have an account yet? Register on OnePass">
                 <span>Register</span>
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>
               </a>
@@ -390,6 +348,8 @@
           <button
             id="mobile-hamburger-btn"
             onclick="icsApp.toggleMobileDrawer()"
+            aria-controls="mobile-nav-drawer"
+            aria-expanded="false"
             class="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-ics-700 text-slate-200 transition lg:hidden flex items-center justify-center focus:outline-none"
             aria-label="Open Navigation Menu">
             <svg class="w-5 h-5 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -411,18 +371,18 @@
   <div id="mobile-nav-drawer" class="fixed top-0 right-0 bottom-0 w-80 max-w-[88vw] z-50 bg-slate-900 border-l border-ics-900 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto">
 
     <!-- Drawer Header -->
-    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 sticky top-0 z-10 backdrop-blur-md">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950 sticky top-0 z-10">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-xl bg-ics-800 border border-ics-600 flex items-center justify-center p-1">
           <img src="{{ asset('images/ics-logo.png') }}" alt="ICS" class="w-full h-full object-contain">
         </div>
         <div>
-          <h3 class="text-xs font-black text-white font-display uppercase tracking-wide">ICS Merch Portal</h3>
-          <p class="text-[9px] text-ics-gold font-mono">Mobile Navigation Menu</p>
+          <h2 class="text-xs font-bold text-white font-display">ICS Merch Portal</h2>
+          <p class="text-[11px] text-amber-300">Mobile Navigation Menu</p>
         </div>
       </div>
-      <button onclick="icsApp.closeMobileDrawer()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <button onclick="icsApp.closeMobileDrawer()" aria-label="Close navigation menu" class="text-slate-300 hover:text-white p-1.5 rounded-lg bg-slate-800">
+        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
@@ -479,8 +439,7 @@
           </div>
           <a
             href="{{ route('oauth.login') }}"
-            class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white text-[10px] font-bold border border-ics-600 transition shadow flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-ics-gold animate-pulse"></span>
+            class="px-3 py-1.5 rounded-xl bg-ics-800 hover:bg-ics-700 text-white text-xs font-bold border border-ics-600 transition-colors shadow flex items-center gap-1.5 whitespace-nowrap">
             <span>Sign In (OnePass)</span>
           </a>
         </div>
@@ -503,7 +462,7 @@
       @if(!empty($isAdminUser) && $isAdminUser)
       <!-- Portal Switcher Options (Visible only to authorized Admins) -->
       <div>
-        <p class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-2 font-bold">Switch Portal View</p>
+        <p class="text-xs text-slate-400 mb-2 font-semibold">Switch Portal View</p>
         <div class="space-y-2">
           <button
             id="mob-portal-student"
@@ -536,7 +495,7 @@
 
       <!-- Context-Aware Links: Student Portal Links -->
       <div id="mob-drawer-student-links" class="space-y-3 pt-2 border-t border-slate-800">
-        <p class="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-bold">Student Quick Actions</p>
+        <p class="text-xs text-slate-400 font-semibold">Student Quick Actions</p>
 
         <div class="space-y-1">
           <!-- Customer Support Desk -->
@@ -579,14 +538,14 @@
           </button>
 
           <button onclick="document.getElementById('tracker-section')?.scrollIntoView({behavior:'smooth'}); icsApp.closeMobileDrawer();" class="w-full text-left p-2.5 rounded-xl hover:bg-slate-800 text-slate-200 text-xs font-medium flex items-center gap-2.5">
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
-            <span>Shopee-Style Order Tracker</span>
+            <span>Order Status Tracker</span>
           </button>
         </div>
 
-        <p class="text-[10px] font-mono text-slate-400 uppercase tracking-wider pt-2 font-bold">Categories</p>
+        <p class="text-xs text-slate-400 pt-2 font-semibold">Categories</p>
         <div class="grid grid-cols-2 gap-1.5">
           <button onclick="icsApp.setCategoryFilter('all'); icsApp.closeMobileDrawer();" class="text-left p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 text-[11px] font-medium truncate">All Merch</button>
           <button onclick="icsApp.setCategoryFilter('general'); icsApp.closeMobileDrawer();" class="text-left p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 text-[11px] font-medium truncate">Collegiate</button>
@@ -632,7 +591,9 @@
           </svg>
           <span class="font-bold">{{ session('success') }}</span>
         </div>
-        <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white p-1">✕</button>
+        <button onclick="this.parentElement.parentElement.remove()" aria-label="Dismiss notification" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
     </div>
     @endif
@@ -646,7 +607,9 @@
           </svg>
           <span class="font-bold">{{ session('error') }}</span>
         </div>
-        <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white p-1 text-sm font-bold flex-shrink-0 leading-none" title="Dismiss">✕</button>
+        <button onclick="this.parentElement.parentElement.remove()" aria-label="Dismiss notification" class="text-slate-400 hover:text-white p-1 rounded-lg flex-shrink-0 leading-none" title="Dismiss">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
     </div>
     @endif
@@ -660,53 +623,134 @@
           </svg>
           <span class="font-bold">{{ session('info') }}</span>
         </div>
-        <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white p-1">✕</button>
+        <button onclick="this.parentElement.parentElement.remove()" aria-label="Dismiss notification" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
     </div>
     @endif
 
-    <!-- Hero Banner with ICS Red Accent (Compact on Mobile) -->
-    <section class="relative bg-gradient-to-r from-ics-dark via-ics-deep to-ics-dark border-b border-ics-900/60 overflow-hidden py-5 sm:py-12">
-      <!-- Matrix background details -->
-      <div class="absolute -right-20 -bottom-20 w-96 h-96 rounded-full bg-ics-700/20 blur-3xl pointer-events-none"></div>
-      <div class="absolute -left-20 -top-20 w-96 h-96 rounded-full bg-ics-gold/10 blur-3xl pointer-events-none"></div>
 
-      <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 relative z-10">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-          <div class="flex items-center gap-3.5 sm:gap-5 text-left w-full md:w-auto">
-            <div class="w-14 h-14 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl p-1 bg-gradient-to-br from-ics-gold via-ics-600 to-ics-900 shadow-2xl flex-shrink-0">
-              <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Emblem" class="w-full h-full object-contain rounded-xl sm:rounded-2xl bg-ics-dark p-1">
-            </div>
-            <div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-ics-800/60 border border-ics-700/60 text-ics-gold text-[10px] sm:text-xs font-bold mb-1 sm:mb-2">
-                <span>OFFICIAL ICS APPAREL & UNIFORM</span>
+    @php
+      $productsByCode = $products->keyBy('item_code');
+      $curatedHero = [
+        ['code' => 'ICS-VARSITY', 'img' => 'images/hero/hero_jacket.png', 'category' => 'Signature Outerwear', 'fallbackName' => 'Official ICS Sublimation Track & Bomber Jacket', 'fallbackPrice' => 780],
+        ['code' => 'ICS-DEPT-TECH', 'img' => 'images/hero/hero_polo.png', 'category' => 'Tech & Officer Polo', 'fallbackName' => 'Official ICS Sublimation Tech & Officer Polo', 'fallbackPrice' => 380],
+        ['code' => 'ICS-LANYARD', 'img' => 'images/hero/hero_lanyard.png', 'category' => 'Everyday Essential', 'fallbackName' => 'Official ICS Organization Lanyard', 'fallbackPrice' => 95],
+        ['code' => 'ICS-PE-SHIRT', 'img' => 'images/hero/hero_pe_shirt.png', 'category' => 'Athletics & PE', 'fallbackName' => 'ICS Athletics PE Dry-Fit Shirt', 'fallbackPrice' => 320],
+        ['code' => 'ICS-PE-PANTS', 'img' => 'images/hero/hero_pe_pants.png', 'category' => 'Athletics & PE', 'fallbackName' => 'ICS Athletics PE Track Jogger Pants', 'fallbackPrice' => 380],
+      ];
+      $heroImagesByCode = collect($curatedHero)->mapWithKeys(fn($entry) => [$entry['code'] => asset($entry['img'])])->all();
+      $topProducts = $products->sort(function ($a, $b) {
+        return ((int) $b->units_sold <=> (int) $a->units_sold) ?: ((int) $a->id <=> (int) $b->id);
+      })->take(5)->values();
+      $heroSlides = [];
+      foreach ($topProducts as $prod) {
+        $imagePath = (string) ($prod->image_path ?? '');
+        $heroSlides[] = [
+          'id' => $prod->id,
+          'code' => $prod->item_code,
+          'name' => $prod->name,
+          'price' => number_format($prod->price, 2),
+          'category' => $prod->category ?: 'Campus essential',
+          'units_sold' => (int) $prod->units_sold,
+          'image' => $imagePath !== ''
+            ? (preg_match('/^https?:\/\//i', $imagePath) ? $imagePath : asset(ltrim($imagePath, '/')))
+            : ($heroImagesByCode[$prod->item_code] ?? asset($curatedHero[0]['img'])),
+        ];
+      }
+      if (!$heroSlides) {
+        foreach ($curatedHero as $entry) {
+          $prod = $productsByCode->get($entry['code']);
+          $heroSlides[] = [
+            'id' => $prod ? $prod->id : $entry['code'],
+            'code' => $prod ? $prod->item_code : $entry['code'],
+            'name' => $prod ? $prod->name : $entry['fallbackName'],
+            'price' => $prod ? number_format($prod->price, 2) : number_format($entry['fallbackPrice'], 2),
+            'category' => $entry['category'],
+            'units_sold' => $prod ? (int) $prod->units_sold : 0,
+            'image' => asset($entry['img']),
+          ];
+        }
+      }
+    @endphp
+    <section class="store-hero" aria-labelledby="store-hero-title">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <h2 id="store-hero-title">Made for campus.<br>Worn with pride.</h2>
+          <p class="hero-description">Official society jackets, tech polos, uniforms, and essentials. Browse styles, check your fit, and reserve ahead for smooth campus pickup.</p>
+          <div class="hero-actions">
+            <a href="#catalog-section" class="ics-button">
+              <span>Explore the collection</span>
+              <svg aria-hidden="true" class="w-4 h-4 btn-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </a>
+            <button type="button" onclick="icsApp.openSizeGuideModal()" class="hero-size-guide">
+              <span>Find your size</span>
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10"/></svg>
+            </button>
+          </div>
+          <div class="hero-details">
+            <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg> Official campus apparel</span>
+            <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16v13H4zM8 7V4h8v3M9 12h6"/></svg> Convenient booth pickup</span>
+          </div>
+        </div>
+
+        <!-- Red-Background 2-Second Swipeable Showcase with Centered IG Pagination Dots -->
+        <div class="hero-feature" id="hero-feature-card" aria-roledescription="carousel" aria-label="Featured ICS Merchandise Showcase">
+          <div class="feature-overline">
+            <span id="hero-slide-category">Top 5 Best Sellers</span>
+            <span id="hero-slide-counter" class="feature-counter">1 / {{ count($heroSlides) }}</span>
+          </div>
+
+          <div class="hero-carousel-stage" id="hero-carousel-stage" tabindex="0" aria-label="Swipe left or right to browse featured ICS apparel">
+            <div class="hero-carousel-track" id="hero-carousel-track">
+              @foreach($heroSlides as $idx => $slide)
+              <div
+                class="hero-slide"
+                role="group"
+                aria-roledescription="slide"
+                aria-label="{{ ($idx + 1) }} of {{ count($heroSlides) }}: {{ $slide['name'] }}"
+                data-slide-index="{{ $idx }}"
+                data-product-id="{{ $slide['id'] }}"
+                data-product-code="{{ $slide['code'] }}"
+                data-title="{{ $slide['name'] }}"
+                data-category="{{ $slide['category'] }}"
+                data-price="{{ $slide['price'] }}"
+                data-units-sold="{{ $slide['units_sold'] }}"
+                data-image="{{ $slide['image'] }}">
+                <img src="{{ $slide['image'] }}" alt="{{ $slide['name'] }}" draggable="false" {{ $idx === 0 ? 'fetchpriority="high"' : '' }}>
               </div>
-              <h2 class="text-lg sm:text-4xl font-black tracking-tight font-display text-white">
-                ICS <span class="bg-gradient-to-r from-red-400 via-ics-gold to-yellow-200 bg-clip-text text-transparent">Apparel Catalog</span> & Reservation
-              </h2>
-              <p class="hidden sm:block text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl">
-                Official academic uniforms, collegiate letterman varsity jackets, dry-fit athletic wear, and departmental apparel for AIS & BSIS students.
-              </p>
+              @endforeach
+            </div>
+
+            <button type="button" id="hero-prev-btn" class="hero-carousel-arrow prev" aria-label="Previous item">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button type="button" id="hero-next-btn" class="hero-carousel-arrow next" aria-label="Next item">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+
+            <!-- Centered Instagram-Style Dots -->
+            <div class="hero-carousel-dots" id="hero-carousel-dots" role="tablist" aria-label="Choose a featured item slide">
+              @foreach($heroSlides as $idx => $slide)
+              <button
+                type="button"
+                role="tab"
+                class="hero-dot {{ $idx === 0 ? 'is-active' : '' }}"
+                data-slide-to="{{ $idx }}"
+                aria-label="Show {{ $slide['name'] }}"
+                aria-selected="{{ $idx === 0 ? 'true' : 'false' }}"></button>
+              @endforeach
             </div>
           </div>
 
-          <!-- Desktop Quick Actions (Mobile has these in Header & Hamburger Drawer) -->
-          <div class="hidden md:flex items-center gap-3 w-full md:w-auto justify-center">
-            <button
-              onclick="icsApp.openSizeGuideModal()"
-              class="px-4 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold transition flex items-center gap-2 shadow">
-              <svg class="w-4 h-4 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-              <span>Size Guide Table</span>
-            </button>
-            <button
-              onclick="icsApp.openCartDrawer()"
-              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white text-xs font-black shadow-lg transition flex items-center gap-2 border border-ics-600">
-              <svg class="w-4 h-4 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-              <span>View Reservation Cart</span>
+          <div class="feature-caption">
+            <div class="feature-caption-meta">
+              <span class="hero-slide-sub" id="hero-slide-price">₱{{ $heroSlides[0]['price'] }} / Official Pre-order</span>
+              <strong id="hero-slide-title">{{ $heroSlides[0]['name'] }}</strong>
+            </div>
+            <button type="button" id="hero-slide-cta" onclick="icsApp.openProductModal(this.dataset.targetId || '{{ $heroSlides[0]['id'] }}')" data-target-id="{{ $heroSlides[0]['id'] }}" class="feature-cta-btn" aria-label="Reserve highlighted item">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10"/></svg>
             </button>
           </div>
         </div>
@@ -723,26 +767,23 @@
     <!-- SHOPEE-STYLE ORDER & RESERVATION TRACKER -->
     <!-- ======================================================== -->
     <section id="tracker-section" class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6 {{ $hasActiveOrders ? '' : 'hidden' }}">
-      <div class="bg-gradient-to-br from-slate-900/95 via-ics-dark/90 to-slate-900/95 rounded-3xl border border-slate-800/90 shadow-2xl p-5 sm:p-7 relative overflow-hidden">
-
-        <!-- Subtle background glow -->
-        <div class="absolute -right-20 -top-20 w-72 h-72 bg-ics-700/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-5 sm:p-7 relative">
 
         <!-- Tracker Header -->
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-ics-800 to-ics-700 flex items-center justify-center text-white shadow-lg flex-shrink-0">
-              <svg class="w-6 h-6 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" class="w-6 h-6 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
               </svg>
             </div>
             <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base sm:text-lg font-black text-white font-display">
-                  Order Status & Tracking Progress
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base sm:text-lg font-bold text-white font-display">
+                  Order Status &amp; Pickup Tracker
                 </h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-800">
-                  Shopee-Style Live Tracker
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-950 text-amber-200 border border-amber-800">
+                  Live updates
                 </span>
               </div>
               <p class="text-xs text-slate-400">
@@ -825,53 +866,53 @@
             <!-- Background connecting line -->
             <div class="absolute top-5 left-0 right-0 h-1 bg-slate-800 -translate-y-1/2 rounded-full z-0"></div>
             <!-- Active colored connecting line (width controlled by JS: 0%, 33%, 66%, 100%) -->
-            <div id="tracker-progress-bar-fill" class="absolute top-5 left-0 h-1 bg-gradient-to-r from-emerald-500 via-ics-gold to-blue-500 -translate-y-1/2 rounded-full z-0 transition-all duration-700" style="width: 66%;"></div>
+            <div id="tracker-progress-bar-fill" class="absolute top-5 left-0 h-1 bg-gradient-to-r from-emerald-500 via-ics-gold to-blue-500 -translate-y-1/2 rounded-full z-0 transition-transform duration-500" style="width: 66%;"></div>
 
             <!-- Steps Grid (4 Milestones) -->
             <div class="grid grid-cols-4 relative z-10 text-center">
 
               <!-- Step 1: Order Placed -->
               <div id="tracker-step-1" class="flex flex-col items-center">
-                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300">
+                  <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
                 <p class="text-xs font-bold text-white mt-2.5">Order Placed</p>
-                <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5 font-mono">Recorded in Queue</p>
+                <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Recorded in Queue</p>
               </div>
 
               <!-- Step 2: Preparing & Sizing -->
               <div id="tracker-step-2" class="flex flex-col items-center">
-                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300">
+                  <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
                 <p class="text-xs font-bold text-white mt-2.5">Sizing & Prep</p>
-                <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5 font-mono">Stock Allocated</p>
+                <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Stock Allocated</p>
               </div>
 
               <!-- Step 3: Ready for Pickup -->
               <div id="tracker-step-3" class="flex flex-col items-center">
-                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-blue-600 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-blue-600 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300">
+                  <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                   </svg>
                 </div>
                 <p class="text-xs font-bold text-white mt-2.5">Ready for Pickup</p>
-                <p class="text-[10px] text-blue-300 hidden sm:block mt-0.5 font-mono">At ICS Center</p>
+                <p class="text-[11px] text-blue-300 hidden sm:block mt-0.5">At ICS Center</p>
               </div>
 
               <!-- Step 4: Claimed / Complete -->
               <div id="tracker-step-4" class="flex flex-col items-center">
-                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 text-slate-400 shadow ring-4 ring-slate-900 transition-all duration-300">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 text-slate-400 shadow ring-4 ring-slate-900 transition-colors duration-300">
+                  <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
                 <p class="text-xs font-bold text-slate-400 mt-2.5">Claimed</p>
-                <p class="text-[10px] text-slate-500 hidden sm:block mt-0.5 font-mono">Released to Student</p>
+                <p class="text-[11px] text-slate-500 hidden sm:block mt-0.5">Released to Student</p>
               </div>
 
             </div>
@@ -926,11 +967,11 @@
     </section>
 
     <!-- Toolbar: Search & Category Filter Buttons -->
-    <section class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6">
+    <section id="catalog-section" class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6">
       <div class="bg-slate-900/90 rounded-3xl border border-slate-800/90 shadow-xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between min-w-0 w-full">
 
-        <!-- Category & Department Filters (Horizontal Scroll on Mobile, Flex-Wrap on Desktop) -->
-        <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 no-scrollbar min-w-0">
+        <!-- Category & Department Filters (Wrap cleanly on desktop so no labels clip) -->
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto flex-1 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1 lg:pb-0 no-scrollbar min-w-0">
           <button
             data-cat="all"
             onclick="icsApp.setCategoryFilter('all')"
@@ -982,7 +1023,7 @@
           </svg>
           <input
             type="text"
-            id="student-search-input"
+            aria-label="Search the merchandise collection" id="student-search-input"
             oninput="icsApp.handleSearch(this.value)"
             placeholder="Search uniforms, jackets, pants..."
             class="w-full bg-slate-950 border border-slate-700/80 rounded-2xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-ics-500 focus:ring-1 focus:ring-ics-500">
@@ -991,32 +1032,39 @@
       </div>
     </section>
 
-    <!-- Product Grid Section (Compact 2-Column Grid on Mobile, Up to 6-Col on Widescreen) -->
+    <!-- Product Grid Section -->
     <section class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 mt-5 sm:mt-8">
+      <div class="collection-heading">
+        <div class="flex items-baseline flex-wrap gap-x-3">
+          <h2>The collection</h2>
+          <span class="collection-count">{{ count($products) }} items available</span>
+        </div>
+        <p>Pick your style, check your fit, and reserve for campus pickup.</p>
+      </div>
       <div id="catalog-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-6">
         <!-- Rendered reactively via JS with initial SSR fallback -->
         @foreach($products as $product)
-        <div class="product-card group bg-slate-900/90 rounded-2xl sm:rounded-3xl border border-slate-800/90 overflow-hidden shadow-md hover:shadow-2xl hover:border-ics-700/70 transition-all duration-300 flex flex-col cursor-pointer active:scale-[0.99]"
-          data-id="{{ $product->id }}"
+        <div class="product-card group bg-slate-900/90 rounded-2xl sm:rounded-3xl border border-slate-800/90 overflow-hidden shadow-md hover:border-ics-700/70 transition-colors duration-200 flex flex-col cursor-pointer active:scale-[0.99]"
+          role="button" tabindex="0" aria-label="View {{ $product->name }}" onkeydown="if(event.target === this && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault(); icsApp.openProductModal('{{ $product->id }}');}" data-id="{{ $product->id }}"
           data-code="{{ $product->item_code }}"
           data-category="{{ $product->category }}"
           data-dept="{{ $product->dept }}"
           onclick="icsApp.openProductModal('{{ $product->id }}')">
 
-          <!-- Thumbnail Image Container (Compact on Mobile, Enlarge on Modal Click) -->
+          <!-- Thumbnail Image Container -->
           <div class="relative aspect-square sm:aspect-[4/3] bg-slate-950 overflow-hidden">
             <img src="{{ asset($product->image_path) }}"
               alt="{{ $product->name }}"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              class="w-full h-full object-cover"
               onerror="this.src='{{ asset('images/male_polo.jpg') }}'">
 
-            <!-- Badges (Compact on mobile) -->
+            <!-- Badges -->
             <div class="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 flex flex-wrap gap-1 sm:gap-1.5">
-              <span class="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-xl text-[8px] sm:text-[10px] font-black uppercase tracking-wider bg-ics-800 text-white shadow border border-ics-600">
+              <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-ics-800 text-white shadow border border-ics-600 capitalize">
                 {{ $product->category }}
               </span>
               @if($product->dept !== 'all')
-              <span class="hidden sm:inline-block px-2 py-0.5 rounded-xl text-[10px] font-bold bg-slate-950/80 text-ics-gold border border-ics-gold/40">
+              <span class="hidden sm:inline-block px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-950/90 text-amber-300 border border-amber-500/40">
                 {{ $product->dept }}
               </span>
               @endif
@@ -1024,14 +1072,14 @@
 
           </div>
 
-          <!-- Product Body (Compact & Neat on Mobile) -->
+          <!-- Product Body -->
           <div class="p-2.5 sm:p-5 flex-1 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between text-[9px] sm:text-[11px] text-slate-400 mb-0.5 sm:mb-1">
-                <span class="font-mono text-ics-gold font-semibold truncate">{{ $product->item_code }}</span>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                <span class="text-amber-300 font-semibold truncate">{{ $product->item_code }}</span>
                 <span class="truncate ml-1">{{ $product->gender }}</span>
               </div>
-              <h3 class="text-xs sm:text-sm font-bold text-white group-hover:text-ics-400 transition leading-snug line-clamp-2">
+              <h3 class="text-xs sm:text-sm font-bold text-white group-hover:text-ics-300 transition-colors leading-snug line-clamp-2">
                 {{ $product->name }}
               </h3>
               <p class="hidden sm:block text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
@@ -1042,20 +1090,20 @@
             <div class="mt-2 sm:mt-4 pt-2 sm:pt-4 border-t border-slate-800/80 flex flex-col gap-2">
               <div class="flex items-center justify-between gap-1.5">
                 <div>
-                  <p class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-semibold">Reserve Price</p>
-                  <p class="text-xs sm:text-base font-extrabold text-white font-mono">
+                  <p class="text-[11px] text-slate-400 font-medium">Price</p>
+                  <p class="text-xs sm:text-base font-extrabold text-white tabular-nums">
                     ₱{{ number_format($product->price, 2) }}
                   </p>
                 </div>
 
-                <!-- Stock status badge placed cleanly at bottom -->
+                <!-- Stock status badge -->
                 <div class="text-right">
                   @if($product->current_stock <= 0)
-                    <span id="prod-stock-badge-{{ $product->id }}" class="inline-flex px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full text-[8px] sm:text-[10px] font-bold bg-rose-900/90 text-rose-200 border border-rose-700">Out of Stock</span>
+                    <span id="prod-stock-badge-{{ $product->id }}" class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-900/90 text-rose-200 border border-rose-700">Out of Stock</span>
                   @elseif($product->current_stock < 20)
-                    <span id="prod-stock-badge-{{ $product->id }}" class="inline-flex px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full text-[8px] sm:text-[10px] font-bold bg-amber-900/90 text-amber-200 border border-amber-600">Low Stock ({{ $product->current_stock }})</span>
+                    <span id="prod-stock-badge-{{ $product->id }}" class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-900/90 text-amber-200 border border-amber-600">Low Stock ({{ $product->current_stock }})</span>
                   @else
-                    <span id="prod-stock-badge-{{ $product->id }}" class="inline-flex px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full text-[8px] sm:text-[10px] font-bold bg-emerald-900/90 text-emerald-200 border border-emerald-700">In Stock ({{ $product->current_stock }})</span>
+                    <span id="prod-stock-badge-{{ $product->id }}" class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-900/90 text-emerald-200 border border-emerald-700">In Stock ({{ $product->current_stock }})</span>
                   @endif
                 </div>
               </div>
@@ -1065,9 +1113,9 @@
                 type="button"
                 {{ $product->current_stock <= 0 ? 'disabled' : '' }}
                 onclick="event.stopPropagation(); icsApp.openProductModal('{{ $product->id }}')"
-                class="w-full px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white transition flex items-center justify-center gap-1 shadow {{ $product->current_stock <= 0 ? 'opacity-50 cursor-not-allowed' : '' }}">
+                class="w-full px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold bg-ics-800 hover:bg-ics-700 text-white transition-colors flex items-center justify-center gap-1 shadow {{ $product->current_stock <= 0 ? 'opacity-50 cursor-not-allowed' : '' }}">
                 <span>Reserve</span>
-                <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                 </svg>
               </button>
@@ -1078,19 +1126,20 @@
         </div>
         @endforeach
       </div>
+      <div id="catalog-empty-state" class="hidden catalog-empty" role="status"><h3>No matching items yet.</h3><p>Try a different search or browse the whole collection.</p><button type="button" class="ics-button" onclick="icsApp.setCategoryFilter('all'); icsApp.handleSearch(''); document.getElementById('student-search-input').value = '';">View all merchandise</button></div>
     </section>
 
   </main>
 
   <!-- MODAL: PRODUCT DETAIL & SIZE SELECTOR (STUDENT VIEW) -->
   <!-- ======================================================== -->
-  <div id="product-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative text-left">
+  <div id="product-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-start justify-center p-4">
+    <div class="my-auto bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative text-left">
       <!-- High-contrast Extreme Corner Close Button -->
       <button
         type="button"
         onclick="icsApp.closeProductModal()"
-        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
         title="Close (Esc)">
         <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
@@ -1127,7 +1176,10 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-bold text-slate-200">Choose Size:</span>
-              <button onclick="icsApp.openSizeGuideModal()" class="text-[11px] text-ics-gold hover:underline">Size Chart &rarr;</button>
+              <button onclick="icsApp.openSizeGuideModal()" class="text-[11px] text-amber-300 hover:underline inline-flex items-center gap-1">
+                <span>Size Chart</span>
+                <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+              </button>
             </div>
             <div id="modal-sizes-grid" class="flex flex-wrap gap-2">
               <!-- Rendered via JS -->
@@ -1137,7 +1189,7 @@
           <!-- Quantity Stepper -->
           <div>
             <span class="text-xs font-bold text-slate-200 block mb-2">Quantity:</span>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <div class="flex items-center border border-slate-700 rounded-xl bg-slate-950 p-1">
                 <button onclick="icsApp.adjustQty(-1)" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-bold flex items-center justify-center hover:bg-slate-700">-</button>
                 <span id="modal-product-qty" class="w-10 text-center font-mono font-bold text-white text-xs">1</span>
@@ -1169,8 +1221,8 @@
   <!-- ======================================================== -->
   <!-- MODAL: INTERACTIVE SIZE GUIDE TABLE (DUAL UNIT TOGGLE) -->
   <!-- ======================================================== -->
-  <div id="size-guide-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative text-left">
+  <div id="size-guide-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-start justify-center p-4">
+    <div class="my-auto bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative text-left">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
           <h3 class="text-base font-black text-white font-display">
@@ -1186,7 +1238,7 @@
       </div>
 
       <!-- Unit Switcher -->
-      <div class="flex items-center justify-between mt-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
         <div class="flex gap-2">
           <button id="size-tab-tops" onclick="icsApp.setSizeTab('tops')" class="px-3 py-1 rounded-xl text-xs font-bold bg-ics-800 text-white">Tops & Jackets</button>
           <button id="size-tab-bottoms" onclick="icsApp.setSizeTab('bottoms')" class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-800 text-slate-400">Slacks & Skirts</button>
@@ -1364,8 +1416,8 @@
     <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative text-left">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
-          <h3 class="text-base font-black text-white font-display">Complete Uniform Reservation</h3>
-          <p class="text-xs text-slate-400">Provide official campus student credentials for pickup clearance</p>
+          <h3 class="text-base font-black text-white font-display">Complete your reservation</h3>
+          <p class="text-xs text-slate-400">Choose a pickup schedule and payment method.</p>
         </div>
         <button onclick="icsApp.closeCheckoutModal()" class="text-slate-400 hover:text-white p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1374,7 +1426,8 @@
         </button>
       </div>
 
-      <form onsubmit="icsApp.submitReservation(event)" class="mt-4 space-y-3.5">
+      <form id="checkout-form" onsubmit="icsApp.submitReservation(event)" class="mt-4 space-y-3.5">
+        <div id="checkout-error" class="hidden payment-notice payment-notice-error" role="alert" tabindex="-1"></div>
         <!-- Logged-in Student Account (Automatic) -->
         @php
         $activeStudent = session('student_user') ?? [
@@ -1388,7 +1441,7 @@
           'initials' => 'GS'
         ];
         @endphp
-        <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-between">
+        <div class="checkout-student p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div id="chk-display-avatar" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-600 flex items-center justify-center text-white font-black text-sm shadow overflow-hidden flex-shrink-0">
               @if(!empty($activeStudent['avatar']))
@@ -1427,7 +1480,7 @@
 
         <div>
           <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">Scheduled Pickup Date *</label>
-          <input type="date" id="chk-date" value="{{ date('Y-m-d', strtotime('+2 days')) }}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono">
+          <input type="date" id="chk-date" min="{{ date('Y-m-d') }}" value="{{ date('Y-m-d', strtotime('+2 days')) }}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono">
         </div>
 
         <div>
@@ -1448,7 +1501,7 @@
         <!-- PAYMENT METHOD SELECTION (PAYMONGO INSPIRED LAYOUT) -->
         <div class="pt-2">
           <!-- Order & Customer Header Breakdown (PayMongo Style) -->
-          <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950/40 border border-slate-800 shadow-inner mb-3">
+          <div class="checkout-summary p-4 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950/40 border border-slate-800 shadow-inner mb-3">
             <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-black text-sm">
@@ -1479,8 +1532,7 @@
                 <span class="font-mono font-semibold text-white" id="pm-breakdown-subtotal-val">₱0.00</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
-                <span class="text-slate-400">Processing Fees</span>
-                <span class="font-mono font-bold text-emerald-400">Free</span>
+                <span class="text-slate-400">Reservation fee</span><span class="font-mono text-ics-gold">₱10.00</span>
               </div>
             </div>
           </div>
@@ -1489,17 +1541,17 @@
           <div class="space-y-2 mb-3">
             <div class="flex items-center justify-between">
               <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wide">Select Payment Method *</label>
-              <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">Secure Direct Checkout</span>
+              <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">Choose how to pay</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <!-- Category: Card (Mastercard / Visa) -->
               <label class="cursor-pointer">
                 <input type="radio" name="chk_payment_method" value="Debit/Credit Card" onchange="icsApp.togglePaymentMethod('card')" class="peer sr-only">
                 <div class="p-3 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-indigo-500 peer-checked:bg-indigo-950/30 hover:border-slate-700 transition flex items-center justify-between">
                   <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center text-sm">
-                      💳
+                    <div class="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center">
+                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-width="2"/><path d="M3 10h18" stroke-width="2"/></svg>
                     </div>
                     <div>
                       <p class="text-xs font-bold text-white">Card</p>
@@ -1515,8 +1567,8 @@
                 <input type="radio" name="chk_payment_method" value="GCash Online" onchange="icsApp.togglePaymentMethod('gcash')" class="peer sr-only">
                 <div class="p-3 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-blue-500 peer-checked:bg-blue-950/30 hover:border-slate-700 transition flex items-center justify-between">
                   <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center text-sm font-black">
-                      📱
+                    <div class="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center">
+                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" stroke-width="2"/><path d="M11 18h2" stroke-width="2" stroke-linecap="round"/></svg>
                     </div>
                     <div>
                       <p class="text-xs font-bold text-white">E-Wallets</p>
@@ -1550,189 +1602,18 @@
         <!-- ======================================================== -->
         <!-- DEBIT / CREDIT CARD PAYMONGO-STYLE FORM SECTION -->
         <!-- ======================================================== -->
-        <div id="card-payment-box" class="hidden p-4 rounded-2xl bg-slate-950 border border-indigo-900/60 space-y-4 transition-all duration-300">
-          <!-- Interactive Visual Card (4343 •••• •••• 4343) -->
-          <div class="relative w-full max-w-sm mx-auto p-4 sm:p-5 rounded-2xl bg-gradient-to-tr from-slate-950 via-slate-900 to-indigo-900/80 border border-indigo-500/40 shadow-2xl text-white">
-            <div class="flex items-center justify-between mb-4">
-              <div class="flex items-center gap-1.5">
-                <span class="w-7 h-5 rounded bg-amber-400/90 inline-block shadow-sm"></span>
-                <span class="w-3.5 h-3.5 rounded-full border border-white/40 inline-block"></span>
-              </div>
-              <div class="flex items-center gap-1.5 font-mono text-[10px] font-bold text-indigo-300">
-                <span>VISA</span>
-                <span>/</span>
-                <span>MASTERCARD</span>
-              </div>
-            </div>
 
-            <!-- Card Number Preview -->
-            <div class="mb-4">
-              <span class="text-[9px] uppercase tracking-widest text-slate-400 block font-mono">Card Number</span>
-              <p id="card-preview-number" class="font-mono text-base sm:text-lg font-black tracking-wider text-slate-100">
-                4343 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 4343
-              </p>
-            </div>
-
-            <!-- Cardholder & Expiry Row -->
-            <div class="flex items-end justify-between text-[10px] font-mono">
-              <div>
-                <span class="text-[8px] uppercase tracking-wider text-slate-400 block">Cardholder</span>
-                <p id="card-preview-name" class="font-bold text-white uppercase truncate max-w-[170px]">
-                  {{ $activeStudent['name'] ?? 'JILO DERRAMAS' }}
-                </p>
-              </div>
-              <div class="text-right">
-                <span class="text-[8px] uppercase tracking-wider text-slate-400 block">Expires</span>
-                <p id="card-preview-expiry" class="font-bold text-indigo-300">MM / YY</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Customer Information -->
-          <div class="space-y-2.5 pt-1 border-t border-slate-800">
-            <h5 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-              <span>Customer Information</span>
-            </h5>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Name *</label>
-                <input
-                  type="text"
-                  id="card-cust-name"
-                  value="{{ $activeStudent['name'] ?? 'JILO DERRAMAS' }}"
-                  oninput="document.getElementById('card-preview-name').textContent = this.value || 'CARDHOLDER NAME'"
-                  placeholder="Full Name"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Email *</label>
-                <input
-                  type="email"
-                  id="card-cust-email"
-                  value="{{ $activeStudent['email'] ?? ($activeStudent['student_id'] . '@student.npc.edu.ph') }}"
-                  placeholder="student@npc.edu.ph"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-              </div>
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Mobile Phone (Optional)</label>
-              <input
-                type="text"
-                id="card-cust-phone"
-                value="{{ $activeStudent['contact'] ?? '' }}"
-                placeholder="+63 9XX XXX XXXX"
-                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-            </div>
-          </div>
-
-          <!-- Billing Address -->
-          <div class="space-y-2.5 pt-1 border-t border-slate-800">
-            <h5 class="text-xs font-bold text-white uppercase tracking-wider">Billing Address</h5>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Country *</label>
-              <select id="card-bill-country" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-                <option value="Philippines" selected>Philippines</option>
-                <option value="United States">United States</option>
-                <option value="Singapore">Singapore</option>
-                <option value="Japan">Japan</option>
-                <option value="Australia">Australia</option>
-                <option value="Canada">Canada</option>
-                <option value="United Kingdom">United Kingdom</option>
-              </select>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Address Line 1 *</label>
-                <input type="text" id="card-bill-line1" placeholder="Street address or P.O. Box" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Address Line 2 (Optional)</label>
-                <input type="text" id="card-bill-line2" placeholder="Apt, Suite, Unit, Building" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">City *</label>
-                <input type="text" id="card-bill-city" placeholder="City" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">State / Province *</label>
-                <input type="text" id="card-bill-state" placeholder="Metro Manila" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Postal Code *</label>
-                <input type="text" id="card-bill-zip" placeholder="1000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-              </div>
-            </div>
-          </div>
-
-          <!-- Card Information -->
-          <div class="space-y-2.5 pt-1 border-t border-slate-800">
-            <h5 class="text-xs font-bold text-white uppercase tracking-wider">Card Information</h5>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Card Number *</label>
-              <div class="relative">
-                <input
-                  type="text"
-                  id="card-info-number"
-                  maxlength="19"
-                  placeholder="4343 •••• •••• 4343"
-                  oninput="icsApp.formatDebitCardInput(this)"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                <div class="absolute right-3 top-2 flex items-center gap-1 text-[10px] font-bold text-slate-400">
-                  <span>💳</span>
-                </div>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">MM *</label>
-                <input
-                  type="text"
-                  id="card-info-mm"
-                  maxlength="2"
-                  placeholder="MM"
-                  oninput="icsApp.updateCardExpiryPreview()"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">YY *</label>
-                <input
-                  type="text"
-                  id="card-info-yy"
-                  maxlength="2"
-                  placeholder="YY"
-                  oninput="icsApp.updateCardExpiryPreview()"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">CVC *</label>
-                <input
-                  type="password"
-                  id="card-info-cvc"
-                  maxlength="4"
-                  placeholder="•••"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500">
-              </div>
-            </div>
-          </div>
-
-          <!-- PayMongo Security Notice -->
-          <div class="pt-2 text-center text-[10px] text-slate-400 leading-relaxed border-t border-slate-800">
-            By completing your purchase, you agree to PayMongo's <a href="https://www.paymongo.com/privacy" target="_blank" class="text-indigo-400 underline hover:text-indigo-300">Privacy Policy</a>.
-            <div class="flex items-center justify-center gap-1 mt-1 text-slate-500 font-semibold text-[9px] uppercase tracking-wider">
-              <span>Powered by PayMongo &bull; 256-Bit SSL Encrypted</span>
-            </div>
-          </div>
+        <div id="card-payment-box" class="hidden payment-card-choice">
+          <div class="payment-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></div>
+          <h4>Pay with your card</h4><p>Continue to the payment portal to complete your card checkout. Keep this tab open; your confirmation will appear here.</p>
+          <button type="button" class="ics-button" onclick="icsApp.openSandboxSimulatorPopup()">Open payment portal <span aria-hidden="true">→</span></button>
+          <p class="payment-helper">Visa and Mastercard via PayMongo. Card details stay on the provider's page.</p>
         </div>
 
-        <!-- ======================================================== -->
-        <!-- E-WALLETS SECTION: GCASH / MAYA PAYMENT DETAILS -->
-        <!-- ======================================================== -->
-        <div id="gcash-payment-box" class="hidden p-3.5 rounded-2xl bg-slate-950 border border-blue-900/60 space-y-3 transition-all duration-300">
+        <div id="gcash-payment-box" class="hidden p-3.5 rounded-2xl bg-slate-950 border border-blue-900/60 space-y-3 transition-colors duration-200">
           <!-- E-Wallet Sub-Selector (GCash or Maya) -->
           <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-            <span class="text-xs font-bold text-white uppercase tracking-wider">Choose E-Wallet Channel:</span>
+            <span class="text-xs font-bold text-white">Choose E-Wallet Channel:</span>
             <div class="inline-flex rounded-xl p-1 bg-slate-900 border border-slate-700">
               <button
                 type="button"
@@ -1754,10 +1635,10 @@
           <!-- Real-Time Status Notification -->
           <div id="sandbox-realtime-banner" class="p-2.5 rounded-xl bg-blue-950/40 border border-blue-700/60 flex items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center gap-2 text-blue-300 font-semibold">
-              <span id="sandbox-status-dot" class="w-2.5 h-2.5 rounded-full bg-blue-400 animate-ping flex-shrink-0"></span>
-              <span id="sandbox-status-text">Scan the QR code below or open the live payment portal...</span>
+              <span id="sandbox-status-dot" class="w-2 h-2 rounded-full bg-blue-400 flex-shrink-0"></span>
+              <span id="sandbox-status-text">Open the payment portal or scan this link with your phone camera.</span>
             </div>
-            <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700 flex-shrink-0">ONLINE</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900 text-slate-200 border border-slate-700 flex-shrink-0">Online</span>
           </div>
 
           <div class="flex flex-col sm:flex-row items-center gap-3.5 bg-blue-950/30 p-3.5 rounded-2xl border border-blue-900/50">
@@ -1765,32 +1646,30 @@
             <div
               onclick="icsApp.openQrZoomModal()"
               title="Click to view and enlarge QR code"
-              class="group relative cursor-pointer bg-white p-2.5 rounded-2xl shadow-lg border-2 border-blue-400 hover:border-blue-300 hover:scale-[1.03] active:scale-95 transition-all duration-200 flex flex-col items-center justify-center flex-shrink-0 w-32 h-auto text-center">
+              class="group relative cursor-pointer bg-white p-2.5 rounded-2xl shadow-lg border-2 border-blue-400 hover:border-blue-300 transition-colors duration-200 flex flex-col items-center justify-center flex-shrink-0 w-32 h-auto text-center">
               <div id="dynamic-qr-container" class="w-24 h-24 flex items-center justify-center overflow-hidden rounded">
-                <img
-                  src="{{ asset('images/gcash_qr_code_hd.png') }}"
-                  alt="Online Payment QR Code"
-                  class="w-24 h-24 object-contain rounded-lg">
+                <span class="text-[10px] text-slate-600">Preparing checkout link…</span>
               </div>
-              <span class="text-[8px] font-black text-blue-700 uppercase tracking-tight flex items-center justify-center gap-1 mt-1 group-hover:text-blue-900 transition">
-                📱 Camera QR
+              <span class="text-[10px] font-bold text-blue-800 flex items-center justify-center gap-1 mt-1">
+                <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h4l2-3h6l2 3h4v12H3V7z"/><circle cx="12" cy="13" r="3" stroke-width="2"/></svg>
+                <span>Camera QR</span>
               </span>
             </div>
 
             <!-- Channel Info & Portal Launcher -->
             <div class="flex-1 text-left min-w-0 w-full">
               <div class="flex items-center gap-2 flex-wrap">
-                <span id="online-channel-badge" class="px-2 py-0.5 rounded-full text-[9px] font-black bg-blue-500 text-white">GCash Online</span>
-                <span class="text-[10px] text-slate-300 font-semibold">Secure Direct Payment</span>
+                <span id="online-channel-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">GCash Online</span>
+                <span class="text-[11px] text-slate-300 font-semibold">Online checkout</span>
               </div>
               <h4 id="online-channel-title" class="text-xs font-bold text-white mt-1">Scan QR Code or Open Payment Portal</h4>
-              <p class="text-[10px] text-slate-300 leading-relaxed">
-                Scan with your phone camera or click below to launch the official <strong id="online-channel-name-inline" class="text-blue-300">GCash</strong> checkout window.
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                Scan with your phone camera or open the secure payment checkout below.
               </p>
 
               <div class="mt-2 pt-2 border-t border-blue-900/50 flex items-center justify-between">
-                <span class="text-[10px] text-slate-400 uppercase font-semibold">Amount to Pay:</span>
-                <span id="gcash-amount-badge" class="text-xs font-black font-mono text-ics-gold">₱0.00</span>
+                <span class="text-[11px] text-slate-400 font-semibold">Amount to Pay:</span>
+                <span id="gcash-amount-badge" class="text-xs font-extrabold tabular-nums text-amber-300">₱0.00</span>
               </div>
 
               <!-- Portal Launcher -->
@@ -1798,8 +1677,9 @@
                 <button
                   type="button"
                   onclick="icsApp.openSandboxSimulatorPopup()"
-                  class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
-                  <span>📱 Open Payment Portal</span>
+                  class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                  <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" stroke-width="2"/><path d="M11 18h2" stroke-width="2" stroke-linecap="round"/></svg>
+                  <span>Open Payment Portal</span>
                 </button>
               </div>
             </div>
@@ -1809,7 +1689,7 @@
           <div>
             <div class="flex items-center justify-between mb-1">
               <label id="online-ref-label" class="block text-[10px] font-bold text-slate-300 uppercase">Payment Reference Number *</label>
-              <span id="chk-ref-locked-tag" class="hidden text-[9px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">🔒 Verified & Locked</span>
+              <span id="chk-ref-locked-tag" class="hidden text-[10px] font-semibold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">Verified &amp; Locked</span>
             </div>
             <input
               type="text"
@@ -1823,7 +1703,7 @@
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-[10px] font-bold text-slate-300 uppercase">Payment Receipt / Screenshot</label>
-              <span id="chk-receipt-locked-tag" class="hidden text-[9px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">🔒 Verified & Attached</span>
+              <span id="chk-receipt-locked-tag" class="hidden text-[10px] font-semibold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">Verified &amp; Attached</span>
             </div>
             <div class="relative border-2 border-dashed border-slate-700 hover:border-blue-400 rounded-2xl p-3 bg-slate-900/80 text-center transition">
               <input type="file" id="chk-receipt-file" accept="image/*" onchange="icsApp.handleReceiptFileSelect(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
@@ -1835,17 +1715,18 @@
                 <p class="text-[9px] text-slate-500">Attach a photo or screenshot of the completed transaction</p>
               </div>
               <div id="receipt-upload-preview-container" class="hidden relative z-20 flex items-center justify-center gap-3">
-                <img id="receipt-upload-preview-img" onclick="event.stopPropagation(); icsApp.openReceiptViewModalDirect(icsApp.receiptBase64)" src="" alt="Receipt Preview" class="w-14 h-14 object-cover rounded-xl border-2 border-blue-400 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition" title="Click to view full receipt image">
+                <img id="receipt-upload-preview-img" onclick="event.stopPropagation(); icsApp.openReceiptViewModalDirect(icsApp.receiptBase64)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Receipt Preview" class="w-14 h-14 object-cover rounded-xl border-2 border-blue-400 shadow-md cursor-pointer" title="Click to view full receipt image">
                 <div class="text-left text-[11px]">
                   <p class="font-bold text-emerald-400 flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
                     Receipt Screenshot Attached
                   </p>
                   <p id="receipt-file-name" class="text-slate-400 text-[10px] truncate max-w-[180px] font-mono"></p>
-                  <button type="button" id="receipt-action-label" onclick="event.stopPropagation(); icsApp.openReceiptViewModalDirect(icsApp.receiptBase64)" class="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer mt-0.5 inline-block">
-                    🔍 Click to zoom / view receipt
+                  <button type="button" id="receipt-action-label" onclick="event.stopPropagation(); icsApp.openReceiptViewModalDirect(icsApp.receiptBase64)" class="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer mt-0.5 inline-flex items-center gap-1">
+                    <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <span>View full receipt</span>
                   </button>
                 </div>
               </div>
@@ -1871,12 +1752,12 @@
             <div id="chk-payment-ready-notice" class="hidden p-2.5 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 text-emerald-200 text-xs font-semibold flex items-center justify-between gap-2 shadow-sm">
               <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping flex-shrink-0"></span>
-                <span>Online payment verified! Click <strong>Confirm &amp; Generate Slip</strong> to finalize.</span>
+                <span id="payment-ready-label">Payment confirmed. Click <strong>Confirm &amp; Generate Slip</strong> to finish your reservation.</span>
               </div>
               <span class="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950 flex-shrink-0">Ready</span>
             </div>
 
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p class="text-[10px] text-slate-400 uppercase font-semibold" id="chk-total-label">Total Payable:</p>
                 <p id="chk-total-preview" class="text-lg font-black text-ics-gold font-mono">₱0.00</p>
@@ -1884,7 +1765,7 @@
             <button
               id="chk-submit-btn"
               type="submit"
-              class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white text-xs font-bold shadow-xl transition flex items-center gap-2 border border-ics-600 cursor-pointer">
+              class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white text-xs font-bold shadow-xl transition flex items-center justify-center gap-2 border border-ics-600 cursor-pointer">
               <span>Confirm & Generate Slip</span>
               <svg class="w-4 h-4 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -1945,8 +1826,8 @@
   <!-- ======================================================== -->
   <!-- MODAL / PRINTABLE CLAIM SLIP (WITH VISUAL BARCODE / QR) -->
   <!-- ======================================================== -->
-  <div id="slip-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative text-left" id="printable-claim-slip">
+  <div id="slip-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-start justify-center p-4">
+    <div class="my-auto bg-white text-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative text-left" id="printable-claim-slip">
       <!-- High-contrast Extreme Corner Close Button (Always visible on white backgrounds) -->
       <button
         type="button"
@@ -2094,7 +1975,7 @@
       <button
         type="button"
         onclick="icsApp.closeReceiptViewModal()"
-        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
         title="Close Receipt Viewer (Esc)">
         <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
@@ -2165,7 +2046,7 @@
         <div id="receipt-view-frame" class="relative rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden flex items-center justify-center p-2 min-h-[220px] max-h-[460px] select-none cursor-grab active:cursor-grabbing">
           <img
             id="receipt-view-img"
-            src=""
+            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
             alt="Payment Receipt"
             onclick="icsApp.toggleReceiptZoom(event)"
             title="Click to zoom in / reset"
@@ -2204,7 +2085,7 @@
       <button
         type="button"
         onclick="icsApp.closeQrZoomModal()"
-        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/90 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
         title="Close (Esc)">
         <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
@@ -2220,7 +2101,7 @@
           <span id="qr-zoom-channel-text">GCash / Maya / Card Normal Camera QR</span>
         </div>
         <h3 class="text-lg font-black text-slate-900 font-display">Scan with Normal Phone Camera</h3>
-        <p class="text-xs text-slate-500">Use any standard phone camera! It will seamlessly open and authorize the payment in the portal.</p>
+        <p class="text-xs text-slate-500">Scan with your phone camera to open checkout. For local demos, both devices need the same Wi-Fi.</p>
       </div>
 
       <!-- High Definition Dynamic Normal-Camera QR Code Canvas -->
@@ -2255,8 +2136,9 @@
         <button
           type="button"
           onclick="icsApp.openSandboxSimulatorPopup()"
-          class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md cursor-pointer">
-          <span>📱 Open Mobile Payment UI</span>
+          class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-md cursor-pointer">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" stroke-width="2"/><path d="M11 18h2" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Open Mobile Payment UI</span>
         </button>
         <button
           type="button"
@@ -2275,26 +2157,25 @@
   <!-- ======================================================== -->
   <!-- FLOATING SUPPORT DESK BUTTON (STUDENT PORTAL) -->
   <!-- ======================================================== -->
-  <div id="floating-support-btn-container" class="fixed bottom-6 left-6 z-40 transition-transform duration-300">
+  <div id="floating-support-btn-container" class="hidden sm:block fixed bottom-5 right-5 z-40 transition-transform duration-300">
     <button
       onclick="icsApp.openStudentSupportModal()"
-      title="Chat Support & Order Helpdesk"
-      class="group relative flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-900 border-2 border-emerald-500/80 hover:border-emerald-400 text-white shadow-2xl backdrop-blur-md transition-all duration-300 hover:scale-105 active:scale-95">
+      title="Chat Support &amp; Order Helpdesk"
+      class="group relative flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 border border-emerald-500/80 hover:border-emerald-400 text-white shadow-xl transition-colors duration-200 active:scale-95">
       <div class="relative">
-        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
         </svg>
-        <span id="student-chat-icon-ping" class="hidden absolute -top-1 -right-1 flex h-2.5 w-2.5">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+        <span id="student-chat-icon-ping" class="hidden absolute -top-1 -right-1 flex h-2 w-2">
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
         </span>
       </div>
-      <div class="text-left hidden sm:block">
+      <div class="text-left">
         <div class="flex items-center gap-1.5">
-          <span class="text-xs font-black tracking-tight block text-white leading-none">Support Desk</span>
-          <span id="student-chat-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black tracking-wider leading-none shadow">1 NEW</span>
+          <span class="text-xs font-bold block text-white leading-none">Support Desk</span>
+          <span id="student-chat-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none shadow">1 New</span>
         </div>
-        <span id="student-chat-btn-subtext" class="text-[9px] text-emerald-400 font-mono leading-none transition-colors">Order Help & Cancellation</span>
+        <span id="student-chat-btn-subtext" class="hidden xl:block text-[10px] text-emerald-300 leading-none mt-0.5 transition-colors">Order Help &amp; Inquiries</span>
       </div>
     </button>
   </div>
@@ -2302,311 +2183,361 @@
   <!-- ======================================================== -->
   <!-- MODAL: STUDENT SUPPORT TICKETS & CHAT DESK -->
   <!-- ======================================================== -->
-  <div id="student-support-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl sm:max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative text-left">
-      <!-- High-contrast Extreme Corner Close Button -->
-      <button
-        type="button"
-        onclick="icsApp.closeStudentSupportModal()"
-        class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/80 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50"
-        title="Close (Esc)">
-        <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-3.5 border-b border-slate-800 pr-12">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-2xl bg-emerald-950 border border-emerald-800 text-emerald-400 flex items-center justify-center shadow">
+  <div id="student-support-modal" onclick="if(event.target === this) icsApp.closeStudentSupportModal()" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 py-4 sm:py-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl sm:max-w-2xl w-full shadow-2xl relative text-left flex flex-col max-h-[94vh] sm:max-h-[88vh] my-auto overflow-hidden">
+      <!-- Modal Sticky Header with High-Contrast Pinned Close Button -->
+      <div class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-5 sm:px-6 py-4 flex items-center justify-between gap-3 rounded-t-3xl flex-shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-emerald-950 border border-emerald-800 text-emerald-400 flex items-center justify-center shadow flex-shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-black text-white font-display">ICS Student Support & Chat Desk</h3>
-              <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">Direct Officer Line</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-black text-white font-display truncate">ICS Student Support & Chat Desk</h3>
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 flex-shrink-0">Direct Officer Line</span>
             </div>
-            <p class="text-[11px] text-slate-400">Order cancellation requests, size exchanges, and verification support</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tab Switcher (New Ticket vs Active Chat vs My Tickets) -->
-      <div class="mt-3.5 flex items-center gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800 text-xs">
-        <button
-          id="student-tab-new"
-          onclick="icsApp.switchStudentSupportTab('new')"
-          class="flex-1 py-1.5 rounded-xl font-bold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>New Ticket</span>
-        </button>
-        <button
-          id="student-tab-chat"
-          onclick="icsApp.switchStudentSupportTab('chat')"
-          class="flex-1 py-1.5 rounded-xl font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
-          <span>Live Conversation</span>
-
-        </button>
-        <button
-          id="student-tab-history"
-          onclick="icsApp.switchStudentSupportTab('history')"
-          class="flex-1 py-1.5 rounded-xl font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
-          <span>My Tickets</span>
-          <span id="student-my-tickets-count" class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 font-mono">0</span>
-        </button>
-      </div>
-
-      <!-- Tab View 1: New Ticket Form (Spam Prevention) -->
-      <div id="student-support-view-new" class="mt-4 space-y-3.5">
-
-        <!-- Logged-in Student Identity Card -->
-        <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-600 flex items-center justify-center text-white font-bold text-xs shadow">
-              JS
-            </div>
-            <div>
-              <p class="font-bold text-white leading-tight" id="student-ticket-user-name">Julian Angelo Santos</p>
-              <p class="text-[10px] text-slate-400 font-mono leading-tight" id="student-ticket-user-id">Student ID: 2025-01429-AIS / AIS 2B</p>
-            </div>
-          </div>
-          <span class="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800">Verified Student</span>
-        </div>
-
-        <!-- 1. Select Ticket Reason (Category) -->
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1.5">
-            Select Inquiry / Request Reason *
-          </label>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <!-- Reason: Cancel Reservation -->
-            <label class="cursor-pointer">
-              <input type="radio" name="support_ticket_reason" value="Cancel Reservation" checked onchange="icsApp.onSupportReasonChange('Cancel Reservation')" class="peer sr-only">
-              <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-rose-500 peer-checked:bg-rose-950/20 transition text-left h-full flex flex-col justify-between">
-                <span class="text-base mb-1 block">❌</span>
-                <div>
-                  <p class="text-xs font-bold text-white">Cancel Order</p>
-                  <p class="text-[9px] text-slate-400 mt-0.5">Request cancellation</p>
-                </div>
-              </div>
-            </label>
-
-            <!-- Reason: Change Size -->
-            <label class="cursor-pointer">
-              <input type="radio" name="support_ticket_reason" value="Change Item Size" onchange="icsApp.onSupportReasonChange('Change Item Size')" class="peer sr-only">
-              <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-blue-500 peer-checked:bg-blue-950/20 transition text-left h-full flex flex-col justify-between">
-                <span class="text-base mb-1 block">📏</span>
-                <div>
-                  <p class="text-xs font-bold text-white">Change Size</p>
-                  <p class="text-[9px] text-slate-400 mt-0.5">Adjust apparel size</p>
-                </div>
-              </div>
-            </label>
-
-            <!-- Reason: Wrong Item -->
-            <label class="cursor-pointer">
-              <input type="radio" name="support_ticket_reason" value="Wrong Item Selected" onchange="icsApp.onSupportReasonChange('Wrong Item Selected')" class="peer sr-only">
-              <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-amber-500 peer-checked:bg-amber-950/20 transition text-left h-full flex flex-col justify-between">
-                <span class="text-base mb-1 block">🔄</span>
-                <div>
-                  <p class="text-xs font-bold text-white">Wrong Item</p>
-                  <p class="text-[9px] text-slate-400 mt-0.5">Incorrect selection</p>
-                </div>
-              </div>
-            </label>
-
-            <!-- Reason: Payment Verification -->
-            <label class="cursor-pointer">
-              <input type="radio" name="support_ticket_reason" value="Payment Inquiry" onchange="icsApp.onSupportReasonChange('Payment Inquiry')" class="peer sr-only">
-              <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-purple-500 peer-checked:bg-purple-950/20 transition text-left h-full flex flex-col justify-between">
-                <span class="text-base mb-1 block">💳</span>
-                <div>
-                  <p class="text-xs font-bold text-white">Payment Help</p>
-                  <p class="text-[9px] text-slate-400 mt-0.5">GCash & receipt status</p>
-                </div>
-              </div>
-            </label>
-
-            <!-- Reason: General Question -->
-            <label class="cursor-pointer col-span-2 sm:col-span-2">
-              <input type="radio" name="support_ticket_reason" value="General Inquiry" onchange="icsApp.onSupportReasonChange('General Inquiry')" class="peer sr-only">
-              <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-emerald-500 peer-checked:bg-emerald-950/20 transition text-left h-full flex flex-col justify-between">
-                <span class="text-base mb-1 block">💬</span>
-                <div>
-                  <p class="text-xs font-bold text-white">General Inquiry</p>
-                  <p class="text-[9px] text-slate-400 mt-0.5">Other inquiries or uniform questions</p>
-                </div>
-              </div>
-            </label>
+            <p class="text-[11px] text-slate-400 truncate">Order cancellation requests, size exchanges, and verification support</p>
           </div>
         </div>
 
-        <!-- 2. Related Reservation (Auto Populated) -->
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">
-            Linked Reservation Reference (Optional / If applicable)
-          </label>
-          <select id="student-ticket-res-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <option value="">-- No specific reservation / General inquiry --</option>
-            <!-- Populated via JS based on current student's reservations -->
-          </select>
-        </div>
-
-        <!-- 3. Subject Title -->
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">
-            Subject Title *
-          </label>
-          <input
-            type="text"
-            id="student-ticket-subject"
-            value="Request to cancel uniform reservation"
-            placeholder="e.g. Request to cancel confirmed uniform reservation"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-600 font-sans">
-        </div>
-
-        <!-- 4. Message / Detailed Explanation -->
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">
-            Message / Reason Explanation *
-          </label>
-          <textarea
-            id="student-ticket-message"
-            rows="3"
-            placeholder="Provide details for the admin support officer (e.g. why you want to cancel, which size you need, or mistake details)..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-600 font-sans"></textarea>
-        </div>
-
-        <!-- Anti-Spam Safety Notice & Daily Limit -->
-        <div class="p-3 rounded-2xl bg-blue-950/40 border border-blue-900/60 flex items-start gap-2.5 text-[11px] text-slate-300">
-          <svg class="w-4 h-4 text-cyan-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-
-        <!-- Submit Button -->
+        <!-- High-contrast Extreme Corner Close Button (Pinned & Always Visible) -->
         <button
           type="button"
-          onclick="icsApp.submitSupportTicket()"
-          class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:opacity-95 text-white font-bold text-xs shadow-xl transition flex items-center justify-center gap-2">
-          <span>Open Ticket & Start Conversation</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          onclick="icsApp.closeStudentSupportModal()"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 text-white hover:bg-rose-600 hover:text-white border-2 border-slate-700/80 hover:border-rose-500 shadow-2xl flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-95 group focus:outline-none focus:ring-2 focus:ring-rose-500/50 flex-shrink-0 ml-2"
+          title="Close (Esc)">
+          <svg class="w-5 h-5 text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-
       </div>
 
-      <!-- Tab View 2: Active Conversation Screen -->
-      <div id="student-support-view-chat" class="hidden mt-4 space-y-3">
-
-        <!-- Ticket Header Banner with Instant Back Navigation -->
-        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onclick="icsApp.switchStudentSupportTab('history')"
-              class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-bold flex items-center gap-1.5 transition border border-slate-700 shadow-sm cursor-pointer flex-shrink-0"
-              title="Back to my tickets history">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              <span>Back</span>
-            </button>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span id="student-active-ticket-code" class="font-mono font-bold text-ics-gold">TCK-2026-0001</span>
-                <span id="student-active-ticket-reason" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-950 text-rose-300 border border-rose-800">Cancel Reservation</span>
-              </div>
-              <p id="student-active-ticket-subject" class="font-semibold text-white mt-0.5 truncate text-[11px]">Request to cancel uniform reservation</p>
-            </div>
-          </div>
-          <div class="text-right flex-shrink-0">
-            <span id="student-active-ticket-status" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-800">
-              In Progress
-            </span>
-          </div>
-        </div>
-
-        <!-- Chat Stream Box -->
-        <div id="student-chat-messages-container" class="bg-slate-950/80 rounded-2xl border border-slate-800 p-4 space-y-3 min-h-[260px] max-h-[320px] overflow-y-auto">
-          <!-- Rendered dynamically -->
-        </div>
-
-        <!-- Reply Input Form -->
-        <div id="student-chat-input-wrapper" class="space-y-2">
-          <form onsubmit="icsApp.sendStudentChatMessage(event)" class="flex items-center gap-2">
-            <input
-              type="text"
-              id="student-chat-input"
-              placeholder="Type your message to ICS Admin..."
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-sans">
-            <button
-              type="submit"
-              class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg transition flex items-center gap-1.5">
-              <span>Send</span>
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-              </svg>
-            </button>
-          </form>
-        </div>
-
-        <!-- Ticket Resolved Alert Banner -->
-        <div id="student-chat-resolved-banner" class="hidden p-3 rounded-2xl bg-emerald-950/30 border border-emerald-800 text-xs text-emerald-300 text-center space-y-2">
-          <div>
-            <p class="font-bold">✅ This ticket has been marked as Resolved and closed by the Admin.</p>
-            <p class="text-[10px] text-slate-400 mt-0.5">If you need further help with another request, please open a new ticket.</p>
-          </div>
-          <div>
-            <button
-              type="button"
-              onclick="icsApp.deleteCurrentStudentTicket()"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-bold transition shadow-sm cursor-pointer"
-              title="Delete this resolved ticket">
-              <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-              <span>Delete Resolved Ticket</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Anti-Spam: Waiting for Admin Reply Banner -->
-        <div id="student-chat-waiting-banner" class="hidden p-3 rounded-2xl bg-amber-950/40 border border-amber-800 text-xs text-amber-200 text-center space-y-1">
-          <div class="flex items-center justify-center gap-1.5 font-bold text-amber-300">
-            <svg class="w-4 h-4 text-amber-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <!-- Scrollable Modal Body (Can scroll down to bottom or up to top) -->
+      <div class="overflow-y-auto flex-1 p-4 sm:p-6 space-y-4">
+        <!-- Tab Switcher (New Ticket vs Active Chat vs My Tickets) -->
+        <div class="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800 text-xs flex-shrink-0">
+          <button
+            id="student-tab-new"
+            onclick="icsApp.switchStudentSupportTab('new')"
+            class="flex-1 py-1.5 rounded-xl font-bold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
-            <span>Waiting for a response from the admin (Anti-Spam)</span>
-          </div>
-          <p class="text-[11px] text-amber-200/90">Your message has been sent. You cannot chat again until the ICS Admin Officer replies.</p>
-        </div>
-
-      </div>
-
-      <!-- Tab View 3: My Tickets History (Privacy Enforced) -->
-      <div id="student-support-view-history" class="hidden mt-4 space-y-3">
-        <div class="flex items-center justify-between text-xs text-slate-400 pb-1 border-b border-slate-800">
-          <span>My Support Tickets History (Private)</span>
-          <button onclick="icsApp.switchStudentSupportTab('new')" class="text-emerald-400 hover:underline font-bold text-[11px] flex items-center gap-1">
-            <span>+ Open New Ticket</span>
+            <span>New Ticket</span>
+          </button>
+          <button
+            id="student-tab-chat"
+            onclick="icsApp.switchStudentSupportTab('chat')"
+            class="flex-1 py-1.5 rounded-xl font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span>Live Conversation</span>
+          </button>
+          <button
+            id="student-tab-history"
+            onclick="icsApp.switchStudentSupportTab('history')"
+            class="flex-1 py-1.5 rounded-xl font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <span>My Tickets</span>
+            <span id="student-my-tickets-count" class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 font-mono">0</span>
           </button>
         </div>
 
-        <div id="student-tickets-history-container" class="space-y-2.5 max-h-[380px] overflow-y-auto">
-          <!-- Rendered dynamically -->
+        <!-- Tab View 1: New Ticket Form (Spam Prevention) -->
+        <div id="student-support-view-new" class="space-y-3.5">
+
+          <!-- Logged-in Student Identity Card -->
+          <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-600 flex items-center justify-center text-white font-bold text-xs shadow">
+                JS
+              </div>
+              <div>
+                <p class="font-bold text-white leading-tight" id="student-ticket-user-name">Julian Angelo Santos</p>
+                <p class="text-[10px] text-slate-400 font-mono leading-tight" id="student-ticket-user-id">Student ID: 2025-01429-AIS / AIS 2B</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800">Verified Student</span>
+          </div>
+
+          <!-- 1. Select Ticket Reason (Category) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-2">
+              How can we help you today? *
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <!-- Reason: Cancel Reservation -->
+              <label class="cursor-pointer">
+                <input type="radio" name="support_ticket_reason" value="Cancel Reservation" checked onchange="icsApp.onSupportReasonChange('Cancel Reservation')" class="peer sr-only">
+                <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-rose-500 peer-checked:bg-rose-950/20 transition-colors text-left h-full flex flex-col justify-between">
+                  <svg aria-hidden="true" class="w-5 h-5 text-rose-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                  <div>
+                    <p class="text-xs font-bold text-white">Cancel Order</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Request cancellation</p>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Reason: Change Size -->
+              <label class="cursor-pointer">
+                <input type="radio" name="support_ticket_reason" value="Change Item Size" onchange="icsApp.onSupportReasonChange('Change Item Size')" class="peer sr-only">
+                <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-blue-500 peer-checked:bg-blue-950/20 transition-colors text-left h-full flex flex-col justify-between">
+                  <svg aria-hidden="true" class="w-5 h-5 text-blue-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16M8 4v4M12 4v2M16 4v4"/></svg>
+                  <div>
+                    <p class="text-xs font-bold text-white">Change Size</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Adjust apparel size</p>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Reason: Wrong Item -->
+              <label class="cursor-pointer">
+                <input type="radio" name="support_ticket_reason" value="Wrong Item Selected" onchange="icsApp.onSupportReasonChange('Wrong Item Selected')" class="peer sr-only">
+                <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-amber-500 peer-checked:bg-amber-950/20 transition-colors text-left h-full flex flex-col justify-between">
+                  <svg aria-hidden="true" class="w-5 h-5 text-amber-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  <div>
+                    <p class="text-xs font-bold text-white">Wrong Item</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Swap or fix item</p>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Reason: Payment Verification -->
+              <label class="cursor-pointer">
+                <input type="radio" name="support_ticket_reason" value="Payment Inquiry" onchange="icsApp.onSupportReasonChange('Payment Inquiry')" class="peer sr-only">
+                <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-purple-500 peer-checked:bg-purple-950/20 transition-colors text-left h-full flex flex-col justify-between">
+                  <svg aria-hidden="true" class="w-5 h-5 text-purple-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-width="2"/><path d="M3 10h18" stroke-width="2"/></svg>
+                  <div>
+                    <p class="text-xs font-bold text-white">Payment Help</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">GCash &amp; receipt status</p>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Reason: General Question -->
+              <label class="cursor-pointer col-span-2 sm:col-span-2">
+                <input type="radio" name="support_ticket_reason" value="General Inquiry" onchange="icsApp.onSupportReasonChange('General Inquiry')" class="peer sr-only">
+                <div class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 peer-checked:border-emerald-500 peer-checked:bg-emerald-950/20 transition-colors text-left h-full flex flex-col justify-between">
+                  <svg aria-hidden="true" class="w-5 h-5 text-emerald-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                  <div>
+                    <p class="text-xs font-bold text-white">General Inquiry</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Other questions or uniform concerns</p>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 2. Related Reservation (Auto Populated) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1">
+              Linked Order Reference (Optional)
+            </label>
+            <select id="student-ticket-res-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <option value="">-- No specific reservation / General inquiry --</option>
+              <!-- Populated via JS based on current student's reservations -->
+            </select>
+          </div>
+
+          <!-- 3. Subject Title -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1">
+              Subject *
+            </label>
+            <input
+              type="text"
+              id="student-ticket-subject"
+              value="Request to cancel uniform reservation"
+              placeholder="e.g. Request to cancel confirmed uniform reservation"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 font-sans">
+          </div>
+
+          <!-- 4. Message / Detailed Explanation -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1">
+              Message / Details *
+            </label>
+            <textarea
+              id="student-ticket-message"
+              rows="3"
+              placeholder="Provide details for the admin support officer (e.g. why you want to cancel, which size you need, or mistake details)..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-600 font-sans"></textarea>
+          </div>
+
+          <!-- Anti-Spam Safety Notice & Daily Limit -->
+          <div class="p-3 rounded-2xl bg-blue-950/40 border border-blue-900/60 flex items-start gap-2.5 text-[11px] text-slate-300">
+            <svg class="w-4 h-4 text-cyan-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Tickets are sent directly to the ICS Council logistics officers. Please describe your concern clearly.</span>
+          </div>
+
+          <!-- Action Buttons (Submit + Close) -->
+          <div class="flex items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onclick="icsApp.closeStudentSupportModal()"
+              class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs transition cursor-pointer">
+              Close
+            </button>
+            <button
+              type="button"
+              onclick="icsApp.submitSupportTicket()"
+              class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:opacity-95 text-white font-bold text-xs shadow-xl transition flex items-center justify-center gap-2 cursor-pointer">
+              <span>Open Ticket & Start Conversation</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </div>
+
         </div>
+
+        <!-- Tab View 2: Active Conversation Screen -->
+        <div id="student-support-view-chat" class="hidden space-y-3">
+
+          <!-- Ticket Header Banner with Instant Back Navigation -->
+          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onclick="icsApp.switchStudentSupportTab('history')"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-bold flex items-center gap-1.5 transition border border-slate-700 shadow-sm cursor-pointer flex-shrink-0"
+                title="Back to my tickets history">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span>Back</span>
+              </button>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="student-active-ticket-code" class="font-mono font-bold text-ics-gold">TCK-2026-0001</span>
+                  <span id="student-active-ticket-reason" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-950 text-rose-300 border border-rose-800">Cancel Reservation</span>
+                </div>
+                <p id="student-active-ticket-subject" class="font-semibold text-white mt-0.5 truncate text-[11px]">Request to cancel uniform reservation</p>
+              </div>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <span id="student-active-ticket-status" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-800">
+                In Progress
+              </span>
+            </div>
+          </div>
+
+          <!-- Chat Stream Box with Scroll Controls (Scrollable to top and bottom) -->
+          <div class="relative">
+            <div id="student-chat-messages-container" class="bg-slate-950/80 rounded-2xl border border-slate-800 p-4 space-y-3 min-h-[260px] max-h-[360px] overflow-y-auto scroll-smooth">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Floating Scroll-to-Bottom Button (Appears when scrolled up) -->
+            <button
+              id="student-chat-scroll-bottom-btn"
+              type="button"
+              onclick="icsApp.scrollStudentChatToBottom(true)"
+              class="hidden absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xl border border-emerald-400/50 flex items-center gap-1.5 transition-colors duration-200 cursor-pointer z-10"
+              title="Scroll down to newest messages">
+              <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+              </svg>
+              <span>Latest messages</span>
+            </button>
+          </div>
+
+          <!-- Reply Input Form -->
+          <div id="student-chat-input-wrapper" class="space-y-2">
+            <form onsubmit="icsApp.sendStudentChatMessage(event)" class="flex items-center gap-2">
+              <input
+                type="text"
+                id="student-chat-input"
+                placeholder="Type your message to ICS Admin..."
+                class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-sans">
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+                <span>Send</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+              </button>
+            </form>
+          </div>
+
+          <!-- Bottom Footer Navigation & Close Link -->
+          <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+            <span class="text-[11px] text-slate-500">Live conversation stream</span>
+            <button
+              type="button"
+              onclick="icsApp.closeStudentSupportModal()"
+              class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">
+              Close Support Desk
+            </button>
+          </div>
+
+          <!-- Ticket Resolved Alert Banner -->
+          <div id="student-chat-resolved-banner" class="hidden p-3 rounded-2xl bg-emerald-950/30 border border-emerald-800 text-xs text-emerald-300 text-center space-y-2">
+            <div>
+              <p class="font-bold flex items-center justify-center gap-1.5">
+                <svg aria-hidden="true" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>This ticket has been marked as Resolved and closed by the Admin.</span>
+              </p>
+              <p class="text-[10px] text-slate-400 mt-0.5">If you need further help with another request, please open a new ticket.</p>
+            </div>
+            <div>
+              <button
+                type="button"
+                onclick="icsApp.deleteCurrentStudentTicket()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-bold transition shadow-sm cursor-pointer"
+                title="Delete this resolved ticket">
+                <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Delete Resolved Ticket</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Anti-Spam: Waiting for Admin Reply Banner -->
+          <div id="student-chat-waiting-banner" class="hidden p-3 rounded-2xl bg-amber-950/40 border border-amber-800 text-xs text-amber-200 text-center space-y-1">
+            <div class="flex items-center justify-center gap-1.5 font-bold text-amber-300">
+              <svg class="w-4 h-4 text-amber-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Waiting for a response from the admin (Anti-Spam)</span>
+            </div>
+            <p class="text-[11px] text-amber-200/90">Your message has been sent. You cannot chat again until the ICS Admin Officer replies.</p>
+          </div>
+
+        </div>
+
+        <!-- Tab View 3: My Tickets History (Privacy Enforced) -->
+        <div id="student-support-view-history" class="hidden space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-400 pb-1 border-b border-slate-800">
+            <span>My Support Tickets History (Private)</span>
+            <button onclick="icsApp.switchStudentSupportTab('new')" class="text-emerald-400 hover:underline font-bold text-[11px] flex items-center gap-1 cursor-pointer">
+              <span>+ Open New Ticket</span>
+            </button>
+          </div>
+
+          <div id="student-tickets-history-container" class="space-y-2.5 max-h-[380px] overflow-y-auto">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <div class="pt-3 border-t border-slate-800 flex justify-end">
+            <button
+              type="button"
+              onclick="icsApp.closeStudentSupportModal()"
+              class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition cursor-pointer">
+              Close Window
+            </button>
+          </div>
+        </div>
+
       </div>
 
     </div>
@@ -2686,6 +2617,8 @@
         this.syncStudentIdentityToForms();
         this.updateStudentMyTicketsCount();
         this.updateStudentChatBadge();
+        this.initHeroCarousel();
+        this.setupSupportBroadcastSync();
         this.startRealtimeSync();
 
         @if(session('success'))
@@ -2717,6 +2650,13 @@
             this.closeSizeGuideModal();
             this.closeReceiptViewModal();
             this.closeSlipModal();
+          }
+        });
+
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+          const drawer = document.getElementById('mobile-nav-drawer');
+          if (e.matches && drawer && !drawer.classList.contains('translate-x-full')) {
+            this.closeMobileDrawer();
           }
         });
       }
@@ -3099,7 +3039,7 @@
         }
         if (badgeStatusEl) {
           badgeStatusEl.className = statusBadgeClass;
-          badgeStatusEl.innerHTML = st.includes('cancel') ? '<span class="text-rose-500 font-black mr-1">✕</span> Cancelled' : res.status;
+          badgeStatusEl.textContent = st.includes('cancel') ? 'Cancelled' : res.status;
         }
 
         // Milestone progression logic
@@ -3117,11 +3057,11 @@
           fillWidth = '100%';
           if (fillEl) {
             fillEl.style.width = '100%';
-            fillEl.className = 'absolute top-5 left-0 h-1 bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 -translate-y-1/2 rounded-full z-0 transition-all duration-700';
+            fillEl.className = 'absolute top-5 left-0 h-1 bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 -translate-y-1/2 rounded-full z-0 transition-transform duration-500';
           }
         } else {
           if (fillEl) {
-            fillEl.className = 'absolute top-5 left-0 h-1 bg-gradient-to-r from-emerald-500 via-ics-gold to-blue-500 -translate-y-1/2 rounded-full z-0 transition-all duration-700';
+            fillEl.className = 'absolute top-5 left-0 h-1 bg-gradient-to-r from-emerald-500 via-ics-gold to-blue-500 -translate-y-1/2 rounded-full z-0 transition-transform duration-500';
           }
           if (st.includes('ready')) {
             stepProgress = 3;
@@ -3147,33 +3087,33 @@
           if (!circle || !title) continue;
 
           if (st.includes('cancel')) {
-            circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-rose-950 text-rose-400 shadow ring-4 ring-slate-900 border border-rose-800 transition-all duration-300';
-            circle.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>`;
+            circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-rose-950 text-rose-400 shadow ring-4 ring-slate-900 border border-rose-800 transition-colors duration-300';
+            circle.innerHTML = `<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>`;
             title.className = 'text-xs font-bold text-rose-400 mt-2.5';
           } else if (i < stepProgress) {
             // Completed milestone
-            circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300';
-            circle.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
+            circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300';
+            circle.innerHTML = `<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
             title.className = 'text-xs font-bold text-white mt-2.5';
           } else if (i === stepProgress) {
             // Current active milestone
             if (st.includes('claim') || st.includes('complete')) {
-              circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300';
-              circle.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
+              circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-emerald-600 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300';
+              circle.innerHTML = `<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
               title.className = 'text-xs font-bold text-emerald-400 mt-2.5';
             } else if (st.includes('ready')) {
-              circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-blue-600 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300';
-              circle.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>`;
+              circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-blue-600 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300';
+              circle.innerHTML = `<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>`;
               title.className = 'text-xs font-bold text-blue-400 mt-2.5';
             } else {
-              circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-amber-500 text-white shadow-lg ring-4 ring-slate-900 transition-all duration-300';
-              circle.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+              circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-amber-500 text-white shadow-lg ring-4 ring-slate-900 transition-colors duration-300';
+              circle.innerHTML = `<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
               title.className = 'text-xs font-bold text-amber-400 mt-2.5';
             }
           } else {
             // Future upcoming milestone
-            circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 text-slate-500 shadow ring-4 ring-slate-900 transition-all duration-300';
-            circle.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
+            circle.className = 'tracker-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 text-slate-500 shadow ring-4 ring-slate-900 transition-colors duration-300';
+            circle.innerHTML = `<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
             title.className = 'text-xs font-bold text-slate-500 mt-2.5';
           }
         }
@@ -3321,6 +3261,7 @@
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (drawer) drawer.classList.remove('translate-x-full');
         if (backdrop) backdrop.classList.remove('hidden');
+        document.getElementById('mobile-hamburger-btn')?.setAttribute('aria-expanded', 'true');
         document.body.style.overflow = 'hidden';
         this.updateMobileDrawerContent();
       }
@@ -3330,6 +3271,7 @@
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (drawer) drawer.classList.add('translate-x-full');
         if (backdrop) backdrop.classList.add('hidden');
+        document.getElementById('mobile-hamburger-btn')?.setAttribute('aria-expanded', 'false');
         document.body.style.overflow = '';
       }
 
@@ -3338,15 +3280,10 @@
         const adminLinks = document.getElementById('mob-drawer-admin-links');
         const mobStudentBtn = document.getElementById('mob-portal-student');
         const mobAdminBtn = document.getElementById('mob-portal-admin');
-        const headerPill = document.getElementById('header-active-portal-badge');
 
         if (this.currentView === 'admin') {
           if (studentLinks) studentLinks.classList.add('hidden');
           if (adminLinks) adminLinks.classList.remove('hidden');
-          if (headerPill) {
-            headerPill.textContent = 'Admin';
-            headerPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-800 lg:hidden';
-          }
           if (mobAdminBtn) {
             mobAdminBtn.className = 'w-full p-3 rounded-2xl bg-gradient-to-r from-ics-800 to-ics-700 text-white font-bold text-xs flex items-center justify-between border border-ics-600 shadow';
           }
@@ -3356,10 +3293,6 @@
         } else {
           if (studentLinks) studentLinks.classList.remove('hidden');
           if (adminLinks) adminLinks.classList.add('hidden');
-          if (headerPill) {
-            headerPill.textContent = 'Student';
-            headerPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-ics-950 text-ics-300 border border-ics-800 lg:hidden';
-          }
           if (mobStudentBtn) {
             mobStudentBtn.className = 'w-full p-3 rounded-2xl bg-gradient-to-r from-ics-800 to-ics-700 text-white font-bold text-xs flex items-center justify-between border border-ics-600 shadow';
           }
@@ -3475,6 +3408,7 @@
       }
 
       filterCatalogGrid() {
+        let visibleCount = 0;
         const cards = document.querySelectorAll('.product-card');
         cards.forEach(card => {
           const category = card.getAttribute('data-category');
@@ -3491,11 +3425,13 @@
           const matchesQuery = (!this.searchQuery || title.includes(this.searchQuery) || code.includes(this.searchQuery) || desc.includes(this.searchQuery));
 
           if (matchesCat && matchesQuery) {
+            visibleCount++;
             card.classList.remove('hidden');
           } else {
             card.classList.add('hidden');
           }
         });
+        document.getElementById('catalog-empty-state')?.classList.toggle('hidden', visibleCount > 0);
       }
 
       // ==========================================
@@ -3617,6 +3553,7 @@
       }
 
       addToCartFromModal() {
+        if (this.isRealtimePaymentVerified) {this.showToast('Confirm your paid reservation before changing the cart.', 'warning'); return;}
         if (!this.selectedProduct) return;
         if (!this.selectedSize) {
           this.showToast('Please select a size first!', 'warning');
@@ -3709,6 +3646,7 @@
       }
 
       updateCartQty(index, delta) {
+        if (this.isRealtimePaymentVerified) {this.showToast('Confirm your paid reservation before changing the cart.', 'warning'); return;}
         if (!this.cart[index]) return;
         this.cart[index].quantity += delta;
         if (this.cart[index].quantity <= 0) {
@@ -3719,6 +3657,7 @@
       }
 
       removeCartItem(index) {
+        if (this.isRealtimePaymentVerified) {this.showToast('Confirm your paid reservation before changing the cart.', 'warning'); return;}
         this.cart.splice(index, 1);
         this.saveCartToStorage();
         this.renderCartItems();
@@ -3727,12 +3666,13 @@
       // ==========================================
       // CHECKOUT MODAL & REAL-TIME SANDBOX PAYMENT
       // ==========================================
-      openCheckoutModal() {
+      async openCheckoutModal() {
         if (!this.currentUser) {
           this.closeCartDrawer();
           this.openLoginPromptModal('reservation');
           return;
         }
+        this.restoreSavedCheckoutProgressIfAny();
         if (this.cart.length === 0) {
           this.showToast('Please add items to your cart first!', 'warning');
           return;
@@ -3758,6 +3698,20 @@
         const pmSubtotalVal = document.getElementById('pm-breakdown-subtotal-val');
         if (pmSubtotalVal) pmSubtotalVal.textContent = '₱' + subtotal.toFixed(2);
 
+        document.getElementById('checkout-error')?.classList.add('hidden');
+        this.restoreSavedCheckoutProgressIfAny();
+        if (this.sandboxToken) {
+          try {
+            const response = await fetch('{{ url('api/payment/sandbox') }}/' + this.sandboxToken + '/status', {headers: {'Accept': 'application/json'}, cache: 'no-store'});
+            const data = await response.json();
+            if (!response.ok || data.session?.student_id !== this.currentUser?.student_id) this.clearSavedCheckoutProgress();
+            else if (data.session.status === 'paid') {
+              this.isRealtimePaymentVerified = true;
+              this.paymentIsTest = Boolean(data.session.is_test);
+              this._restoredProgress = {...this._restoredProgress, isRealtimePaymentVerified: true, referenceNumber: data.session.reference_number};
+            } else this._pendingPayment = data.session;
+          } catch (error) {this.showToast('Unable to verify saved payment. Check your connection and reopen checkout.', 'error'); return;}
+        }
         // Check if user has saved verified payment progress
         const hasSavedVerifiedProgress = this.isRealtimePaymentVerified || this.restoreSavedCheckoutProgressIfAny();
 
@@ -3834,16 +3788,23 @@
           this.applyVerifiedPaymentLock();
         }
 
+        if (this._pendingPayment) {
+          const payment = this._pendingPayment;
+          this._pendingPayment = null;
+          this.sandboxToken = payment.token;
+          this.sandboxUrl = payment.sandbox_url;
+          this.qrScanUrl = payment.qr_scan_url;
+          this.selectedPaymentMethod = payment.method;
+          const category = payment.method === 'Debit/Credit Card' ? 'card' : payment.method === 'Maya Online' ? 'maya' : 'gcash';
+          const radio = document.querySelector(`input[name="chk_payment_method"][value="${category === 'card' ? 'Debit/Credit Card' : 'GCash Online'}"]`);
+          if (radio) radio.checked = true;
+          this.togglePaymentMethod(category, true);
+        }
         document.getElementById('checkout-modal').classList.remove('hidden');
       }
 
       closeCheckoutModal() {
-        if (this.isRealtimePaymentVerified) {
-          const proceed = confirm("⚠️ You have a VERIFIED payment attached to this reservation.\n\nClosing this window will NOT forfeit your payment; your verified reference and receipt are safely saved. You can re-open checkout anytime to submit.\n\nDo you want to close anyway?");
-          if (!proceed) {
-            return;
-          }
-        }
+        this.saveCheckoutProgress();
         document.getElementById('checkout-modal').classList.add('hidden');
         this.closeQrZoomModal();
         if (this.sandboxPollTimer) {
@@ -3853,7 +3814,7 @@
       }
 
       saveCheckoutProgress() {
-        if (!this.isRealtimePaymentVerified && !this.receiptBase64) return;
+        if (!this.isRealtimePaymentVerified && !this.receiptBase64 && (!this.sandboxToken || this.selectedPaymentMethod === 'Cash on Pickup')) return;
         const refVal = document.getElementById('chk-gcash-ref')?.value || '';
         const progress = {
           selectedPaymentMethod: this.selectedPaymentMethod || 'GCash Online',
@@ -3861,6 +3822,9 @@
           receiptBase64: this.receiptBase64 || null,
           isRealtimePaymentVerified: Boolean(this.isRealtimePaymentVerified),
           sandboxToken: this.sandboxToken || null,
+          studentId: this.currentUser?.student_id,
+          cart: this.cart,
+          paymentIsTest: Boolean(this.paymentIsTest),
           savedAt: Date.now()
         };
         try {
@@ -3876,12 +3840,14 @@
           if (!raw) return false;
           const progress = JSON.parse(raw);
           // Expire after 24 hours
-          if (!progress || (Date.now() - (progress.savedAt || 0) > 24 * 3600 * 1000)) {
+          if (!progress || progress.studentId !== this.currentUser?.student_id || (Date.now() - (progress.savedAt || 0) > 24 * 3600 * 1000)) {
             localStorage.removeItem('ics_checkout_saved_progress');
             return false;
           }
 
-          if (progress.isRealtimePaymentVerified || progress.referenceNumber || progress.receiptBase64) {
+          if (progress.sandboxToken) {
+            if (Array.isArray(progress.cart)) {this.cart = progress.cart; this.saveCartToStorage();}
+            this.paymentIsTest = Boolean(progress.paymentIsTest);
             this.selectedPaymentMethod = progress.selectedPaymentMethod || 'GCash Online';
             this.isRealtimePaymentVerified = Boolean(progress.isRealtimePaymentVerified);
             this.receiptBase64 = progress.receiptBase64 || null;
@@ -3934,7 +3900,7 @@
           if (banner) banner.className = 'p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500 flex items-center justify-between gap-2 text-[11px]';
           if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0';
           const refVal = refInput?.value || 'VERIFIED';
-          if (statusText) statusText.textContent = `✅ Payment Verified [${refVal}]! Reference No. & receipt locked.`;
+          if (statusText) statusText.textContent = `${this.paymentIsTest ? 'Test payment complete — no money charged.' : 'Payment confirmed.'} Reference: ${refVal}`;
 
           // Disable payment method radio buttons so user cannot switch to Cash
           document.querySelectorAll('input[name="chk_payment_method"]').forEach(r => {
@@ -4057,7 +4023,7 @@
             channelInline.className = 'text-indigo-300';
           }
           if (refLabel) refLabel.textContent = 'Card Auth / Ref No. *';
-          if (zoomChannelText) zoomChannelText.textContent = '📱 Card Normal Camera QR';
+          if (zoomChannelText) zoomChannelText.textContent = 'Card Normal Camera QR';
           if (refInput && !this.isRealtimePaymentVerified) {
             refInput.value = this.draftCardRef || '';
             refInput.placeholder = 'e.g. CARD-4343••••4343';
@@ -4077,7 +4043,7 @@
             channelInline.className = 'text-emerald-300';
           }
           if (refLabel) refLabel.textContent = 'Maya Reference Number *';
-          if (zoomChannelText) zoomChannelText.textContent = '📱 E-Wallet Camera QR (GCash & Maya)';
+          if (zoomChannelText) zoomChannelText.textContent = 'E-Wallet Camera QR (GCash & Maya)';
           if (refInput && !this.isRealtimePaymentVerified) {
             refInput.value = this.draftMayaRef || '';
             refInput.placeholder = 'e.g. MAYA-938475829102 or Ref No.';
@@ -4097,7 +4063,7 @@
             channelInline.className = 'text-blue-300';
           }
           if (refLabel) refLabel.textContent = 'GCash Reference Number *';
-          if (zoomChannelText) zoomChannelText.textContent = '📱 E-Wallet Camera QR (GCash & Maya)';
+          if (zoomChannelText) zoomChannelText.textContent = 'E-Wallet Camera QR (GCash & Maya)';
           if (refInput && !this.isRealtimePaymentVerified) {
             refInput.value = this.draftGcashRef || '';
             refInput.placeholder = 'e.g. 100293847582 or GCASH-REF-XXXX';
@@ -4172,13 +4138,15 @@
       }
 
       async initSandboxPaymentSession(methodName) {
+        if (this._initializingPayment) return;
+        this._initializingPayment = true;
         const subtotal = this.cart.reduce((sum, it) => sum + (it.price * it.quantity), 0);
         const grandTotal = subtotal + 10.00;
 
         // If we already have an active unpaid sandbox token for this modal, just update its method
         if (this.sandboxToken && !this.isRealtimePaymentVerified) {
           try {
-            await fetch(`/api/payment/sandbox/${this.sandboxToken}/step`, {
+            const stepResponse = await fetch(`{{ url('api/payment/sandbox') }}/${this.sandboxToken}/step`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -4186,7 +4154,15 @@
               },
               body: JSON.stringify({ method: methodName })
             });
-          } catch (e) {}
+            const stepData = await stepResponse.json();
+            if (stepResponse.status === 409) {this.showToast(stepData.message, 'warning'); this.selectedPaymentMethod = stepData.session?.method || this._providerMethod || methodName; this._initializingPayment = false; return;}
+            if (!stepResponse.ok || !stepData.success) throw new Error(stepData.message || 'Payment session expired.');
+            this._providerMethod = stepData.session.method;
+            this.sandboxUrl = stepData.session.sandbox_url;
+            this.qrScanUrl = stepData.session.qr_scan_url;
+            this.renderSandboxQrCode(this.qrScanUrl);
+          } catch (e) {this.sandboxToken = null; this._initializingPayment = false; this.showToast(e.message || 'Payment session unavailable. Reopen checkout to retry.', 'error'); return;}
+          this._initializingPayment = false;
           if (!this.sandboxPollTimer) {
             this.sandboxPollTimer = setInterval(() => this.pollSandboxPaymentStatus(), 1500);
           }
@@ -4214,7 +4190,13 @@
           });
 
           const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(Object.values(data.errors || {}).flat().join(' ') || data.message || 'Payment portal could not start.');
           if (data.success && data.token) {
+            this._providerMethod = data.session.method;
+            for (const id of ['chk-total-preview', 'gcash-amount-badge', 'pm-header-total-due']) {
+              const amount = document.getElementById(id);
+              if (amount) amount.textContent = '₱' + Number(data.session.amount).toFixed(2);
+            }
             this.sandboxToken = data.token;
             this.sandboxUrl = data.sandbox_url;
             this.qrScanUrl = data.qr_scan_url || data.sandbox_url;
@@ -4222,9 +4204,13 @@
 
             if (this.sandboxPollTimer) clearInterval(this.sandboxPollTimer);
             this.sandboxPollTimer = setInterval(() => this.pollSandboxPaymentStatus(), 1500);
+            if (this.selectedPaymentMethod === 'Cash on Pickup') {clearInterval(this.sandboxPollTimer); this.sandboxPollTimer = null;}
           }
         } catch (err) {
-          console.warn('Sandbox QR session init warning:', err);
+          this.showToast(err.message || 'Payment portal could not start. Please retry.', 'error');
+        } finally {
+          this._initializingPayment = false;
+          if (methodName !== this.selectedPaymentMethod && this.selectedPaymentMethod !== 'Cash on Pickup') this.initSandboxPaymentSession(this.selectedPaymentMethod);
         }
       }
 
@@ -4273,6 +4259,7 @@
           'ICS_Online_Payment_Sandbox',
           `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
         );
+        if (!this.sandboxPopupRef) this.showToast('Your browser blocked the payment window. Allow popups for this site and try again.', 'warning');
         if (this.sandboxPopupRef && this.sandboxPopupRef.focus) {
           try {
             this.sandboxPopupRef.focus();
@@ -4281,83 +4268,22 @@
       }
 
       setupPaymentCrossWindowListeners() {
-        // 1. Listen for postMessage from payment sandbox popup
-        window.addEventListener('message', (event) => {
-          if (!event.data || typeof event.data !== 'object') return;
-          if (event.data.type === 'ICS_PAYMENT_SUCCESS') {
-            const data = event.data;
-            if (!this.sandboxToken || data.token === this.sandboxToken || !data.token) {
-              this.handleVerifiedSandboxPayment({
-                status: 'paid',
-                method: data.method || this.selectedPaymentMethod,
-                reference_number: data.reference_number,
-                receipt_base64: data.receipt_image
-              });
-            }
-          }
-        });
-
-        // 2. BroadcastChannel for cross-tab or external window communication
-        if (typeof BroadcastChannel !== 'undefined') {
-          try {
-            this.paymentBroadcastChannel = new BroadcastChannel('ics_payment_channel');
-            this.paymentBroadcastChannel.onmessage = (event) => {
-              if (event.data && event.data.type === 'ICS_PAYMENT_SUCCESS') {
-                const data = event.data;
-                if (!this.sandboxToken || data.token === this.sandboxToken || !data.token) {
-                  this.handleVerifiedSandboxPayment({
-                    status: 'paid',
-                    method: data.method || this.selectedPaymentMethod,
-                    reference_number: data.reference_number,
-                    receipt_base64: data.receipt_image
-                  });
-                }
-              }
-            };
-          } catch (e) {
-            console.warn('BroadcastChannel not supported:', e);
-          }
-        }
-
-        // 3. Storage event for cross-tab / multi-window payment sync
-        window.addEventListener('storage', (event) => {
-          if (event.key === 'ics_last_payment_success' && event.newValue) {
-            try {
-              const data = JSON.parse(event.newValue);
-              if (data && (!this.sandboxToken || data.token === this.sandboxToken || !data.token)) {
-                this.handleVerifiedSandboxPayment({
-                  status: 'paid',
-                  method: data.method || this.selectedPaymentMethod,
-                  reference_number: data.reference_number,
-                  receipt_base64: data.receipt_image
-                });
-              }
-            } catch (e) {}
-          }
-        });
+        const refresh = data => {if (data?.type === 'ICS_PAYMENT_SUCCESS' && data.token === this.sandboxToken) this.pollSandboxPaymentStatus();};
+        window.addEventListener('message', event => {if (event.origin === window.location.origin) refresh(event.data);});
+        if (typeof BroadcastChannel !== 'undefined') {this.paymentBroadcastChannel = new BroadcastChannel('ics_payment_channel'); this.paymentBroadcastChannel.onmessage = event => refresh(event.data);}
       }
 
       handleVerifiedSandboxPayment(s) {
-        if (!s || this.isRealtimePaymentVerified) return;
+        if (!s || s.token !== this.sandboxToken || s.student_id !== this.currentUser?.student_id || s.status !== 'paid' || this.isRealtimePaymentVerified) return;
         this.isRealtimePaymentVerified = true;
+        this.paymentIsTest = Boolean(s.is_test);
+        const readyLabel = document.getElementById('payment-ready-label');
+        if (readyLabel) readyLabel.textContent = s.is_test ? 'Test payment complete — no money charged. Confirm your reservation below.' : 'Payment confirmed. Confirm your reservation below.';
 
         if (this.sandboxPollTimer) {
           clearInterval(this.sandboxPollTimer);
           this.sandboxPollTimer = null;
         }
-
-        // Automatically close the popup sandbox window once payment succeeds
-        if (this.sandboxPopupRef && !this.sandboxPopupRef.closed) {
-          try {
-            this.sandboxPopupRef.close();
-          } catch (e) {}
-          this.sandboxPopupRef = null;
-        }
-
-        // Bring focus back to this main store window
-        try {
-          window.focus();
-        } catch (e) {}
 
         if (s.method) {
           this.selectedPaymentMethod = s.method;
@@ -4397,9 +4323,9 @@
 
         if (banner) banner.className = 'p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500 flex items-center justify-between gap-2 text-[11px]';
         if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0';
-        if (statusText) statusText.textContent = `✅ Payment Received [${s.reference_number || 'OK'}]! Reference No. & receipt auto-filled and locked.`;
+        if (statusText) statusText.textContent = `${s.is_test ? 'Test payment complete — no money charged. ' : 'Payment confirmed. '}Reference [${s.reference_number || 'OK'}]! Reference No. & receipt auto-filled and locked.`;
         if (zoomStatus) {
-          zoomStatus.textContent = '✅ Payment Confirmed!';
+          zoomStatus.textContent = 'Payment Confirmed!';
           zoomStatus.className = 'inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600';
         }
 
@@ -4425,7 +4351,7 @@
           }
         }, 200);
 
-        this.showToast(`Real-Time Payment Verified via ${this.selectedPaymentMethod} (${s.reference_number || 'OK'})! Click "Confirm & Generate Slip" to finalize.`, 'success');
+        this.showToast(`${s.is_test ? 'Test payment completed' : 'Payment confirmed'} via ${this.selectedPaymentMethod} (${s.reference_number || 'OK'})! Click "Confirm & Generate Slip" to finalize.`, 'success');
       }
 
       async pollSandboxPaymentStatus() {
@@ -4433,7 +4359,7 @@
         this._isPollingSandbox = true;
 
         try {
-          const res = await fetch(`/api/payment/sandbox/${this.sandboxToken}/status`);
+          const res = await fetch(`{{ url('api/payment/sandbox') }}/${this.sandboxToken}/status`, {headers: {'Accept': 'application/json'}, cache: 'no-store'});
           if (!res.ok) return;
           const data = await res.json();
           if (!data.success || !data.session) return;
@@ -4450,17 +4376,17 @@
           if (s.status === 'scanned') {
             if (banner) banner.className = 'p-2.5 rounded-xl bg-blue-950/60 border border-blue-500/80 flex items-center justify-between gap-2 text-[11px]';
             if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-400 animate-ping flex-shrink-0';
-            if (statusText) statusText.textContent = `📱 QR Scanned! Customer opened ${s.method} portal on phone...`;
+            if (statusText) statusText.textContent = `QR Scanned! Customer opened ${s.method} portal on phone...`;
             if (zoomStatus) {
-              zoomStatus.textContent = '📱 QR Scanned on Phone!';
+              zoomStatus.textContent = 'QR Scanned on Phone!';
               zoomStatus.className = 'inline-flex items-center gap-1 text-[11px] font-bold text-blue-600';
             }
           } else if (s.status === 'authenticated') {
             if (banner) banner.className = 'p-2.5 rounded-xl bg-indigo-950/60 border border-indigo-400/80 flex items-center justify-between gap-2 text-[11px]';
-            if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-ping flex-shrink-0';
-            if (statusText) statusText.textContent = `🔐 Portal Verified (${s.student_name})! Awaiting confirmation...`;
+            if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 flex-shrink-0';
+            if (statusText) statusText.textContent = `Portal Verified (${s.student_name})! Awaiting confirmation...`;
             if (zoomStatus) {
-              zoomStatus.textContent = '🔐 Logged In! Confirming...';
+              zoomStatus.textContent = 'Logged In! Confirming...';
               zoomStatus.className = 'inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600';
             }
           } else if (s.status === 'paid') {
@@ -4585,10 +4511,12 @@
 
         const gcashRef = (document.getElementById('chk-gcash-ref')?.value || '').trim();
         const hasReceipt = Boolean(this.receiptBase64);
+        document.getElementById('checkout-error')?.classList.add('hidden');
+        if (this.selectedPaymentMethod === 'Debit/Credit Card' && !this.isRealtimePaymentVerified) {this.showToast('Complete card payment in the portal before confirming your reservation.', 'warning'); return;}
 
         if (['GCash Online', 'Maya Online', 'Debit/Credit Card'].includes(this.selectedPaymentMethod)) {
           if (!gcashRef && !hasReceipt) {
-            this.showToast(`For ${this.selectedPaymentMethod}, please scan the QR code / click 'Open Live Payment UI' to pay, OR enter a Reference No.!`, 'warning');
+            this.showToast(`For ${this.selectedPaymentMethod}, complete payment in the portal or provide your wallet receipt for council verification.`, 'warning');
             return;
           }
         }
@@ -4622,7 +4550,7 @@
           total_amount: total,
           payment_method: this.selectedPaymentMethod,
           payment_reference: gcashRef,
-          payment_verified: Boolean(this.isRealtimePaymentVerified),
+          payment_token: this.isRealtimePaymentVerified ? this.sandboxToken : null,
           receipt_image: this.receiptBase64 || null
         };
 
@@ -4649,6 +4577,8 @@
             if (data.errors) {
               errorMsg = Object.values(data.errors).flat().join(' ');
             }
+            const errorBox = document.getElementById('checkout-error');
+            if (errorBox) {errorBox.textContent = errorMsg; errorBox.classList.remove('hidden'); errorBox.focus();}
             this.showToast(errorMsg, 'error');
             return;
           }
@@ -5255,104 +5185,303 @@
        * Automatically syncs product catalog stock, order tracking milestone status,
        * and helpdesk chat without page reloads every 3 seconds.
        */
+      // ==========================================
+      // HERO SWIPEABLE CAROUSEL (2S AUTO-SLIDE)
+      // ==========================================
+      initHeroCarousel() {
+        const stage = document.getElementById('hero-carousel-stage');
+        const track = document.getElementById('hero-carousel-track');
+        if (!stage || !track) return;
+
+        let slides = Array.from(track.querySelectorAll('.hero-slide'));
+        let dots = Array.from(document.querySelectorAll('#hero-carousel-dots .hero-dot'));
+        const dotsContainer = document.getElementById('hero-carousel-dots');
+        const prevBtn = document.getElementById('hero-prev-btn');
+        const nextBtn = document.getElementById('hero-next-btn');
+        const titleEl = document.getElementById('hero-slide-title');
+        const catEl = document.getElementById('hero-slide-category');
+        const counterEl = document.getElementById('hero-slide-counter');
+        const priceEl = document.getElementById('hero-slide-price');
+        const ctaEl = document.getElementById('hero-slide-cta');
+        const featureCard = document.getElementById('hero-feature-card');
+
+        if (!slides.length) return;
+        let current = 0;
+        let timer = null;
+        let hovered = false;
+        let focused = false;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const updateUi = (idx) => {
+          current = (idx + slides.length) % slides.length;
+          track.style.transform = `translateX(-${current * 100}%)`;
+          dots.forEach((dot, i) => {
+            const active = i === current;
+            dot.classList.toggle('is-active', active);
+            dot.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          const s = slides[current];
+          if (titleEl) titleEl.textContent = s.dataset.title || '';
+          if (catEl) catEl.textContent = 'Top 5 Best Sellers';
+          if (counterEl) counterEl.textContent = `${current + 1} / ${slides.length}`;
+          if (priceEl) priceEl.textContent = `₱${s.dataset.price || '0.00'} / Official Pre-order`;
+          if (ctaEl) ctaEl.dataset.targetId = s.dataset.productId || s.dataset.productCode || '';
+        };
+
+        const stopAuto = () => {
+          if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+        };
+
+        const startAuto = () => {
+          stopAuto();
+          if (slides.length <= 1 || reducedMotion || hovered || focused || document.hidden) return;
+          timer = setInterval(() => updateUi(current + 1), 2000);
+        };
+
+        const bindDots = () => dots.forEach((dot, i) => {
+          dot.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateUi(i);
+            startAuto();
+          });
+        });
+
+        this.updateHeroBestSellers = (products) => {
+          if (!Array.isArray(products) || !dotsContainer) return;
+          const topProducts = products
+            .filter((product) => product && (product.id || product.item_code))
+            .slice()
+            .sort((a, b) => (Number(b.units_sold) || 0) - (Number(a.units_sold) || 0) || (Number(a.id) || 0) - (Number(b.id) || 0))
+            .slice(0, 5);
+          if (!topProducts.length) return;
+
+          const nextIds = topProducts.map((product) => String(product.id || product.item_code));
+          if (nextIds.join('|') === slides.map((slide) => String(slide.dataset.productId || slide.dataset.productCode)).join('|')) return;
+
+          const activeId = String(slides[current]?.dataset.productId || slides[current]?.dataset.productCode || '');
+          const assetRoot = @json(asset(''));
+          const curatedImages = @json($heroImagesByCode);
+          track.replaceChildren();
+          dotsContainer.replaceChildren();
+
+          topProducts.forEach((product, index) => {
+            const name = String(product.name || product.item_code || 'Campus item');
+            const slide = document.createElement('div');
+            slide.className = 'hero-slide';
+            slide.setAttribute('role', 'group');
+            slide.setAttribute('aria-roledescription', 'slide');
+            slide.setAttribute('aria-label', `${index + 1} of ${topProducts.length}: ${name}`);
+            slide.dataset.slideIndex = String(index);
+            slide.dataset.productId = String(product.id || product.item_code);
+            slide.dataset.productCode = String(product.item_code || '');
+            slide.dataset.title = name;
+            slide.dataset.category = String(product.category || 'Campus essential');
+            slide.dataset.price = (Number(product.price) || 0).toFixed(2);
+            slide.dataset.unitsSold = String(Number(product.units_sold) || 0);
+
+            const img = document.createElement('img');
+            const imagePath = String(product.image_path || '');
+            img.src = /^https?:\/\//i.test(imagePath)
+              ? imagePath
+              : imagePath
+                ? assetRoot.replace(/\/?$/, '/') + imagePath.replace(/^\/+/, '')
+                : (curatedImages[product.item_code] || curatedImages['ICS-VARSITY']);
+            img.alt = name;
+            img.draggable = false;
+            if (index === 0) img.setAttribute('fetchpriority', 'high');
+            slide.appendChild(img);
+            track.appendChild(slide);
+
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.setAttribute('role', 'tab');
+            dot.className = `hero-dot${index === 0 ? ' is-active' : ''}`;
+            dot.dataset.slideTo = String(index);
+            dot.setAttribute('aria-label', `Show ${name}`);
+            dot.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+            dotsContainer.appendChild(dot);
+          });
+
+          slides = Array.from(track.querySelectorAll('.hero-slide'));
+          dots = Array.from(dotsContainer.querySelectorAll('.hero-dot'));
+          bindDots();
+          current = Math.max(0, nextIds.indexOf(activeId));
+          updateUi(current);
+          startAuto();
+        };
+
+        bindDots();
+
+        if (prevBtn) {
+          prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateUi(current - 1);
+            startAuto();
+          });
+        }
+        if (nextBtn) {
+          nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateUi(current + 1);
+            startAuto();
+          });
+        }
+
+        if (featureCard) {
+          featureCard.addEventListener('mouseenter', () => { hovered = true; stopAuto(); });
+          featureCard.addEventListener('mouseleave', () => { hovered = false; startAuto(); });
+          featureCard.addEventListener('focusin', () => { focused = true; stopAuto(); });
+          featureCard.addEventListener('focusout', () => { focused = false; startAuto(); });
+        }
+
+        stage.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); updateUi(current - 1); startAuto(); }
+          if (e.key === 'ArrowRight') { e.preventDefault(); updateUi(current + 1); startAuto(); }
+        });
+
+        let startX = 0;
+        let dragOffset = 0;
+        let dragging = false;
+
+        const onEnd = () => {
+          if (!dragging) return;
+          dragging = false;
+          stage.classList.remove('is-dragging');
+          if (dragOffset < -36) {
+            updateUi(current + 1);
+          } else if (dragOffset > 36) {
+            updateUi(current - 1);
+          } else {
+            updateUi(current);
+          }
+          dragOffset = 0;
+          startAuto();
+        };
+
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          startX = e.clientX;
+          dragOffset = 0;
+          stage.classList.add('is-dragging');
+          stopAuto();
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          dragOffset = e.clientX - startX;
+          track.style.transform = `translateX(calc(-${current * 100}% + ${dragOffset}px))`;
+        });
+
+        stage.addEventListener('pointerup', (e) => {
+          const moved = Math.abs(dragOffset);
+          const s = slides[current];
+          onEnd();
+          if (moved < 8 && !e.target.closest('button') && s) {
+            this.openProductModal(s.dataset.productId || s.dataset.productCode);
+          }
+        });
+        stage.addEventListener('pointercancel', onEnd);
+        document.addEventListener('visibilitychange', () => (document.hidden ? stopAuto() : startAuto()));
+
+        updateUi(0);
+        startAuto();
+      }
+
+      setupSupportBroadcastSync() {
+        try {
+          if ('BroadcastChannel' in window) {
+            this._supportChannel = new BroadcastChannel('ics_support_sync');
+            this._supportChannel.onmessage = () => {
+              this.runRealtimeSyncNow();
+              if (this.isStudentSupportOpen && this.activeStudentTicketId) {
+                this.pollStudentChatNow();
+              }
+            };
+          }
+        } catch (e) {}
+        window.addEventListener('focus', () => {
+          this.runRealtimeSyncNow();
+          if (this.activeStudentTicketId) this.pollStudentChatNow();
+        });
+      }
+
+      notifySupportChannel(ticketId = null) {
+        try {
+          if (this._supportChannel) {
+            this._supportChannel.postMessage({ type: 'support_update', ticketId, ts: Date.now() });
+          }
+        } catch (e) {}
+      }
+
+      async runRealtimeSyncNow() {
+        if (document.hidden || this._syncInProgress) return;
+        this._syncInProgress = true;
+        try {
+          const queryParams = new URLSearchParams();
+          if (this.activeTrackedRef) {
+            queryParams.append('tracking_code', this.activeTrackedRef);
+          }
+          const qs = queryParams.toString() ? '?' + queryParams.toString() : '';
+          const res = await fetch('{{ route("api.realtime.sync") }}' + qs, {
+            headers: {
+              'Accept': 'application/json'
+            }
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.success) return;
+
+          if (data.products && Array.isArray(data.products)) {
+            this.catalog = data.products;
+            this.updateCatalogStockBadges();
+            if (typeof this.updateHeroBestSellers === 'function') {
+              this.updateHeroBestSellers(data.products);
+            }
+          }
+
+          if (data.reservations && Array.isArray(data.reservations)) {
+            this.reservations = data.reservations;
+            this.updateTrackerVisibility();
+          }
+
+          if (this.activeTrackedRef) {
+            const matchedRes = (this.reservations || []).find(r => r.ref_code === this.activeTrackedRef) || data.tracked_reservation;
+            if (matchedRes) {
+              const currentStatus = matchedRes.status;
+              if (this._lastTrackedStatus && this._lastTrackedStatus !== currentStatus) {
+                this.showToast('Order [' + matchedRes.ref_code + '] status updated to: ' + currentStatus, 'info');
+              }
+              this._lastTrackedStatus = currentStatus;
+              this.updateTrackerView(matchedRes);
+            }
+          }
+
+          if (data.support_tickets && Array.isArray(data.support_tickets)) {
+            this.supportTickets = data.support_tickets;
+            this.updateStudentMyTicketsCount();
+            this.updateStudentChatBadge();
+            const histContainer = document.getElementById('student-tickets-history-container');
+            if (histContainer && !histContainer.classList.contains('hidden')) {
+              if (typeof this.renderTicketsListHtml === 'function') {
+                this.renderTicketsListHtml(histContainer, this.supportTickets);
+              }
+            }
+          }
+
+        } catch (err) {
+          // Silently ignore transient network drops
+        } finally {
+          this._syncInProgress = false;
+        }
+      }
+
       startRealtimeSync() {
         if (this._syncInterval) clearInterval(this._syncInterval);
-        this._syncInterval = setInterval(async () => {
-          if (document.hidden) return; // Skip polling when tab is not active to prevent server load
-          if (this._syncInProgress) return;
-          this._syncInProgress = true;
-          try {
-            const queryParams = new URLSearchParams();
-            if (this.activeTrackedRef) {
-              queryParams.append('tracking_code', this.activeTrackedRef);
-            }
-            if (this.activeStudentTicketId) {
-              queryParams.append('ticket_id', this.activeStudentTicketId);
-            }
-
-            const qs = queryParams.toString() ? '?' + queryParams.toString() : '';
-            const res = await fetch('{{ route("api.realtime.sync") }}' + qs, {
-              headers: {
-                'Accept': 'application/json'
-              }
-            });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!data || !data.success) return;
-
-            // 1. Update Product Catalog Stock in real-time
-            if (data.products && Array.isArray(data.products)) {
-              this.catalog = data.products;
-              this.updateCatalogStockBadges();
-            }
-
-            // 2. Update Reservations & Live Order Tracker
-            if (data.reservations && Array.isArray(data.reservations)) {
-              this.reservations = data.reservations;
-              this.updateTrackerVisibility();
-            }
-
-            // If student is tracking an order, update tracker view live
-            if (this.activeTrackedRef) {
-              const matchedRes = (this.reservations || []).find(r => r.ref_code === this.activeTrackedRef) || data.tracked_reservation;
-              if (matchedRes) {
-                const currentStatus = matchedRes.status;
-                if (this._lastTrackedStatus && this._lastTrackedStatus !== currentStatus) {
-                  this.showToast('Order [' + matchedRes.ref_code + '] status updated to: ' + currentStatus, 'info');
-                }
-                this._lastTrackedStatus = currentStatus;
-                this.updateTrackerView(matchedRes);
-              }
-            }
-
-            // 3. Update Support Tickets Cache in real-time
-            if (data.support_tickets && Array.isArray(data.support_tickets)) {
-              this.supportTickets = data.support_tickets;
-              this.updateStudentMyTicketsCount();
-              this.updateStudentChatBadge();
-              const histContainer = document.getElementById('student-tickets-history-container');
-              if (histContainer && !histContainer.classList.contains('hidden')) {
-                if (typeof this.renderTicketsListHtml === 'function') {
-                  this.renderTicketsListHtml(histContainer, this.supportTickets);
-                }
-              }
-            }
-
-            // 4. Update Student Support Live Chat
-            if (this.activeStudentTicketId && data.active_ticket && data.active_ticket.id === this.activeStudentTicketId) {
-              if (data.active_ticket.status) {
-                this.updateStudentTicketStatusUi(data.active_ticket.status);
-              }
-              if (data.active_ticket.messages && Array.isArray(data.active_ticket.messages)) {
-                const container = document.getElementById('student-chat-messages-container');
-                if (container) {
-                  let hasNew = false;
-                  data.active_ticket.messages.forEach(msg => {
-                    if (this._renderedStudentMsgIds && !this._renderedStudentMsgIds.has(msg.id)) {
-                      if (container.querySelector('.text-slate-500')) container.innerHTML = '';
-                      this._renderedStudentMsgIds.add(msg.id);
-                      this._studentChatLastMsgId = Math.max(this._studentChatLastMsgId || 0, msg.id);
-                      const isMe = msg.sender_type === 'student';
-                      const div = this.createMessageBubbleElement(msg, isMe);
-                      container.appendChild(div);
-                      hasNew = true;
-                    }
-                  });
-                  if (hasNew && !this._userIsScrolledUpStudentChat) {
-                    container.scrollTo({
-                      top: container.scrollHeight,
-                      behavior: 'smooth'
-                    });
-                  }
-                }
-              }
-            }
-          } catch (err) {
-            // Silently ignore transient network drops
-          } finally {
-            this._syncInProgress = false;
-          }
-        }, 2000);
+        this._syncInterval = setInterval(() => this.runRealtimeSyncNow(), 3000);
       }
 
       /**
@@ -5592,7 +5721,7 @@
             const sender = latestAdminMsg.sender_name || 'Admin Officer';
             const rawMsg = latestAdminMsg.message || 'Sent an update';
             const snippet = rawMsg.length > 40 ? rawMsg.substring(0, 40) + '...' : rawMsg;
-            this.showToast(`💬 ${sender}: "${snippet}"`, 'info');
+            this.showToast(`${sender}: "${snippet}"`, 'info');
           }
           this._lastNotifiedAdminMsgId = Number(latestAdminMsg.id);
         } else {
@@ -5679,10 +5808,12 @@
           modal.style.display = 'flex';
           modal.classList.remove('hidden');
         }
+        this.isStudentSupportOpen = true;
         this.markStudentChatAsRead();
       }
 
       closeStudentSupportModal() {
+        this.isStudentSupportOpen = false;
         if (this._studentChatPollInterval) {
           clearInterval(this._studentChatPollInterval);
           this._studentChatPollInterval = null;
@@ -5811,7 +5942,8 @@
             const msgInput = document.getElementById('student-ticket-message');
             if (msgInput) msgInput.value = '';
 
-            // Open chat view
+            // Wake up Admin Desk & open chat view
+            this.notifySupportChannel(data.ticket.id);
             this.openStudentTicketChat(data.ticket.id);
           } else {
             this.showToast(data.message || 'Failed to submit ticket.', 'error');
@@ -5851,8 +5983,8 @@
           div.className = 'flex justify-start';
           div.innerHTML = `
             <div class="max-w-[80%] bg-slate-900 border border-slate-700 text-slate-100 rounded-2xl rounded-tl-sm p-3 shadow-md space-y-1">
-              <div class="flex items-center justify-between gap-4 text-[10px] text-ics-gold">
-                <span class="font-bold font-mono">👑 ${msg.sender_name || 'ICS Admin Support'}</span>
+              <div class="flex items-center justify-between gap-4 text-[10px] text-amber-300">
+                <span class="font-bold">${msg.sender_name || 'ICS Officer Support'}</span>
                 <span class="text-slate-400">${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
               </div>
               <p class="text-xs leading-relaxed whitespace-pre-wrap text-slate-200">${msg.message}</p>
@@ -5890,82 +6022,84 @@
         }
       }
 
+      async pollStudentChatNow() {
+        const modal = document.getElementById('student-support-modal');
+        const isModalOpen = modal && !modal.classList.contains('hidden');
+        const chatView = document.getElementById('student-support-view-chat');
+        const isChatActive = chatView && !chatView.classList.contains('hidden');
+
+        if (!isModalOpen || !isChatActive || !this.activeStudentTicketId || document.hidden) {
+          return;
+        }
+
+        if (this._isPollingStudentChat) return;
+        this._isPollingStudentChat = true;
+
+        try {
+          const stuId = (this.currentUser && this.currentUser.student_id) || '';
+          const lastId = this._studentChatLastMsgId || 0;
+          const res = await fetch(`{{ url('api/support-tickets') }}/${this.activeStudentTicketId}/messages?after_id=${lastId}&student_id=${encodeURIComponent(stuId)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.success) return;
+
+          if (data.ticket_status) {
+            this.updateStudentTicketStatusUi(data.ticket_status);
+          }
+
+          if (data.messages && data.messages.length > 0) {
+            const container = document.getElementById('student-chat-messages-container');
+            if (container) {
+              if (container.querySelector('.text-slate-500')) {
+                container.innerHTML = '';
+              }
+
+              let hasNew = false;
+              data.messages.forEach(msg => {
+                if (this._renderedStudentMsgIds && this._renderedStudentMsgIds.has(msg.id)) {
+                  return;
+                }
+                if (!this._renderedStudentMsgIds) this._renderedStudentMsgIds = new Set();
+                this._renderedStudentMsgIds.add(msg.id);
+                this._studentChatLastMsgId = Math.max(this._studentChatLastMsgId || 0, msg.id);
+
+                const isMe = msg.sender_type === 'student';
+                if (isMe) {
+                  const optBubble = container.querySelector('[data-optimistic="true"]');
+                  if (optBubble) {
+                    optBubble.removeAttribute('data-optimistic');
+                    return;
+                  }
+                }
+
+                const div = this.createMessageBubbleElement(msg, isMe);
+                container.appendChild(div);
+                hasNew = true;
+              });
+
+              if (hasNew) {
+                this.markStudentChatAsRead();
+                if (!this._userIsScrolledUpStudentChat) {
+                  this.scrollStudentChatToBottom(true);
+                } else {
+                  const btn = document.getElementById('student-chat-scroll-bottom-btn');
+                  if (btn) btn.classList.remove('hidden');
+                }
+              }
+            }
+          }
+        } catch (e) {
+          // Silently swallow network drops
+        } finally {
+          this._isPollingStudentChat = false;
+        }
+      }
+
       startStudentChatPoller() {
         if (this._studentChatPollInterval) {
           clearInterval(this._studentChatPollInterval);
         }
-        this._studentChatPollInterval = setInterval(async () => {
-          const modal = document.getElementById('student-support-modal');
-          const isModalOpen = modal && !modal.classList.contains('hidden');
-          const chatView = document.getElementById('student-support-view-chat');
-          const isChatActive = chatView && !chatView.classList.contains('hidden');
-
-          if (!isModalOpen || !isChatActive || !this.activeStudentTicketId || document.hidden) {
-            return;
-          }
-
-          if (this._isPollingStudentChat) return;
-          this._isPollingStudentChat = true;
-
-          try {
-            const stuId = (this.currentUser && this.currentUser.student_id) || '';
-            const lastId = this._studentChatLastMsgId || 0;
-            const res = await fetch(`{{ url('api/support-tickets') }}/${this.activeStudentTicketId}/messages?after_id=${lastId}&student_id=${encodeURIComponent(stuId)}`);
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!data || !data.success) return;
-
-            if (data.ticket_status) {
-              this.updateStudentTicketStatusUi(data.ticket_status);
-            }
-
-            if (data.messages && data.messages.length > 0) {
-              const container = document.getElementById('student-chat-messages-container');
-              if (container) {
-                // If container was showing empty state or loading, clear it
-                if (container.querySelector('.text-slate-500')) {
-                  container.innerHTML = '';
-                }
-
-                let hasNew = false;
-                data.messages.forEach(msg => {
-                  if (this._renderedStudentMsgIds && this._renderedStudentMsgIds.has(msg.id)) {
-                    return;
-                  }
-                  if (!this._renderedStudentMsgIds) this._renderedStudentMsgIds = new Set();
-                  this._renderedStudentMsgIds.add(msg.id);
-                  this._studentChatLastMsgId = Math.max(this._studentChatLastMsgId || 0, msg.id);
-
-                  const isMe = msg.sender_type === 'student';
-                  if (isMe) {
-                    const optBubble = container.querySelector('[data-optimistic="true"]');
-                    if (optBubble) {
-                      optBubble.removeAttribute('data-optimistic');
-                      return;
-                    }
-                  }
-
-                  const div = this.createMessageBubbleElement(msg, isMe);
-                  container.appendChild(div);
-                  hasNew = true;
-                });
-
-                if (hasNew) {
-                  if (!this._userIsScrolledUpStudentChat) {
-                    container.scrollTo({
-                      top: container.scrollHeight,
-                      behavior: 'smooth'
-                    });
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            // Silently swallow network drops
-          } finally {
-            this._isPollingStudentChat = false;
-          }
-        }, 1200);
+        this._studentChatPollInterval = setInterval(() => this.pollStudentChatNow(), 450);
       }
 
       async openStudentTicketChat(ticketId, switchTab = true) {
@@ -5993,9 +6127,19 @@
           container.addEventListener('scroll', () => {
             const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
             this._userIsScrolledUpStudentChat = distanceFromBottom > 60;
+            const btn = document.getElementById('student-chat-scroll-bottom-btn');
+            if (btn) {
+              if (this._userIsScrolledUpStudentChat) {
+                btn.classList.remove('hidden');
+              } else {
+                btn.classList.add('hidden');
+              }
+            }
           });
         }
         this._userIsScrolledUpStudentChat = false;
+        const scrollBtn = document.getElementById('student-chat-scroll-bottom-btn');
+        if (scrollBtn) scrollBtn.classList.add('hidden');
 
         this._studentChatCache = this._studentChatCache || {};
         const cached = this._studentChatCache[ticketId] || (ticket && ticket.messages);
@@ -6003,6 +6147,7 @@
         if (cached && cached.length > 0) {
           // Instant 0ms render from memory cache like Messenger
           this.renderStudentChatMessages(cached, ticket, true);
+          setTimeout(() => this.scrollStudentChatToBottom(false), 50);
         } else if (container) {
           container.innerHTML = `
             <div class="text-center py-6 text-slate-500 text-xs flex items-center justify-center gap-2">
@@ -6020,7 +6165,8 @@
             const msgs = data.messages || [];
             this._studentChatCache[ticketId] = msgs;
             if (ticket) ticket.messages = msgs;
-            this.renderStudentChatMessages(msgs, data.ticket || ticket, !cached);
+            this.renderStudentChatMessages(msgs, data.ticket || ticket, true);
+            setTimeout(() => this.scrollStudentChatToBottom(false), 50);
             this.startStudentChatPoller();
           } else {
             if (container && !cached) container.innerHTML = `<p class="text-rose-400 text-xs text-center py-4">${data.message || 'Error loading messages'}</p>`;
@@ -6031,6 +6177,24 @@
             container.innerHTML = `<p class="text-slate-400 text-xs text-center py-4">Unable to load messages right now.</p>`;
           }
         }
+      }
+
+      scrollStudentChatToBottom(smooth = true) {
+        const container = document.getElementById('student-chat-messages-container');
+        if (!container) return;
+        this._userIsScrolledUpStudentChat = false;
+        const btn = document.getElementById('student-chat-scroll-bottom-btn');
+        if (btn) btn.classList.add('hidden');
+        requestAnimationFrame(() => {
+          if (smooth) {
+            container.scrollTo({
+              top: container.scrollHeight,
+              behavior: 'smooth'
+            });
+          } else {
+            container.scrollTop = container.scrollHeight;
+          }
+        });
       }
 
       renderStudentChatMessages(messagesOrTicket, ticket, forceScrollBottom = false) {
@@ -6070,7 +6234,7 @@
 
         // Smart Messenger-style scroll: only auto-scroll if forceScrollBottom is true or user is not reading older messages
         if (forceScrollBottom || !this._userIsScrolledUpStudentChat) {
-          container.scrollTop = container.scrollHeight;
+          setTimeout(() => this.scrollStudentChatToBottom(false), 20);
         }
 
         if (actualTicket && actualTicket.status) {
@@ -6113,10 +6277,7 @@
             </div>
           `;
           container.appendChild(div);
-          container.scrollTo({
-            top: container.scrollHeight,
-            behavior: 'smooth'
-          });
+          this.scrollStudentChatToBottom(true);
         }
 
         try {
@@ -6151,6 +6312,7 @@
                 this._studentChatCache[this.activeStudentTicketId].push(returnedMsg);
               }
             }
+            this.notifySupportChannel(this.activeStudentTicketId);
           } else {
             this.showToast(data.message || 'Could not send message.', 'warning');
           }
@@ -6183,7 +6345,7 @@
 
           const adminMsgs = (t.messages || []).filter(m => m.sender_type !== 'student');
           const lastMsg = adminMsgs.length > 0 ? adminMsgs[adminMsgs.length - 1] : null;
-          const lastMsgSnippet = lastMsg ? `<p class="text-[10px] text-emerald-400 font-medium truncate mt-1">💬 <strong class="text-white">${lastMsg.sender_name || 'Admin Officer'}:</strong> ${lastMsg.message}</p>` : '';
+          const lastMsgSnippet = lastMsg ? `<p class="text-[11px] text-emerald-400 font-medium truncate mt-1"><strong class="text-white">${lastMsg.sender_name || 'Admin Officer'}:</strong> ${lastMsg.message}</p>` : '';
 
           card.innerHTML = `
             <div class="flex items-center justify-between text-xs">

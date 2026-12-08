@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PaymentSession;
+use App\Models\Product;
+use App\Models\Reservation;
+use App\Models\SystemUser;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PaymentFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $student = ['name' => 'ICS Checkout Tester', 'student_id' => 'TEST-ICS-26', 'email' => 'checkout@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'avatar' => 'images/ics-logo.png'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.paymongo.sandbox_enabled' => true, 'services.paymongo.secret_key' => 'sk_test_mock']);
+        Http::preventStrayRequests();
+        Product::create(['item_code' => 'TEST-POLO', 'name' => 'ICS test polo', 'category' => 'general', 'price' => 150.25, 'current_stock' => 8, 'initial_stock' => 8, 'sizes' => ['M' => 5, 'L' => 3], 'is_active' => true]);
+    }
+
+    private function items(int $quantity = 1): array
+    {
+        return [['productId' => 'TEST-POLO', 'size' => 'M', 'quantity' => $quantity, 'price' => 0.01, 'name' => 'Forged name']];
+    }
+
+    private function createPayment(string $method = 'GCash Online'): string
+    {
+        return $this->withSession(['student_user' => $this->student])->postJson('/api/payment/sandbox/create', ['method' => $method, 'items' => $this->items(), 'amount' => 1])
+            ->assertOk()->assertJsonPath('session.amount_centavos', 16025)->json('token');
+    }
+
+    private function reservation(array $overrides = []): array
+    {
+        return array_replace(['student_name' => $this->student['name'], 'student_id' => $this->student['student_id'], 'department' => 'AIS', 'year_level' => '2nd Year', 'contact' => null,
+            'items' => $this->items(), 'total_amount' => 0.01, 'payment_method' => 'Cash on Pickup'], $overrides);
+    }
+
+    public function test_checkout_requires_a_signed_in_student(): void
+    {
+        $this->postJson('/api/payment/sandbox/create', ['method' => 'GCash Online', 'items' => $this->items()])->assertUnauthorized();
+        $this->postJson('/api/reservations', $this->reservation())->assertUnauthorized();
+    }
+
+    public function test_server_prices_and_stock_are_authoritative(): void
+    {
+        $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation())
+            ->assertOk()->assertJsonPath('reservation.total_amount', 160.25)->assertJsonPath('reservation.items.0.name', 'ICS test polo')->assertJsonPath('reservation.payment_status', 'Unpaid');
+        $this->assertDatabaseHas('products', ['item_code' => 'TEST-POLO', 'current_stock' => 7, 'units_reserved' => 1]);
+        $this->assertSame(4, Product::first()->sizes['M']);
+    }
+
+    public function test_negative_quantities_invalid_sizes_and_aggregate_overbooking_are_rejected(): void
+    {
+        foreach ([$this->items(-1), [['productId' => 'TEST-POLO', 'size' => 'XXL', 'quantity' => 1]], array_merge($this->items(3), $this->items(3))] as $items) {
+            $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation(['items' => $items]))->assertUnprocessable();
+        }
+        $this->assertDatabaseCount('reservations', 0);
+        $this->assertDatabaseHas('products', ['current_stock' => 8]);
+    }
+
+    public function test_identity_and_status_cannot_be_forged(): void
+    {
+        $token = $this->createPayment();
+        $this->postJson("/api/payment/sandbox/$token/step", ['status' => 'paid'])->assertUnprocessable();
+        $this->postJson("/api/payment/sandbox/$token/step", ['student_id' => 'OTHER', 'student_name' => 'Forged'])->assertOk()->assertJsonPath('session.student_id', $this->student['student_id']);
+        $this->postJson('/api/reservations', $this->reservation(['student_id' => 'OTHER']))->assertForbidden();
+    }
+
+    public function test_return_url_and_receipt_do_not_mark_an_unpaid_session_paid(): void
+    {
+        $token = $this->createPayment();
+        $this->get("/payment/sandbox/$token?paymongo_success=1")->assertOk()->assertSee('Continue to PayMongo');
+        $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'pending');
+        $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123', 'payment_verified' => true]))
+            ->assertOk()->assertJsonPath('reservation.payment_status', 'Pending Verification');
+    }
+
+    public function test_test_payment_is_idempotent_and_can_only_fund_its_own_cart(): void
+    {
+        $token = $this->createPayment();
+        $first = $this->postJson("/api/payment/sandbox/$token/complete", ['reference_number' => 'FORGED'])->assertOk()->json('session.reference_number');
+        $this->assertStringStartsWith('TEST-', $first);
+        $this->postJson("/api/payment/sandbox/$token/complete")->assertJsonPath('session.reference_number', $first);
+        $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_token' => $token, 'items' => $this->items(2)]))->assertUnprocessable();
+        $payload = $this->reservation(['payment_method' => 'GCash Online', 'payment_token' => $token]);
+        $id = $this->postJson('/api/reservations', $payload)->assertOk()->assertJsonPath('reservation.payment_status', 'Test Payment')->json('reservation.id');
+        $this->postJson('/api/reservations', $payload)->assertOk()->assertJsonPath('reservation.id', $id)->assertJsonPath('is_duplicate', true);
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertDatabaseHas('products', ['current_stock' => 7, 'units_reserved' => 1]);
+        Reservation::find($id)->delete();
+        $this->postJson('/api/reservations', $payload)->assertUnprocessable();
+    }
+
+    public function test_unknown_expired_and_disabled_sandbox_sessions_fail(): void
+    {
+        $this->get('/payment/sandbox/nonexistent')->assertNotFound();
+        $this->postJson('/api/payment/sandbox/pay_'.str_repeat('a', 32).'/complete')->assertNotFound();
+        $token = $this->createPayment();
+        config(['services.paymongo.sandbox_enabled' => false]);
+        $this->postJson("/api/payment/sandbox/$token/complete")->assertForbidden();
+        config(['services.paymongo.sandbox_enabled' => true]);
+        PaymentSession::where('token', $token)->update(['expires_at' => now()->subMinute()]);
+        $this->getJson("/api/payment/sandbox/$token/status")->assertStatus(410);
+    }
+
+    public function test_card_requires_verified_payment_and_receipts_must_be_images(): void
+    {
+        $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation(['payment_method' => 'Debit/Credit Card', 'payment_reference' => 'CARD-FAKE']))->assertUnprocessable();
+        $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'receipt_image' => 'data:image/png;base64,'.base64_encode('<?php echo 1; ?>')]))->assertUnprocessable();
+        $this->assertDatabaseCount('reservations', 0);
+    }
+
+    public function test_provider_checks_the_exact_amount_and_selected_method(): void
+    {
+        $provider = fn ($amount, $currency = 'PHP', $status = 'paid') => ['data' => ['id' => 'cs_test', 'attributes' => ['payments' => [['id' => 'pay_provider', 'attributes' => ['status' => $status, 'amount' => $amount, 'currency' => $currency]]]]]];
+        Http::fake([
+            'api.paymongo.com/v1/checkout_sessions' => Http::response(['data' => ['id' => 'cs_test', 'attributes' => ['checkout_url' => 'https://checkout.paymongo.com/test']]]),
+            'api.paymongo.com/v1/checkout_sessions/cs_test' => Http::sequence()->push($provider(1))->push($provider(16025, 'USD'))->push($provider(16025, 'PHP', 'pending'))->push($provider(16025)),
+        ]);
+        $token = $this->createPayment('Debit/Credit Card');
+        $this->get("/payment/sandbox/$token/paymongo")->assertRedirect('https://checkout.paymongo.com/test');
+        Http::assertSent(fn ($request) => $request['data']['attributes']['line_items'][0]['amount'] === 16025 && $request['data']['attributes']['payment_method_types'] === ['card']);
+        $this->postJson("/api/payment/sandbox/$token/complete")->assertConflict();
+        foreach ([$provider(1), $provider(16025, 'USD'), $provider(16025, 'PHP', 'pending')] as $response) {
+            $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'scanned');
+        }
+        $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'paid')->assertJsonPath('session.reference_number', 'pay_provider')->assertJsonPath('session.is_test', true);
+    }
+
+    public function test_provider_failure_is_recoverable_without_fake_success(): void
+    {
+        Http::fake(['api.paymongo.com/*' => Http::response(['errors' => [['detail' => 'Unavailable']]], 503)]);
+        $token = $this->createPayment();
+        $this->get("/payment/sandbox/$token/paymongo")->assertRedirect("/payment/sandbox/$token")->assertSessionHas('error');
+        $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'pending');
+    }
+
+    public function test_only_officers_can_verify_payments_and_unpaid_orders_cannot_be_released(): void
+    {
+        $id = $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123']))->assertOk()->json('reservation.id');
+        $this->patchJson("/api/reservations/$id/status", ['status' => 'Ready for Pickup', 'payment_status' => 'Verified'])->assertForbidden();
+        SystemUser::create(['name' => 'ICS Test Officer', 'email' => 'officer@example.test', 'user_code' => 'TEST-OFFICER', 'status' => 'Active', 'role' => 'Officer']);
+        $this->withSession(['student_user' => ['name' => 'ICS Test Officer', 'email' => 'officer@example.test', 'student_id' => 'TEST-OFFICER', 'avatar' => 'images/ics-logo.png']]);
+        $this->patchJson("/api/reservations/$id/status", ['status' => 'Claimed'])->assertUnprocessable();
+        $this->patchJson("/api/reservations/$id/status", ['status' => 'Ready for Pickup', 'payment_status' => 'Verified'])->assertOk();
+        $this->assertDatabaseHas('reservations', ['id' => $id, 'status' => 'Ready for Pickup', 'payment_status' => 'Verified']);
+    }
+
+    public function test_students_can_cancel_only_their_own_unclaimed_reservations(): void
+    {
+        $id = $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation())->assertOk()->json('reservation.id');
+        $this->patchJson("/api/reservations/$id/status", ['status' => 'Cancelled', 'payment_status' => 'Verified'])->assertForbidden();
+        $this->withSession(['student_user' => array_replace($this->student, ['student_id' => 'OTHER'])])->patchJson("/api/reservations/$id/status", ['status' => 'Cancelled'])->assertForbidden();
+        $this->withSession(['student_user' => $this->student])->patchJson("/api/reservations/$id/status", ['status' => 'Cancelled'])->assertOk();
+        $this->assertDatabaseHas('products', ['current_stock' => 8, 'units_reserved' => 0]);
+        $this->assertSame(5, Product::first()->sizes['M']);
+    }
+
+    public function test_store_admin_and_payment_views_render_with_compiled_assets(): void
+    {
+        $token = $this->createPayment();
+        $home = $this->get('/')->assertOk()->assertSee('Made for campus.')->assertSee('ics-ui.css')->assertDontSee('cdn.tailwindcss.com', false);
+        $portal = $this->get("/payment/sandbox/$token")->assertOk()->assertSee('Pay ₱160.25')->assertSee('Demo payment — no money charged')->assertSee('ics-payment.css')->assertDontSee('Online checkout is currently unavailable')->assertDontSee('card-number-input', false);
+        $paid = $this->postJson("/api/payment/sandbox/$token/complete")->assertOk()->json("session");
+        $this->get("/payment/sandbox/$token")->assertOk()->assertSee("Demo payment complete. No money was charged.")->assertSee($paid["reference_number"])->assertSee($paid["paid_display"])->assertSee("is-paid");
+        SystemUser::create(['name' => $this->student['name'], 'email' => $this->student['email'], 'user_code' => $this->student['student_id'], 'status' => 'Active', 'role' => 'Officer']);
+        $admin = $this->get('/admin')->assertOk()->assertSee('Your store, at a glance.');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(base_path('scratch'));
+        foreach (['storefront' => $home, 'payment' => $portal, 'admin' => $admin] as $name => $response) {
+            file_put_contents(base_path("scratch/verified-$name.html"), $response->getContent());
+        }
+    }
+}
