@@ -1,3 +1,11 @@
+FROM node:22-alpine AS frontend-assets
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
 FROM php:8.3-apache
 
 # Install system dependencies and required PHP extensions for Laravel (including opcache for 3x faster execution)
@@ -34,6 +42,7 @@ WORKDIR /var/www/html
 
 # Copy application code
 COPY . /var/www/html
+COPY --from=frontend-assets /app/public/build /var/www/html/public/build
 
 # Install Composer dependencies
 RUN composer install --no-dev --optimize-autoloader --no-interaction
