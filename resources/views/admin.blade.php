@@ -194,6 +194,19 @@
     #admin-item-buyers-modal table { overflow-wrap: normal; }
     #claimed-sort-select, #report-sort-select { flex: 1; }
 
+    /* Let product art float without a placeholder box while the top-five card changes. */
+    #top-seller-image {
+      filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.28));
+      transition: opacity .24s ease, transform .24s ease;
+    }
+    #top-seller-image.is-changing {
+      opacity: 0;
+      transform: translateX(14px) scale(.96);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #top-seller-image { transition: none; }
+    }
+
     @media screen and (min-width: 1024px) {
       #admin-desktop-sidebar {
         max-height: calc(100dvh - 7rem);
@@ -715,8 +728,8 @@
                   <p id="top-seller-updated-at" class="mt-1 text-[10px] font-mono text-slate-500">Ranking updated — PHT</p>
                 </div>
                 <div class="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
-                  <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] sm:h-36 sm:w-36">
-                    <img id="top-seller-image" src="" alt="Top-selling product" class="h-full w-full object-contain p-2" hidden>
+                  <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-visible bg-transparent sm:h-36 sm:w-36">
+                    <img id="top-seller-image" src="" alt="Top-selling product" class="h-full w-full object-contain p-1" hidden>
                     <span id="top-seller-image-placeholder" class="font-display text-4xl font-black text-amber-300/60">ICS</span>
                   </div>
                   <div class="flex min-w-0 flex-1 flex-col justify-between self-stretch sm:min-w-[155px] sm:py-1">
@@ -3954,12 +3967,21 @@
               ? imagePath
               : ('{{ asset("") }}' + imagePath.replace(/^\/+/, ''));
             const cacheKey = imageUrl;
+            const previousSourcePath = imageEl.dataset.sourcePath || '';
+            const clearImageTransition = () => {
+              if (imageEl.classList) imageEl.classList.remove('is-changing');
+            };
+            if (previousSourcePath && previousSourcePath !== cacheKey && imageEl.classList) {
+              imageEl.classList.add('is-changing');
+            }
             const showPlaceholder = () => {
+              clearImageTransition();
               imageEl.hidden = true;
               if (placeholderEl) placeholderEl.hidden = false;
             };
             const showImage = () => {
               if (imageEl.dataset.sourcePath !== cacheKey) return;
+              clearImageTransition();
               imageEl.dataset.imageFailed = 'false';
               imageEl.hidden = false;
               if (placeholderEl) placeholderEl.hidden = true;
@@ -4004,6 +4026,7 @@
               }
             }
           } else {
+            if (imageEl.classList) imageEl.classList.remove('is-changing');
             imageEl.hidden = true;
             if (placeholderEl) placeholderEl.hidden = false;
           }
