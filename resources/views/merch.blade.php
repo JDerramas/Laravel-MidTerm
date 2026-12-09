@@ -5208,47 +5208,78 @@
           const imageData = context.getImageData(0, 0, width, height);
           const pixels = imageData.data;
           const pixelCount = width * height;
+          const cornerPixels = [0, width - 1, (height - 1) * width, pixelCount - 1];
+          if (cornerPixels.some((pixelIndex) => pixels[pixelIndex * 4 + 3] === 0)) return null;
           const visited = new Uint8Array(pixelCount);
           const queue = new Int32Array(pixelCount);
           let head = 0;
           let tail = 0;
+          const borderSamples = [];
+          const sampleXStep = Math.max(1, Math.floor(width / 4));
+          const sampleYStep = Math.max(1, Math.floor(height / 4));
 
-          const enqueueIfNeutralBackground = (pixelIndex) => {
+          const addBorderSample = (pixelIndex) => {
+            const offset = pixelIndex * 4;
+            if (pixels[offset + 3] === 0) return;
+            borderSamples.push([pixels[offset], pixels[offset + 1], pixels[offset + 2]]);
+          };
+          for (let x = 0; x < width; x += sampleXStep) {
+            addBorderSample(x);
+            addBorderSample((height - 1) * width + x);
+          }
+          for (let y = 0; y < height; y += sampleYStep) {
+            addBorderSample(y * width);
+            addBorderSample(y * width + width - 1);
+          }
+          if (!borderSamples.length) return null;
+
+          const nearestBorderDistance = (red, green, blue) => {
+            let nearestSquared = Infinity;
+            for (const sample of borderSamples) {
+              const redDelta = red - sample[0];
+              const greenDelta = green - sample[1];
+              const blueDelta = blue - sample[2];
+              nearestSquared = Math.min(nearestSquared, redDelta * redDelta + greenDelta * greenDelta + blueDelta * blueDelta);
+            }
+            return Math.sqrt(nearestSquared);
+          };
+
+          const enqueueIfBorderBackground = (pixelIndex) => {
             if (visited[pixelIndex]) return;
             const offset = pixelIndex * 4;
             const red = pixels[offset];
             const green = pixels[offset + 1];
             const blue = pixels[offset + 2];
-            const brightness = (red + green + blue) / 3;
-            const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
-            if (pixels[offset + 3] === 0 || brightness < 105 || spread > 48) return;
+            if (pixels[offset + 3] !== 0 && nearestBorderDistance(red, green, blue) > 46) return;
 
             visited[pixelIndex] = 1;
             queue[tail++] = pixelIndex;
           };
 
           for (let x = 0; x < width; x++) {
-            enqueueIfNeutralBackground(x);
-            enqueueIfNeutralBackground((height - 1) * width + x);
+            enqueueIfBorderBackground(x);
+            enqueueIfBorderBackground((height - 1) * width + x);
           }
           for (let y = 1; y < height - 1; y++) {
-            enqueueIfNeutralBackground(y * width);
-            enqueueIfNeutralBackground(y * width + width - 1);
+            enqueueIfBorderBackground(y * width);
+            enqueueIfBorderBackground(y * width + width - 1);
           }
 
           while (head < tail) {
             const pixelIndex = queue[head++];
             const offset = pixelIndex * 4;
-            const brightness = (pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3;
-            const removedAlpha = Math.max(0, Math.min(1, (brightness - 105) / 50));
+            const distance = pixels[offset + 3] === 0
+              ? 0
+              : nearestBorderDistance(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
+            const removedAlpha = Math.max(0, Math.min(1, (46 - distance) / 14));
             pixels[offset + 3] = Math.round(pixels[offset + 3] * (1 - removedAlpha));
 
             const x = pixelIndex % width;
             const y = Math.floor(pixelIndex / width);
-            if (x > 0) enqueueIfNeutralBackground(pixelIndex - 1);
-            if (x < width - 1) enqueueIfNeutralBackground(pixelIndex + 1);
-            if (y > 0) enqueueIfNeutralBackground(pixelIndex - width);
-            if (y < height - 1) enqueueIfNeutralBackground(pixelIndex + width);
+            if (x > 0) enqueueIfBorderBackground(pixelIndex - 1);
+            if (x < width - 1) enqueueIfBorderBackground(pixelIndex + 1);
+            if (y > 0) enqueueIfBorderBackground(pixelIndex - width);
+            if (y < height - 1) enqueueIfBorderBackground(pixelIndex + width);
           }
 
           if (tail < pixelCount * 0.005) return null;
