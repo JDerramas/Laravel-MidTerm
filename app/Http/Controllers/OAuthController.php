@@ -194,10 +194,15 @@ class OAuthController extends Controller
                 }
             }
 
-            // Extract student identity attributes per OnePass claims specification
-            $studentId = $userData['student_id'] ?? $userData['sub'] ?? '2026-79818';
+            // Extract a usable identity from verified OnePass claims; never mint a fallback admin identity.
+            $studentId = trim((string) ($userData['student_id'] ?? $userData['sub'] ?? ''));
+            $email = trim((string) ($userData['email'] ?? ''));
+            if ($studentId === '' && $email === '') {
+                return redirect()->route('home')->with('error', 'OnePass did not return a usable student identity.');
+            }
+            $studentId = $studentId !== '' ? $studentId : $email;
+            $email = $email !== '' ? $email : 'student_' . Str::slug($studentId, '_') . '@student.edu.ph';
             $name = $userData['name'] ?? 'Verified Student';
-            $email = $userData['email'] ?? "student_{$studentId}@student.edu.ph";
             $course = $userData['course'] ?? $userData['department'] ?? 'Associate in Information Systems (AIS)';
             $yearLevel = $userData['year_level'] ?? '2nd Year';
             $section = $userData['section'] ?? 'AIS 2A';
@@ -261,6 +266,7 @@ class OAuthController extends Controller
                 'initials'     => strtoupper(substr($name, 0, 2)),
                 'verified_at'  => now()->toDateTimeString(),
                 'provider'     => 'OnePass (Sign in with ICS)',
+                'onepass_authenticated' => true,
                 'member_number'=> $userData['member_number'] ?? null,
                 'qr_payload'   => $userData['qr_payload'] ?? null,
             ];

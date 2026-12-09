@@ -151,6 +151,9 @@ class MerchController extends Controller
         if (!$studentUser) {
             return redirect()->route('oauth.login')->with('info', 'Please sign in with your OnePass campus account to access the Admin Console.');
         }
+        if (($studentUser['onepass_authenticated'] ?? false) !== true) {
+            return redirect()->route('oauth.login')->with('info', 'Please sign in with OnePass again to access the Admin Console.');
+        }
 
         // Sync avatar for admin if missing
         if (empty($studentUser['avatar'])) {
@@ -192,7 +195,7 @@ class MerchController extends Controller
             ->where('status', 'Active')
             ->first();
 
-        if (!$adminUser) {
+        if ((!$userEmail && !$userCode) || !$adminUser) {
             return redirect()->route('home')->with('error', "Access Denied: Your account ({$userEmail}) is not authorized as an Administrator in User Management.");
         }
 
@@ -230,6 +233,7 @@ class MerchController extends Controller
             })
             ->orderByRaw("CASE WHEN status = 'Pending' THEN 1 WHEN status = 'Ready for Pickup' THEN 2 ELSE 3 END ASC, created_at DESC")
             ->get();
+        $reservations->makeVisible('ip_address');
         $activityLogs = ActivityLog::orderBy('created_at', 'desc')->take(200)->get();
         $users = SystemUser::orderBy('id', 'asc')->get();
 
@@ -357,6 +361,7 @@ class MerchController extends Controller
             ->orderBy('claimed_at', 'desc')
             ->orderBy('updated_at', 'desc')
             ->get();
+        $claimedReservations->makeVisible('ip_address');
 
         // 8. Return dedicated admin blade view
         return view('admin', compact(
@@ -478,6 +483,7 @@ class MerchController extends Controller
             $reservation = Reservation::create([
                 'ref_code' => 'ICS-'.date('Y').'-'.strtoupper(Str::random(8)),
                 'student_name' => $student['name'], 'student_id' => $student['student_id'],
+                'ip_address' => $request->ip(),
                 'department' => $validated['department'], 'year_level' => $validated['year_level'],
                 'contact' => ($validated['contact'] ?? null) ?: 'Not provided',
                 'pickup_date' => $validated['pickup_date'] ?? now()->addDays(2)->toDateString(),
@@ -1594,6 +1600,8 @@ class MerchController extends Controller
      */
     public function getClaimedLogs(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
+
         $query = Reservation::where('status', 'Claimed');
 
         if ($request->filled('search')) {
@@ -1629,6 +1637,7 @@ class MerchController extends Controller
                     'ref_code'          => $r->ref_code,
                     'student_name'      => $r->student_name,
                     'student_id'        => $r->student_id,
+                    'ip_address'        => $r->ip_address,
                     'department'        => $r->department,
                     'year_level'        => $r->year_level,
                     'contact'           => $r->contact,
@@ -2344,7 +2353,7 @@ class MerchController extends Controller
     /**
      * API: Retrieve single reservation record by ID or Ref Code
      */
-    public function getReservation($id)
+    public function getReservation(Request $request, $id)
     {
         $cleanId = trim((string) $id);
         $reservation = is_numeric($cleanId)
@@ -2362,10 +2371,89 @@ class MerchController extends Controller
             ], 404);
         }
 
+        if ($this->isAuthorizedAdmin($request)) {
+            $reservation->makeVisible('ip_address');
+        }
+
         return response()->json([
             'success'     => true,
             'reservation' => $reservation,
         ]);
+    }
+
+    /**
+     * ADMIN: Look up approximate public-IP location on demand.
+     * This deliberately avoids querying providers for private/local addresses.
+     */
+    public function fetchIpLocation(Request $request)
+    {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
+
+        $validated = $request->validate(['ip' => 'required|string|max:45']);
+        $ip = trim($validated['ip']);
+        abort_unless(filter_var($ip, FILTER_VALIDATE_IP) !== false, 422, 'Enter a valid IP address.');
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Local or private IP addresses do not have a public geolocation.',
+            ], 422);
+        }
+
+        try {
+            $location = \Illuminate\Support\Facades\Cache::remember(
+                'buyer-ip-location:'.hash('sha256', $ip),
+                now()->addHour(),
+                function () use ($ip) {
+                    $url = str_replace('{ip}', rawurlencode($ip), config('services.ip_geolocation.url'));
+                    $response = \Illuminate\Support\Facades\Http::acceptJson()
+                        ->connectTimeout(3)
+                        ->timeout(7)
+                        ->get($url);
+
+                    $data = $response->json();
+                    if (!$response->successful() || !is_array($data) || !empty($data['error'])
+                        || empty($data['country_code'])) {
+                        throw new \RuntimeException('Location provider could not resolve this IP address.');
+                    }
+
+                    return [
+                        'city' => $data['city'] ?? null,
+                        'region' => $data['region'] ?? null,
+                        'country' => $data['country_name'] ?? null,
+                        'country_code' => $data['country_code'] ?? null,
+                        'timezone' => $data['timezone'] ?? null,
+                        'latitude' => $data['latitude'] ?? null,
+                        'longitude' => $data['longitude'] ?? null,
+                        'organization' => $data['org'] ?? null,
+                        'approximate' => true,
+                    ];
+                }
+            );
+
+            return response()->json(['success' => true, 'ip' => $ip, 'location' => $location]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not fetch the approximate location right now. Please try again later.',
+            ], 502);
+        }
+    }
+
+    /** Check an authenticated admin session against the active officer record. */
+    private function isAuthorizedAdmin(Request $request): bool
+    {
+        $student = $request->session()->get('student_user', []);
+        if (($student['onepass_authenticated'] ?? false) !== true) return false;
+        $email = strtolower(trim($student['email'] ?? ''));
+        $code = strtolower(trim($student['student_id'] ?? ''));
+        if (!$email && !$code) return false;
+
+        return SystemUser::where(function ($query) use ($email, $code) {
+            if ($email) $query->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
+            if ($code) $query->orWhereRaw('LOWER(TRIM(user_code)) = ?', [$code]);
+        })->where('status', 'Active')->exists();
     }
 
     /**
@@ -2488,6 +2576,11 @@ class MerchController extends Controller
      */
     public function getRealtimeSync(Request $request)
     {
+        $scope = $request->query('scope');
+        if ($scope === 'admin') {
+            abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
+        }
+
         // 1. Fetch active products with current stock and sizing inventory
         $products = Product::where('is_active', true)
             ->select('id', 'item_code', 'name', 'category', 'gender', 'price', 'initial_stock', 'current_stock', 'units_sold', 'units_reserved', 'sizes', 'image_path')
@@ -2496,45 +2589,17 @@ class MerchController extends Controller
 
         // 2. Fetch latest reservations with privacy & role scoping
         $trackingCode = $request->query('tracking_code');
-        $scope = $request->query('scope');
         $studentUser = session('student_user');
 
         if ($scope === 'admin') {
-            // Admin scope: verify authenticated administrator in system_users or admin session
-            $isSessionAdmin = session('admin_authorized') || session('is_admin_session') || !empty(session('admin_user'));
-            $userEmail = strtolower(trim($studentUser['email'] ?? session('admin_user.email') ?? ''));
-            $userCode  = strtolower(trim($studentUser['student_id'] ?? session('admin_user.user_code') ?? ''));
-
-            $isAdmin = $isSessionAdmin || (($userEmail || $userCode) && SystemUser::where(function ($q) use ($userEmail, $userCode) {
-                    if ($userEmail) {
-                        $q->whereRaw('LOWER(TRIM(email)) = ?', [$userEmail]);
-                    }
-                    if ($userCode) {
-                        $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [$userCode]);
-                    }
+            $reservations = Reservation::with('activeTicket')
+                ->where(function ($q) {
+                    $q->where('status', '!=', 'Cancelled')
+                      ->orWhere('updated_at', '>=', now()->subMinutes(10));
                 })
-                ->where('status', 'Active')
-                ->exists());
-
-            // Fallback for local development or when request originates from the Admin Portal UI
-            if (!$isAdmin) {
-                $referer = (string) $request->headers->get('referer', '');
-                if (str_contains($referer, '/admin') || app()->environment('local')) {
-                    $isAdmin = true;
-                }
-            }
-
-            if ($isAdmin) {
-                $reservations = Reservation::with('activeTicket')
-                    ->where(function ($q) {
-                        $q->where('status', '!=', 'Cancelled')
-                          ->orWhere('updated_at', '>=', now()->subMinutes(10));
-                    })
-                    ->orderByRaw("CASE WHEN status = 'Pending' THEN 1 WHEN status = 'Ready for Pickup' THEN 2 ELSE 3 END ASC, created_at DESC")
-                    ->get();
-            } else {
-                $reservations = collect([]);
-            }
+                ->orderByRaw("CASE WHEN status = 'Pending' THEN 1 WHEN status = 'Ready for Pickup' THEN 2 ELSE 3 END ASC, created_at DESC")
+                ->get();
+            $reservations->makeVisible('ip_address');
         } else {
             // Student storefront scope: strictly filter by the currently logged-in student!
             if ($studentUser) {
@@ -2648,6 +2713,7 @@ class MerchController extends Controller
                 ->orderBy('updated_at', 'desc')
                 ->take(50)
                 ->get();
+            $claimedReservations->makeVisible('ip_address');
         }
 
         return response()->json([
@@ -2697,7 +2763,11 @@ class MerchController extends Controller
             );
         } catch (\Throwable $e) {}
 
-        session()->forget(['student_user', 'admin_audit_logged', 'student_last_activity']);
+        session()->forget([
+            'student_user', 'student_last_activity', 'admin_audit_logged',
+            'admin_authorized', 'admin_authorized_id', 'admin_user',
+            'admin_user_code', 'admin_user_name', 'admin_user_email', 'is_admin_session',
+        ]);
         cookie()->queue(cookie()->forget(\App\Http\Middleware\PersistentStudentDeviceSession::COOKIE_NAME));
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -2717,6 +2787,8 @@ class MerchController extends Controller
      */
     public function clearActivityLogs(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
+
         $studentUser = session('student_user');
         $adminName = $studentUser['name'] ?? 'ICS Admin';
         $adminCode = $studentUser['student_id'] ?? session('admin_user.user_code') ?? '251505';
@@ -2747,6 +2819,8 @@ class MerchController extends Controller
      */
     public function getActivityLogs(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
+
         $logs = ActivityLog::orderBy('created_at', 'desc')->take(200)->get();
 
         return response()->json([

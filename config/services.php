@@ -55,4 +55,8 @@ return [
         'secret_key' => env('PAYMONGO_SECRET_KEY', ''),
     ],
 
+    'ip_geolocation' => [
+        'url' => env('IP_GEOLOCATION_URL', 'https://ipapi.co/{ip}/json/'),
+    ],
+
 ];

@@ -170,6 +170,7 @@ class PaymentFlowTest extends TestCase
         $paid = $this->postJson("/api/payment/sandbox/$token/complete")->assertOk()->json("session");
         $this->get("/payment/sandbox/$token")->assertOk()->assertSee("Demo payment complete. No money was charged.")->assertSee($paid["reference_number"])->assertSee($paid["paid_display"])->assertSee("is-paid");
         SystemUser::create(['name' => $this->student['name'], 'email' => $this->student['email'], 'user_code' => $this->student['student_id'], 'status' => 'Active', 'role' => 'Officer']);
+        $this->withSession(['student_user' => array_replace($this->student, ['onepass_authenticated' => true])]);
         $admin = $this->get('/admin')->assertOk()->assertSee('Your store, at a glance.');
         \Illuminate\Support\Facades\File::ensureDirectoryExists(base_path('scratch'));
         foreach (['storefront' => $home, 'payment' => $portal, 'admin' => $admin] as $name => $response) {

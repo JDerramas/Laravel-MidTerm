@@ -1202,6 +1202,17 @@
                       </div>
                       <p class="text-xs text-slate-300 mt-1">{{ $r->department }}</p>
                       <p class="text-xs text-slate-400 font-mono mt-0.5">Contact: {{ $r->contact }}</p>
+                      <div class="buyer-ip-block mt-2 text-[11px]" data-ip="{{ $r->ip_address ?? '' }}">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-slate-500 uppercase font-bold">Buyer IP</span>
+                          <code class="font-mono text-slate-300 break-all">{{ $r->ip_address ?: 'Not captured' }}</code>
+                          @if($r->ip_address)
+                          <button type="button" data-ip="{{ $r->ip_address }}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('{{ $r->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
+                          @endif
+                        </div>
+                        <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $r->id }}" aria-live="polite"></p>
+                        <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                      </div>
                     </div>
 
                     <div>
@@ -1553,6 +1564,7 @@
                       <th class="py-3.5 px-4">Program / Year</th>
                       <th class="py-3.5 px-4">Payment</th>
                       <th class="py-3.5 px-4">Released By</th>
+                      <th class="py-3.5 px-4">Buyer IP</th>
                     </tr>
                   </thead>
                   <tbody id="claimed-tab-ledger-tbody" class="divide-y divide-slate-800 text-slate-300">
@@ -1637,10 +1649,22 @@
                       <td class="py-3.5 px-4 text-slate-300 text-xs font-mono whitespace-nowrap">
                         {{ $cOrder->claimed_by ?? 'J. Derramas (ICS Officer)' }}
                       </td>
+                      <td class="py-3.5 px-4">
+                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $cOrder->ip_address ?? '' }}">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <code class="font-mono text-slate-300 break-all">{{ $cOrder->ip_address ?: 'Not captured' }}</code>
+                            @if($cOrder->ip_address)
+                            <button type="button" data-ip="{{ $cOrder->ip_address }}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('{{ $cOrder->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
+                            @endif
+                          </div>
+                          <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $cOrder->id }}" aria-live="polite"></p>
+                          <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                        </div>
+                      </td>
                     </tr>
                     @empty
                     <tr id="claimed-tab-empty-row">
-                      <td colspan="11" class="py-12 text-center text-slate-400 font-sans">
+                      <td colspan="12" class="py-12 text-center text-slate-400 font-sans">
                         <svg class="w-10 h-10 mx-auto text-slate-500 mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <p class="font-bold text-sm text-slate-300">No Claimed Releases Recorded Yet</p>
                         <p class="text-xs text-slate-400 mt-1">When student orders are marked as "Claimed", their pickup timestamp and buyer details will automatically log here.</p>
@@ -1973,6 +1997,7 @@
                       <th class="py-3 px-3 text-right">Total Amount</th>
                       <th class="py-3 px-3">Payment</th>
                       <th class="py-3 px-3">Released By</th>
+                      <th class="py-3 px-3">Buyer IP</th>
                     </tr>
                   </thead>
                   <tbody id="claimed-ledger-tbody" class="divide-y divide-slate-800 text-slate-300">
@@ -2030,10 +2055,22 @@
                       <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">
                         {{ $cOrder->claimed_by ?? 'J. Derramas (ICS Officer)' }}
                       </td>
+                      <td class="py-3 px-3">
+                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $cOrder->ip_address ?? '' }}">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <code class="font-mono text-slate-300 break-all">{{ $cOrder->ip_address ?: 'Not captured' }}</code>
+                            @if($cOrder->ip_address)
+                            <button type="button" data-ip="{{ $cOrder->ip_address }}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('{{ $cOrder->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
+                            @endif
+                          </div>
+                          <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $cOrder->id }}" aria-live="polite"></p>
+                          <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                        </div>
+                      </td>
                     </tr>
                     @empty
                     <tr id="claimed-ledger-empty-row">
-                      <td colspan="10" class="py-12 text-center text-slate-500 font-sans">
+                      <td colspan="11" class="py-12 text-center text-slate-500 font-sans">
                         <svg class="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <p class="font-bold text-xs text-slate-400">No Claimed Releases Recorded Yet</p>
                         <p class="text-[11px] text-slate-600 mt-0.5">When student orders are marked as "Claimed", their pickup timestamp and buyer details will automatically log here.</p>
@@ -2383,6 +2420,7 @@
                       <th class="py-3.5 px-4">ACTION</th>
                       <th class="py-3.5 px-4">ACTIVITY</th>
                       <th class="py-3.5 px-4">MODULE</th>
+                      <th class="py-3.5 px-4">REQUEST IP</th>
                       <th class="py-3.5 px-4">DATE / TIMESTAMP</th>
                     </tr>
                   </thead>
@@ -2404,6 +2442,16 @@
                       </td>
                       <td class="py-3.5 px-4 text-slate-200 text-xs sm:text-sm">{{ $log->activity }}</td>
                       <td class="py-3.5 px-4 text-xs text-slate-300 font-mono">{{ $log->module }}</td>
+                      <td class="py-3.5 px-4">
+                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $log->ip_address ?? '' }}">
+                          <code class="font-mono text-slate-300 break-all">{{ $log->ip_address ?: 'Not captured' }}</code>
+                          @if($log->ip_address)
+                            <button type="button" data-ip="{{ $log->ip_address }}" onclick="icsApp.fetchBuyerLocation('{{ $log->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
+                          @endif
+                          <p class="buyer-location-result text-slate-500 mt-1" aria-live="polite"></p>
+                          <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                        </div>
+                      </td>
                       <td class="py-3.5 px-4 font-mono text-slate-300 text-xs sm:text-sm">{{ $log->created_at->format('m/d/Y, h:i A') }}</td>
                     </tr>
                     @endforeach
@@ -7012,6 +7060,7 @@
                    action.includes(q) ||
                    activity.includes(q) ||
                    module.includes(q) ||
+                   String(log.ip_address || '').toLowerCase().includes(q) ||
                    rawDate.includes(q) ||
                    formattedDate.includes(q);
           }
@@ -7039,9 +7088,9 @@
           if (q) {
             tbody.innerHTML = `
               <tr>
-                <td colspan="5" class="py-12 text-center text-slate-500 font-sans">
+                <td colspan="6" class="py-12 text-center text-slate-500 font-sans">
                   <svg class="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                  <p class="font-bold text-xs text-slate-300">No activity logs matching "${this.actLogsSearchQuery}"</p>
+                  <p class="font-bold text-xs text-slate-300">No activity logs matching "${this.escapeHtml(this.actLogsSearchQuery)}"</p>
                   <p class="text-[11px] text-slate-500 mt-1">Try another keyword or <button type="button" onclick="icsApp.clearActivityLogSearch()" class="text-cyan-400 underline font-semibold hover:text-cyan-300 cursor-pointer">clear search</button>.</p>
                 </td>
               </tr>
@@ -7049,7 +7098,7 @@
           } else {
             tbody.innerHTML = `
               <tr>
-                <td colspan="5" class="py-12 text-center text-slate-500 font-sans">
+                <td colspan="6" class="py-12 text-center text-slate-500 font-sans">
                   <svg class="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                   <p class="font-bold text-xs text-slate-400">No activity logs found</p>
                   <p class="text-[11px] text-slate-600 mt-0.5">Audit actions (CREATE, UPDATE, DELETE) will appear here.</p>
@@ -7078,14 +7127,15 @@
             }) : 'Recently';
 
             tr.innerHTML = `
-              <td class="py-3.5 px-4 font-mono text-ics-gold font-bold text-xs sm:text-sm">${log.user_code || '251505'}</td>
+              <td class="py-3.5 px-4 font-mono text-ics-gold font-bold text-xs sm:text-sm">${this.escapeHtml(log.user_code || 'Unknown')}</td>
               <td class="py-3.5 px-4">
                 <span class="px-2.5 py-1 rounded text-xs font-bold font-mono ${badgeClass}">
-                  ${act}
+                  ${this.escapeHtml(act)}
                 </span>
               </td>
-              <td class="py-3.5 px-4 text-slate-200 text-xs sm:text-sm">${log.activity || ''}</td>
-              <td class="py-3.5 px-4 text-xs text-slate-300 font-mono">${log.module || 'General'}</td>
+              <td class="py-3.5 px-4 text-slate-200 text-xs sm:text-sm">${this.escapeHtml(log.activity || '')}</td>
+              <td class="py-3.5 px-4 text-xs text-slate-300 font-mono">${this.escapeHtml(log.module || 'General')}</td>
+              <td class="py-3.5 px-4">${this.renderBuyerIpBlock(log, 'Request IP')}</td>
               <td class="py-3.5 px-4 font-mono text-slate-300 text-xs sm:text-sm">${createdDate}</td>
             `;
             tbody.appendChild(tr);
@@ -7803,17 +7853,17 @@
         const tbodyReports = document.getElementById('claimed-ledger-tbody');
 
         if (list.length === 0) {
-          const emptyHtml = `
+          const emptyHtml = (colspan) => `
             <tr>
-              <td colspan="11" class="py-12 text-center text-slate-500 font-sans">
+              <td colspan="${colspan}" class="py-12 text-center text-slate-500 font-sans">
                 <svg class="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <p class="font-bold text-xs text-slate-400">No Claimed Releases Recorded Yet</p>
                 <p class="text-[11px] text-slate-600 mt-0.5">When student orders are marked as "Claimed", their pickup timestamp and buyer details will automatically log here.</p>
               </td>
             </tr>
           `;
-          if (tbodyTab) tbodyTab.innerHTML = emptyHtml;
-          if (tbodyReports) tbodyReports.innerHTML = emptyHtml;
+          if (tbodyTab) tbodyTab.innerHTML = emptyHtml(12);
+          if (tbodyReports) tbodyReports.innerHTML = emptyHtml(11);
           this.restoreClaimedSelectionUI();
           return;
         }
@@ -7868,6 +7918,7 @@
                   <div class="text-[9px] text-slate-400 font-mono mt-0.5">${c.payment_method || 'Cash on Pickup'}</div>
                 </td>
                 <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">${officer}</td>
+                <td class="py-3 px-3">${this.renderBuyerIpBlock(c)}</td>
               </tr>
             `;
           }).join('');
@@ -7918,6 +7969,7 @@
                   <div class="text-[9px] text-slate-400 font-mono mt-0.5">${c.payment_method || 'Cash on Pickup'}</div>
                 </td>
                 <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">${officer}</td>
+                <td class="py-3 px-3">${this.renderBuyerIpBlock(c)}</td>
               </tr>
             `;
           }).join('');
@@ -9017,6 +9069,72 @@
           .replace(/'/g, '&#039;');
       }
 
+      renderBuyerIpBlock(record, label = 'Buyer IP') {
+        const id = this.escapeHtml(record?.id ?? '');
+        const rawIp = record?.ip_address || '';
+        const ip = this.escapeHtml(rawIp);
+        const state = this.buyerIpLocations?.get(rawIp);
+        const button = ip ? `
+          <button type="button" data-ip="${ip}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('${id}', this)" ${state?.loading ? 'disabled' : ''} class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 disabled:opacity-60 transition">${state?.loading ? 'Fetching…' : 'Fetch location'}</button>
+        ` : '';
+
+        return `
+          <div class="buyer-ip-block mt-2 text-[11px]" data-ip="${ip}">
+            <div class="flex items-center gap-2 flex-wrap min-w-0">
+              <span class="text-slate-500 uppercase font-bold">${this.escapeHtml(label)}</span>
+              <code class="font-mono text-slate-300 break-all">${ip || 'Not captured'}</code>
+              ${button}
+            </div>
+            <p class="buyer-location-result text-slate-500 mt-1" data-location-for="${id}" aria-live="polite">${this.escapeHtml(state?.message || '')}</p>
+            <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+          </div>
+        `;
+      }
+
+      updateBuyerLocation(ip, message, loading = false) {
+        this.buyerIpLocations ??= new Map();
+        this.buyerIpLocations.set(ip, { message, loading });
+        // Live sync can replace rows while a lookup is in flight.
+        document.querySelectorAll('.buyer-ip-block').forEach(block => {
+          if (block.dataset.ip !== ip) return;
+          const result = block.querySelector('.buyer-location-result');
+          const button = block.querySelector('button');
+          if (result) result.textContent = message;
+          if (button) {
+            button.disabled = loading;
+            button.textContent = loading ? 'Fetching…' : 'Fetch location';
+          }
+        });
+      }
+
+      async fetchBuyerLocation(reservationId, button) {
+        const ip = button?.dataset?.ip || '';
+        if (!ip || this.buyerIpLocations?.get(ip)?.loading) return;
+        this.updateBuyerLocation(ip, 'Looking up approximate public-IP location…', true);
+
+        try {
+          const url = new URL(`{{ route('api.admin.ip_location') }}`, window.location.origin);
+          url.searchParams.set('ip', ip);
+          const response = await fetch(url, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+          });
+          const data = await response.json();
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Could not fetch this location.');
+          }
+
+          const location = data.location || {};
+          const place = [location.city, location.region, location.country].filter(Boolean).join(', ');
+          const details = [location.timezone, location.latitude != null && location.longitude != null ? `${location.latitude}, ${location.longitude}` : null].filter(Boolean).join(' · ');
+          this.updateBuyerLocation(ip, place
+            ? `Approximate location: ${place}${details ? ` · ${details}` : ''}`
+            : 'The provider returned no location for this IP.');
+        } catch (error) {
+          this.updateBuyerLocation(ip, error.message || 'Location lookup failed. Please retry.');
+        }
+      }
+
       formatReservationDate(dateStr) {
         if (!dateStr) return 'N/A';
         try {
@@ -9176,6 +9294,7 @@
               </div>
               <p class="text-xs text-slate-300 mt-1">${this.escapeHtml(r.department || 'N/A')}</p>
               <p class="text-xs text-slate-400 font-mono mt-0.5">Contact: ${this.escapeHtml(r.contact || 'N/A')}</p>
+              ${this.renderBuyerIpBlock(r)}
             </div>
 
             <div>
@@ -9296,6 +9415,12 @@
           }
 
           card.setAttribute('data-status', r.status);
+
+          const buyerIpBlock = card.querySelector('.buyer-ip-block');
+          const incomingIp = String(r.ip_address || '');
+          if (buyerIpBlock && buyerIpBlock.dataset.ip !== incomingIp) {
+            buyerIpBlock.outerHTML = this.renderBuyerIpBlock(r);
+          }
 
           // Priority Badge for latest incoming pending order
           const headerBadges = card.querySelector('.reservation-header-badges');

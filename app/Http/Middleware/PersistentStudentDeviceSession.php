@@ -73,6 +73,9 @@ class PersistentStudentDeviceSession
 
                             if ($student) {
                                 $profile = $student->toProfileArray();
+                                if (($payload['onepass_authenticated'] ?? false) === true) {
+                                    $profile['onepass_authenticated'] = true;
+                                }
                                 $request->session()->put('student_user', $profile);
                                 $request->session()->put('student_last_activity', $now);
                                 $this->queueDeviceCookie($profile, $now);
@@ -94,6 +97,7 @@ class PersistentStudentDeviceSession
                                         'initials'     => strtoupper(substr($sysUser->name, 0, 2)),
                                         'verified_at'  => now()->toDateTimeString(),
                                         'provider'     => 'ICS System Admin',
+                                        'onepass_authenticated' => (($payload['onepass_authenticated'] ?? false) === true),
                                     ];
                                     $request->session()->put('student_user', $profile);
                                     $request->session()->put('student_last_activity', $now);
@@ -126,6 +130,7 @@ class PersistentStudentDeviceSession
         $payload = json_encode([
             'identifier' => $identifier,
             'timestamp'  => $timestamp,
+            'onepass_authenticated' => (($user['onepass_authenticated'] ?? false) === true),
         ]);
 
         $encrypted = Crypt::encryptString($payload);

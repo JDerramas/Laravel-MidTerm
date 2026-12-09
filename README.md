@@ -66,6 +66,8 @@ composer install
 # 3. Environment Configuration
 cp .env.example .env
 # (Edit .env and ensure DB_DATABASE=my_laravel, DB_USERNAME=root, DB_PASSWORD=)
+# For production, set TRUSTED_PROXIES to the exact IP/CIDR ranges of your reverse proxy.
+# Leave it empty when the app is directly reachable; this prevents forged X-Forwarded-For values from being saved as buyer IPs.
 
 # 4. Generate Application Encryption Key
 php artisan key:generate

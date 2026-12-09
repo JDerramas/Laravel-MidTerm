@@ -6,11 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Reservation extends Model
 {
+    /** Keep buyer network identifiers out of public reservation JSON by default. */
+    protected $hidden = ['ip_address'];
+
     // List of fillable attributes for student reservations
     protected $fillable = [
         'ref_code',       // Unique reference claim code (e.g. ICS-2026-X941K)
         'student_name',   // Full student name
         'student_id',     // Student ID number (e.g. 2024-10822-AIS)
+        'ip_address',     // Buyer IP captured at checkout (admin audit only)
         'department',     // Academic department / program
         'year_level',     // College year level
         'contact',        // Mobile contact number

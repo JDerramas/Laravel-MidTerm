@@ -57,6 +57,9 @@ Route::get('/reports/export-pdf', [MerchController::class, 'exportReportPdf'])->
 Route::get('/reports/export-claimed-csv', [MerchController::class, 'exportClaimedLedgerCsv'])->name('reports.export_claimed');
 Route::get('/reports/export-claimed-pdf', [MerchController::class, 'exportClaimedPdf'])->name('reports.export_claimed_pdf');
 Route::get('/api/reports/claimed-logs', [MerchController::class, 'getClaimedLogs'])->name('api.reports.claimed_logs');
+Route::get('/api/admin/ip-location', [MerchController::class, 'fetchIpLocation'])
+    ->middleware('throttle:10,1')
+    ->name('api.admin.ip_location');
 
 // Support Helpdesk & Chat API
 Route::get('/api/support/tickets', [MerchController::class, 'getSupportTickets'])->name('api.support.tickets');
