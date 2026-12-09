@@ -5188,6 +5188,77 @@
       // ==========================================
       // HERO SWIPEABLE CAROUSEL (2S AUTO-SLIDE)
       // ==========================================
+      removeHeroImageBackground(imageEl) {
+        const originalWidth = imageEl.naturalWidth;
+        const originalHeight = imageEl.naturalHeight;
+        if (!originalWidth || !originalHeight) return null;
+
+        const scale = Math.min(1, 900 / Math.max(originalWidth, originalHeight));
+        const width = Math.max(1, Math.round(originalWidth * scale));
+        const height = Math.max(1, Math.round(originalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) return null;
+
+        try {
+          context.drawImage(imageEl, 0, 0, width, height);
+          const imageData = context.getImageData(0, 0, width, height);
+          const pixels = imageData.data;
+          const pixelCount = width * height;
+          const visited = new Uint8Array(pixelCount);
+          const queue = new Int32Array(pixelCount);
+          let head = 0;
+          let tail = 0;
+
+          const enqueueIfNeutralBackground = (pixelIndex) => {
+            if (visited[pixelIndex]) return;
+            const offset = pixelIndex * 4;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
+            const brightness = (red + green + blue) / 3;
+            const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
+            if (pixels[offset + 3] === 0 || brightness < 105 || spread > 48) return;
+
+            visited[pixelIndex] = 1;
+            queue[tail++] = pixelIndex;
+          };
+
+          for (let x = 0; x < width; x++) {
+            enqueueIfNeutralBackground(x);
+            enqueueIfNeutralBackground((height - 1) * width + x);
+          }
+          for (let y = 1; y < height - 1; y++) {
+            enqueueIfNeutralBackground(y * width);
+            enqueueIfNeutralBackground(y * width + width - 1);
+          }
+
+          while (head < tail) {
+            const pixelIndex = queue[head++];
+            const offset = pixelIndex * 4;
+            const brightness = (pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3;
+            const removedAlpha = Math.max(0, Math.min(1, (brightness - 105) / 50));
+            pixels[offset + 3] = Math.round(pixels[offset + 3] * (1 - removedAlpha));
+
+            const x = pixelIndex % width;
+            const y = Math.floor(pixelIndex / width);
+            if (x > 0) enqueueIfNeutralBackground(pixelIndex - 1);
+            if (x < width - 1) enqueueIfNeutralBackground(pixelIndex + 1);
+            if (y > 0) enqueueIfNeutralBackground(pixelIndex - width);
+            if (y < height - 1) enqueueIfNeutralBackground(pixelIndex + width);
+          }
+
+          if (tail < pixelCount * 0.005) return null;
+          context.putImageData(imageData, 0, 0);
+          return canvas.toDataURL('image/png');
+        } catch (error) {
+          return null;
+        }
+      }
+
       initHeroCarousel() {
         const stage = document.getElementById('hero-carousel-stage');
         const track = document.getElementById('hero-carousel-track');
@@ -5211,6 +5282,40 @@
         let hovered = false;
         let focused = false;
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const heroImageCache = new Map();
+
+        const prepareHeroImage = (imageEl) => {
+          if (!imageEl || imageEl.dataset.transparencyReady === 'true') return;
+          const source = imageEl.getAttribute('src') || '';
+          if (!source) return;
+          imageEl.dataset.transparencySource = source;
+
+          const cached = heroImageCache.get(source);
+          if (cached) {
+            if (cached !== source) imageEl.src = cached;
+            imageEl.dataset.transparencyReady = 'true';
+            return;
+          }
+
+          const finish = () => {
+            if (imageEl.dataset.transparencyReady === 'true') return;
+            const processed = this.removeHeroImageBackground(imageEl);
+            heroImageCache.set(source, processed || source);
+            if (processed) imageEl.src = processed;
+            imageEl.dataset.transparencyReady = 'true';
+          };
+          const fallback = () => {
+            heroImageCache.set(source, source);
+            imageEl.dataset.transparencyReady = 'true';
+          };
+
+          imageEl.addEventListener('load', finish, { once: true });
+          imageEl.addEventListener('error', fallback, { once: true });
+          if (imageEl.complete) {
+            if (imageEl.naturalWidth) finish();
+            else fallback();
+          }
+        };
 
         const updateUi = (idx) => {
           current = (idx + slides.length) % slides.length;
@@ -5294,6 +5399,7 @@
             if (index === 0) img.setAttribute('fetchpriority', 'high');
             slide.appendChild(img);
             track.appendChild(slide);
+            prepareHeroImage(img);
 
             const dot = document.createElement('button');
             dot.type = 'button';
@@ -5314,6 +5420,7 @@
         };
 
         bindDots();
+        slides.forEach((slide) => prepareHeroImage(slide.querySelector('img')));
 
         if (prevBtn) {
           prevBtn.addEventListener('click', (e) => {
