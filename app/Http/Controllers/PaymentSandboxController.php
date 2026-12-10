@@ -13,7 +13,18 @@ class PaymentSandboxController extends Controller
 {
     public static function sandboxEnabled(): bool
     {
-        return app()->environment(['local', 'testing']) && config('services.paymongo.sandbox_enabled');
+        return config('services.paymongo.sandbox_enabled')
+            && !str_starts_with(config('services.paymongo.secret_key'), 'sk_live_');
+    }
+
+    public static function providerConfigured(): bool
+    {
+        return Str::startsWith(config('services.paymongo.secret_key'), ['sk_live_', 'sk_test_']);
+    }
+
+    public static function onlinePaymentAvailable(): bool
+    {
+        return self::sandboxEnabled() || self::providerConfigured();
     }
 
     protected function findSession(string $token, bool $lock = false, bool $allowExpired = false): PaymentSession
@@ -44,6 +55,7 @@ class PaymentSandboxController extends Controller
     {
         $student = $request->session()->get('student_user');
         abort_unless(!empty($student['student_id']), 401, 'Please sign in before paying.');
+        abort_unless(self::onlinePaymentAvailable(), 503, 'Online payments are currently unavailable. Please choose cash on pickup.');
         $studentRecord = \App\Models\Student::where('student_id', $student['student_id'])->first();
         abort_if($studentRecord && $studentRecord->isBanned(), 403, 'This account cannot make reservations. Please contact the ICS council.');
         $validated = $request->validate(['method' => 'required|in:GCash Online,Maya Online,Debit/Credit Card', 'items' => 'required|array|min:1|max:100']);
@@ -77,7 +89,7 @@ class PaymentSandboxController extends Controller
         abort_if($payment->isExpired(), 410, 'This payment session expired. Reopen checkout to try again.');
 
         return view('payment_sandbox', ['token' => $token, 'paymentData' => $payment->payload,
-            'sandboxEnabled' => self::sandboxEnabled(), 'providerConfigured' => (bool) config('services.paymongo.secret_key')]);
+            'sandboxEnabled' => self::sandboxEnabled(), 'providerConfigured' => self::providerConfigured()]);
     }
 
     public function createPayMongoRedirect(Request $request, string $token)
@@ -89,7 +101,7 @@ class PaymentSandboxController extends Controller
                 return redirect()->route('payment.sandbox.portal', $token);
             }
             $key = config('services.paymongo.secret_key');
-            if (!$key || (app()->environment('production') && str_starts_with($key, 'sk_test_'))) {
+            if (!self::providerConfigured()) {
                 return redirect()->route('payment.sandbox.portal', $token)->with('error', 'Online checkout is not configured for payments. Use cash on pickup or contact the ICS council.');
             }
             if (!empty($data['paymongo_checkout_url'])) {
@@ -111,18 +123,23 @@ class PaymentSandboxController extends Controller
                 $id = $response->json('data.id');
                 $checkoutUrl = $response->json('data.attributes.checkout_url');
                 if (!$response->successful() || !$id || !is_string($checkoutUrl) || !str_starts_with($checkoutUrl, 'https://checkout.paymongo.com/')) {
-                    throw new \RuntimeException('PayMongo could not create a checkout session.');
+                    throw new \RuntimeException('PayMongo could not create a checkout session (HTTP '.$response->status().').');
                 }
                 $data['paymongo_session_id'] = $id;
                 $data['paymongo_checkout_url'] = $checkoutUrl;
                 $data['provider'] = 'paymongo';
+                $data['is_test'] = str_starts_with($key, 'sk_test_');
                 $data['status'] = 'scanned';
                 $payment->update(['payload' => $data]);
 
                 return redirect()->away($checkoutUrl);
             } catch (\Throwable $error) {
                 report($error);
-                return redirect()->route('payment.sandbox.portal', $token)->with('error', 'PayMongo is unavailable right now. Your payment was not confirmed. Please retry.');
+                $message = self::sandboxEnabled()
+                    ? 'PayMongo is unavailable right now. Choose Demo Pay to continue.'
+                    : 'PayMongo is unavailable right now. Your payment was not confirmed. Please retry.';
+
+                return redirect()->route('payment.sandbox.portal', $token)->with('error', $message);
             }
         });
     }
@@ -190,7 +207,7 @@ class PaymentSandboxController extends Controller
                 if ($current['status'] !== 'paid') {
                     $current['status'] = 'paid';
                     $current['reference_number'] = $paid['id'];
-                    $current['is_test'] = str_starts_with(config('services.paymongo.secret_key', ''), 'sk_test_');
+                    $current['is_test'] ??= str_starts_with(config('services.paymongo.secret_key'), 'sk_test_');
                     $current['paid_at'] = now()->toIso8601String();
                     $current['paid_display'] = now()->format('M d, Y h:i:s A');
                     $locked->update(['payload' => $current]);

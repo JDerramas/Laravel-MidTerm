@@ -16,7 +16,7 @@
 @php
   $isPaid = ($paymentData['status'] ?? '') === 'paid';
   $canDemo = $sandboxEnabled && empty($paymentData['paymongo_session_id']);
-  $isDemo = !empty($paymentData['is_test']) || (!$isPaid && ($canDemo || str_starts_with(config('services.paymongo.secret_key', ''), 'sk_test_')));
+  $isDemo = $paymentData['is_test'] ?? (!$isPaid && ($canDemo || str_starts_with(config('services.paymongo.secret_key'), 'sk_test_')));
   $methodLabel = str_replace(' Online', '', $paymentData['method']);
 @endphp
 <body class="payment-page{{ $isPaid ? ' is-paid' : '' }}">
@@ -77,10 +77,10 @@
         <div id="payment-actions" class="{{ $isPaid ? 'hidden' : '' }}">
           @if($providerConfigured)
             <a class="wallet-pay" href="{{ route('payment.sandbox.paymongo', $token) }}">Continue to PayMongo</a>
-            <p class="wallet-help">Enter your wallet or card details on PayMongo's checkout page.</p>
+            <p class="wallet-help">{{ $isDemo ? 'Use test payment details on PayMongo’s checkout page.' : 'Enter your wallet or card details on PayMongo’s checkout page.' }}</p>
           @endif
           @if($canDemo)
-            <button type="button" id="test-payment-button" class="{{ $providerConfigured ? 'wallet-alternative' : 'wallet-pay' }}" aria-describedby="payment-demo-help">Pay ₱{{ number_format($paymentData['amount'], 2) }}</button>
+            <button type="button" id="test-payment-button" class="{{ $providerConfigured ? 'wallet-alternative' : 'wallet-pay' }}" aria-describedby="payment-demo-help">Demo Pay ₱{{ number_format($paymentData['amount'], 2) }}</button>
             <p id="payment-demo-help" class="wallet-help">Try the checkout. No wallet login or real charge.</p>
           @elseif(!$providerConfigured)
             <p class="payment-notice">Online checkout is currently unavailable. Return to the store to choose cash on pickup or submit a wallet receipt for council verification.</p>

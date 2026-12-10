@@ -374,6 +374,13 @@ h1, h2, h3, h4 {
   filter: drop-shadow(0 12px 20px var(--drop-shadow-product));
 }
 
+#modal-sizes-grid button[aria-pressed="true"] {
+  background: #4d2d19;
+  border-color: var(--accent-amber);
+  color: #fef3c7;
+  box-shadow: 0 0 0 1px var(--accent-amber), 0 0 14px rgb(251 191 36 / 45%);
+}
+
 .hero-carousel-arrow {
   position: absolute;
   top: 50%;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class Reservation extends Model
@@ -38,6 +39,13 @@ class Reservation extends Model
         'total_amount' => 'float',
         'claimed_at' => 'datetime',
     ];
+
+    protected function ipAddress(): Attribute
+    {
+        $publicIp = static fn (?string $ip) => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) ?: null;
+
+        return Attribute::make(get: $publicIp, set: $publicIp);
+    }
 
     public function supportTickets()
     {

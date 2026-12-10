@@ -66,7 +66,7 @@ composer install
 # 3. Environment Configuration
 cp .env.example .env
 # (Edit .env and ensure DB_DATABASE=my_laravel, DB_USERNAME=root, DB_PASSWORD=)
-# Render automatically trusts its ingress proxy when TRUSTED_PROXIES is unset.
+# Render automatically trusts its ingress and private 10.x proxy hops when TRUSTED_PROXIES is unset.
 # On other hosts, set TRUSTED_PROXIES to the exact IP/CIDR ranges of your reverse proxy.
 # Leave it empty when the app is directly reachable; this prevents forged X-Forwarded-For values from being saved as buyer IPs.
 
@@ -211,9 +211,9 @@ The application is cloud-ready and can be deployed to production through multipl
    - `DB_CONNECTION=mysql`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
    - `ONEPASS_REDIRECT_URI=https://your-service.onrender.com/oauth/callback`
 
-Buyer IP capture uses Render's `RENDER=true` environment variable to trust the immediate ingress proxy automatically. Leave `TRUSTED_PROXIES` unset on Render to use this default. If overriding it, use `TRUSTED_PROXIES=REMOTE_ADDR` for Render's immediate proxy, or list the exact proxy IPs/CIDRs for a custom proxy chain. An explicitly empty value disables forwarded IP capture. Re-deploy after changing these settings; the Docker startup runs migrations and rebuilds Laravel's config cache.
+On Render, buyer IP capture uses the Cloudflare client IP header from a trusted proxy. It falls back to Laravel's forwarded IP resolution, which trusts Render's ingress and private 10.x proxy hops by default. Leave `TRUSTED_PROXIES` unset to use the Render default. On other hosts, list the exact proxy IPs or CIDRs if the app runs behind a reverse proxy. An explicitly empty value disables forwarded IP capture. Redeploy after changing these settings to refresh Laravel's config cache.
 
-After deployment, place a **new order on the live URL**, open it in the admin dashboard, and click **Fetch location** beside Buyer IP. Existing orders with no captured IP cannot be backfilled. Orders placed through `localhost` normally record `127.0.0.1` or `::1`; LAN/private IPs also have no public geolocation. The lookup returns an approximate network location, not a street address.
+After deployment, place a **new order on the live URL**, open it in the admin dashboard, and click **Fetch location** beside Buyer IP. Only public IPs are displayed. Older orders that saved a private IP and orders placed on localhost can show no captured IP. The lookup returns an approximate network location.
 
 ### Option B: Railway.app (1-Click Laravel + MySQL)
 1. On [Railway.app](https://railway.app), click **New Project > Provision MySQL**.

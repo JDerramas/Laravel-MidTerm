@@ -52,7 +52,7 @@ return [
     'paymongo' => [
         'sandbox_enabled' => env('PAYMENT_SANDBOX_ENABLED', env('APP_ENV') === 'local'),
         'public_key' => env('PAYMONGO_PUBLIC_KEY', ''),
-        'secret_key' => env('PAYMONGO_SECRET_KEY', ''),
+        'secret_key' => trim((string) env('PAYMONGO_SECRET_KEY', '')),
     ],
 
     'ip_geolocation' => [

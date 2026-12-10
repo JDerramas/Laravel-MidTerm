@@ -165,6 +165,8 @@ class PaymentFlowTest extends TestCase
             'api.paymongo.com/v1/checkout_sessions/cs_test' => Http::sequence()->push($provider(1))->push($provider(16025, 'USD'))->push($provider(16025, 'PHP', 'pending'))->push($provider(16025)),
         ]);
         $token = $this->createPayment('Debit/Credit Card');
+        $this->app['env'] = 'production';
+        $this->withSession(['_token' => 'demo-csrf'])->withHeader('X-CSRF-TOKEN', 'demo-csrf');
         $this->get("/payment/sandbox/$token/paymongo")->assertRedirect('https://checkout.paymongo.com/test');
         Http::assertSent(fn ($request) => $request['data']['attributes']['line_items'][0]['amount'] === 16025 && $request['data']['attributes']['payment_method_types'] === ['card']);
         $this->postJson("/api/payment/sandbox/$token/complete")->assertConflict();
@@ -172,6 +174,25 @@ class PaymentFlowTest extends TestCase
             $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'scanned');
         }
         $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'paid')->assertJsonPath('session.reference_number', 'pay_provider')->assertJsonPath('session.is_test', true);
+    }
+
+    public function test_hosted_demo_checkout_works_without_a_provider_key_and_disables_simulation_for_a_live_key(): void
+    {
+        $demo = $this->createPayment();
+        $live = $this->createPayment();
+        $this->app['env'] = 'production';
+        $this->withSession(['_token' => 'demo-csrf'])->withHeader('X-CSRF-TOKEN', 'demo-csrf');
+
+        config(['services.paymongo.secret_key' => '']);
+        $this->get("/payment/sandbox/$demo")->assertOk()->assertSee('Demo Pay ₱160.25')->assertDontSee('Continue to PayMongo');
+        $this->postJson("/api/payment/sandbox/$demo/complete")->assertOk()->assertJsonPath('session.is_test', true);
+        $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_token' => $demo]))
+            ->assertOk()->assertJsonPath('reservation.payment_status', 'Test Payment');
+
+        config(['services.paymongo.secret_key' => 'sk_live_mock']);
+        $this->get("/payment/sandbox/$live")->assertOk()->assertSee('Continue to PayMongo')->assertDontSee('Demo Pay ₱160.25');
+        $this->postJson("/api/payment/sandbox/$live/complete")->assertForbidden();
+        Http::assertNothingSent();
     }
 
     public function test_provider_failure_is_recoverable_without_fake_success(): void

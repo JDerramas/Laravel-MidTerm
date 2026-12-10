@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\SystemUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -19,7 +20,7 @@ class ReservationIpTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.ip_geolocation.url' => 'https://ipapi.co/{ip}/json/', 'trustedproxy.proxies' => []]);
+        config(['services.ip_geolocation.url' => 'https://ipapi.co/{ip}/json/', 'trustedproxy.proxies' => [], 'trustedproxy.render' => false]);
         Http::preventStrayRequests();
     }
 
@@ -69,18 +70,22 @@ class ReservationIpTest extends TestCase
     public static function proxyRequests(): array
     {
         return [
-            'direct access ignores forwarded IP' => [[], '203.0.113.10', '198.51.100.7', '203.0.113.10'],
+            'direct access ignores forwarded IP' => [[], '9.9.9.9', '8.8.8.8', '9.9.9.9'],
             'Render ingress forwards buyer IPv4' => [['REMOTE_ADDR'], '10.1.2.3', '8.8.8.8', '8.8.8.8'],
             'Render ingress forwards buyer IPv6' => [['REMOTE_ADDR'], '10.1.2.3', '2001:4860:4860::8888', '2001:4860:4860::8888'],
             'Render ingress ignores forged prefix' => [['REMOTE_ADDR'], '10.1.2.3', '1.1.1.1, 8.8.8.8', '8.8.8.8'],
-            'untrusted peer cannot impersonate proxy' => [['10.1.2.3'], '203.0.113.10', '8.8.8.8', '203.0.113.10'],
+            'Render ingress skips internal hops' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '1.1.1.1, 8.8.8.8, 10.25.83.64', '8.8.8.8'],
+            'Render ingress uses Cloudflare client IP' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '8.8.8.8, 104.22.17.40, 10.25.83.64', '8.8.8.8', true, '8.8.8.8'],
+            'direct access ignores Cloudflare client header' => [[], '9.9.9.9', '8.8.8.8', '9.9.9.9', false, '8.8.8.8'],
+            'missing public IP' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '10.25.83.64', null],
+            'untrusted peer cannot impersonate proxy' => [['10.1.2.3'], '9.9.9.9', '8.8.8.8', '9.9.9.9'],
         ];
     }
 
     #[DataProvider('proxyRequests')]
-    public function test_checkout_resolves_forwarded_ip_only_through_trusted_proxies(array $proxies, string $peer, string $forwarded, string $expected): void
+    public function test_checkout_resolves_forwarded_ip_only_through_trusted_proxies(array $proxies, string $peer, string $forwarded, ?string $expected, bool $render = false, ?string $clientIp = null): void
     {
-        config(['trustedproxy.proxies' => $proxies]);
+        config(['trustedproxy.proxies' => $proxies, 'trustedproxy.render' => $render]);
         Product::create(['item_code' => 'IP-PROXY', 'name' => 'Proxy test polo', 'category' => 'general', 'price' => 100, 'current_stock' => 3, 'initial_stock' => 3, 'sizes' => ['M' => 3], 'is_active' => true]);
         $payload = [
             'student_name' => $this->student['name'], 'student_id' => $this->student['student_id'],
@@ -89,6 +94,9 @@ class ReservationIpTest extends TestCase
             'total_amount' => 100, 'payment_method' => 'Cash on Pickup',
         ];
 
+        if ($clientIp !== null) {
+            $this->withHeader('CF-Connecting-IP', $clientIp);
+        }
         $id = $this->withServerVariables(['REMOTE_ADDR' => $peer])
             ->withHeader('X-Forwarded-For', $forwarded)
             ->withSession(['student_user' => $this->student])
@@ -126,6 +134,7 @@ class ReservationIpTest extends TestCase
     public function test_legacy_orders_can_have_no_recorded_ip(): void
     {
         $order = $this->order(['ip_address' => null, 'status' => 'Claimed']);
+        DB::table('reservations')->where('id', $order->id)->update(['ip_address' => '10.25.83.64']);
         $this->signInAdmin();
         $this->getJson('/api/reservations/'.$order->id)->assertOk()->assertJsonStructure(['reservation' => ['ip_address']])->assertJsonPath('reservation.ip_address', null);
         $this->getJson('/api/reports/claimed-logs')->assertOk()->assertJsonPath('logs.0.ip_address', null);
@@ -195,7 +204,7 @@ class ReservationIpTest extends TestCase
 
     public static function invalidIps(): array
     {
-        return [[null], ['not-an-ip'], ['127.0.0.1'], ['10.0.0.5'], ['192.168.1.9'], ['::1'], ['fc00::1'], ['fe80::1']];
+        return [[null], ['not-an-ip'], ['127.0.0.1'], ['10.0.0.5'], ['192.168.1.9'], ['100.64.0.1'], ['::1'], ['fc00::1'], ['fe80::1']];
     }
 
     #[DataProvider('invalidIps')]

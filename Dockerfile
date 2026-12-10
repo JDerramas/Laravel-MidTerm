@@ -60,6 +60,7 @@ ENV APP_NAME="ICS Merch Store" \
     APP_ENV=production \
     APP_KEY=base64:nA4qtVjXQldhv5uq2+GX0b8Mutklw5wP9woAQCjWotM= \
     APP_DEBUG=false \
+    PAYMENT_SANDBOX_ENABLED=true \
     LOG_CHANNEL=stderr \
     DB_CONNECTION=mysql \
     DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com \

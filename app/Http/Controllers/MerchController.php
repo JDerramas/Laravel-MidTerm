@@ -473,10 +473,16 @@ class MerchController extends Controller
             if (!$payment && $recent && $recent->payment_method === $method && $recent->items === $quote['items'] && $recent->payment_reference === ($reference ?: null)) {
                 return response()->json(['success' => true, 'reservation' => $recent, 'is_duplicate' => true, 'message' => 'Your reservation is already recorded.']);
             }
+            $buyerIp = $request->ip();
+            if (config('trustedproxy.render') && $request->isFromTrustedProxy()) {
+                // Render's Cloudflare edge address can appear in the forwarded chain.
+                $clientIp = $request->header('CF-Connecting-IP') ?? $request->header('True-Client-IP');
+                $buyerIp = filter_var($clientIp, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) ?: $buyerIp;
+            }
             $reservation = Reservation::create([
                 'ref_code' => 'ICS-'.date('Y').'-'.strtoupper(Str::random(8)),
                 'student_name' => $student['name'], 'student_id' => $student['student_id'],
-                'ip_address' => $request->ip(),
+                'ip_address' => $buyerIp,
                 'department' => $validated['department'], 'year_level' => $validated['year_level'],
                 'contact' => ($validated['contact'] ?? null) ?: 'Not provided',
                 'pickup_date' => $validated['pickup_date'] ?? now()->addDays(2)->toDateString(),
@@ -2386,7 +2392,7 @@ class MerchController extends Controller
         $ip = trim($validated['ip']);
         abort_unless(filter_var($ip, FILTER_VALIDATE_IP) !== false, 422, 'Enter a valid IP address.');
 
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
             return response()->json([
                 'success' => false,
                 'message' => 'Local or private IP addresses do not have a public geolocation.',

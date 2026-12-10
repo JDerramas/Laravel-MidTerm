@@ -11,7 +11,7 @@ class TrustedProxyConfigTest extends TestCase
     public static function hostingSettings(): array
     {
         return [
-            'Render automatic ingress' => ['true', false, ['REMOTE_ADDR']],
+            'Render automatic ingress' => ['true', false, ['REMOTE_ADDR', '10.0.0.0/8']],
             'direct host default' => [false, false, []],
             'disabled Render flag' => ['false', false, []],
             'explicit proxy ranges override Render' => ['true', ' 203.0.113.10, 10.0.0.0/8 ', ['203.0.113.10', '10.0.0.0/8']],
@@ -28,6 +28,6 @@ class TrustedProxyConfigTest extends TestCase
         ], dirname(__DIR__, 2), ['RENDER' => $render, 'TRUSTED_PROXIES' => $proxies]);
         $process->mustRun();
 
-        $this->assertSame(['proxies' => $expected], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+        $this->assertSame(['render' => $render === 'true', 'proxies' => $expected], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

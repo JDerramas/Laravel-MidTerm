@@ -12,11 +12,11 @@ php artisan serve
 
 Open `http://127.0.0.1:8000`, sign in using an existing campus account, add an item and choose a payment method. Cash reserves the item as unpaid. GCash/Maya reference numbers or uploaded receipts stay pending until a council officer verifies them. Card orders require a confirmed payment session.
 
-In the local environment, **Pay** completes the disclosed demo flow without charging money. Both local simulations and PayMongo test-mode payments are recorded as **Test Payment**, separately from verified real payments. Production always disables the local simulator.
+**Demo Pay** completes the demo flow without a charge. It is enabled by `PAYMENT_SANDBOX_ENABLED=true` on the hosted demo and by default in local development. A live PayMongo secret disables the simulator. Both simulated and PayMongo test-mode payments are recorded as **Test Payment**.
 
 ## PayMongo
 
-Set `PAYMONGO_PUBLIC_KEY` and `PAYMONGO_SECRET_KEY` in `.env`. Use test keys for demos. Real collections require live merchant credentials, enabled payment methods and a publicly reachable HTTPS application URL. Never commit credentials. Run `php artisan config:clear` after changing configuration.
+Set the PayMongo test secret as `PAYMONGO_SECRET_KEY` in the Render environment for the hosted demo or in `.env` for local development. The PayMongo dashboard's Test Mode switch does not configure the store. Live collections require live merchant credentials, enabled payment methods and a publicly reachable HTTPS application URL. Keep credentials out of Git. Redeploy after changing Render variables or run `php artisan config:clear` for local changes.
 
 Wallet/card details are entered on the provider checkout page. A success redirect is not proof of payment: the server checks the provider's paid transaction, PHP currency and exact amount. Payment sessions persist in the database and can fund one matching reservation. Retry submissions return that reservation without deducting stock again.
 

@@ -641,12 +641,14 @@
         ['code' => 'ICS-PE-PANTS', 'img' => 'images/hero/hero_pe_pants.png', 'category' => 'Athletics & PE', 'fallbackName' => 'ICS Athletics PE Track Jogger Pants', 'fallbackPrice' => 380],
       ];
       $heroImagesByCode = collect($curatedHero)->mapWithKeys(fn($entry) => [$entry['code'] => asset($entry['img'])])->all();
+      $sellerCutouts = config('merchandise.seller_cutouts');
       $topProducts = $products->sort(function ($a, $b) {
         return ((int) $b->units_sold <=> (int) $a->units_sold) ?: ((int) $a->id <=> (int) $b->id);
       })->take(5)->values();
       $heroSlides = [];
       foreach ($topProducts as $prod) {
-        $imagePath = (string) ($prod->image_path ?? '');
+        $imagePath = ltrim((string) $prod->image_path, '/');
+        $imagePath = $sellerCutouts[$imagePath] ?? $imagePath;
         $heroSlides[] = [
           'id' => $prod->id,
           'code' => $prod->item_code,
@@ -655,7 +657,7 @@
           'category' => $prod->category ?: 'Campus essential',
           'units_sold' => (int) $prod->units_sold,
           'image' => $imagePath !== ''
-            ? (preg_match('/^https?:\/\//i', $imagePath) ? $imagePath : asset(ltrim($imagePath, '/')))
+            ? (preg_match('/^https?:\/\//i', $imagePath) ? $imagePath : asset($imagePath))
             : ($heroImagesByCode[$prod->item_code] ?? asset($curatedHero[0]['img'])),
         ];
       }
@@ -698,7 +700,7 @@
         <!-- Red-Background 2-Second Swipeable Showcase with Centered IG Pagination Dots -->
         <div class="hero-feature" id="hero-feature-card" aria-roledescription="carousel" aria-label="Featured ICS Merchandise Showcase">
           <div class="feature-overline">
-            <span id="hero-slide-category">Top 5 Best Sellers</span>
+            <span id="hero-slide-category">Top 5 by Sales</span>
             <span id="hero-slide-counter" class="feature-counter">1 / {{ count($heroSlides) }}</span>
           </div>
 
@@ -3474,6 +3476,8 @@
           const count = sizes[sz];
           const isOut = count <= 0;
           const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-pressed', 'false');
           btn.className = `px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold border transition ${
             isOut 
               ? 'bg-slate-950 text-slate-600 border-slate-800 cursor-not-allowed line-through' 
@@ -3500,11 +3504,8 @@
       selectModalSize(size, buttonEl) {
         this.selectedSize = size;
         document.querySelectorAll('#modal-sizes-grid button').forEach(b => {
-          b.classList.remove('bg-ics-700', 'text-white', 'border-ics-gold');
+          b.setAttribute('aria-pressed', String(b === buttonEl));
         });
-        if (buttonEl) {
-          buttonEl.classList.add('bg-ics-700', 'text-white', 'border-ics-gold');
-        }
       }
 
       adjustQty(delta) {
@@ -5301,7 +5302,6 @@
         const prevBtn = document.getElementById('hero-prev-btn');
         const nextBtn = document.getElementById('hero-next-btn');
         const titleEl = document.getElementById('hero-slide-title');
-        const catEl = document.getElementById('hero-slide-category');
         const counterEl = document.getElementById('hero-slide-counter');
         const priceEl = document.getElementById('hero-slide-price');
         const ctaEl = document.getElementById('hero-slide-cta');
@@ -5314,6 +5314,9 @@
         let focused = false;
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const heroImageCache = new Map();
+        const assetRoot = @json(asset(''));
+        const curatedImages = @json($heroImagesByCode);
+        const sellerCutouts = @json($sellerCutouts);
 
         const prepareHeroImage = (imageEl) => {
           if (!imageEl || imageEl.dataset.transparencyReady === 'true') return;
@@ -5358,7 +5361,6 @@
           });
           const s = slides[current];
           if (titleEl) titleEl.textContent = s.dataset.title || '';
-          if (catEl) catEl.textContent = 'Top 5 Best Sellers';
           if (counterEl) counterEl.textContent = `${current + 1} / ${slides.length}`;
           if (priceEl) priceEl.textContent = `₱${s.dataset.price || '0.00'} / Official Pre-order`;
           if (ctaEl) ctaEl.dataset.targetId = s.dataset.productId || s.dataset.productCode || '';
@@ -5398,8 +5400,6 @@
           if (nextIds.join('|') === slides.map((slide) => String(slide.dataset.productId || slide.dataset.productCode)).join('|')) return;
 
           const activeId = String(slides[current]?.dataset.productId || slides[current]?.dataset.productCode || '');
-          const assetRoot = @json(asset(''));
-          const curatedImages = @json($heroImagesByCode);
           track.replaceChildren();
           dotsContainer.replaceChildren();
 
@@ -5419,11 +5419,12 @@
             slide.dataset.unitsSold = String(Number(product.units_sold) || 0);
 
             const img = document.createElement('img');
-            const imagePath = String(product.image_path || '');
+            const originalPath = String(product.image_path || '').replace(/^\/+/, '');
+            const imagePath = sellerCutouts[originalPath] || originalPath;
             img.src = /^https?:\/\//i.test(imagePath)
               ? imagePath
               : imagePath
-                ? assetRoot.replace(/\/?$/, '/') + imagePath.replace(/^\/+/, '')
+                ? assetRoot + imagePath
                 : (curatedImages[product.item_code] || curatedImages['ICS-VARSITY']);
             img.alt = name;
             img.draggable = false;
