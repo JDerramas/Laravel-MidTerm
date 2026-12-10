@@ -175,6 +175,7 @@
     }
   </style>
   <link rel="stylesheet" href="{{ asset('css/ics-ui.css') }}">
+  <script src="{{ asset('js/ics-receipt.js') }}"></script>
 
   <style>
     /* Keep wide tables inside their panels and leave room for mobile controls. */
@@ -1146,9 +1147,12 @@
                   data-name="{{ htmlspecialchars($r->student_name ?? '', ENT_QUOTES, 'UTF-8') }}"
                   data-dept="{{ htmlspecialchars($r->department ?? '', ENT_QUOTES, 'UTF-8') }}"
                   data-total="{{ $r->total_amount }}"
-                  data-method="{{ htmlspecialchars($r->payment_method ?? 'Cash on Pickup', ENT_QUOTES, 'UTF-8') }}"
-                  data-payment-ref="{{ htmlspecialchars($r->payment_reference ?? '', ENT_QUOTES, 'UTF-8') }}"
-                  data-receipt="{{ htmlspecialchars($r->receipt_image ?? '', ENT_QUOTES, 'UTF-8') }}"
+                  data-method="{{ $r->payment_method ?? 'Cash on Pickup' }}"
+                  data-payment-status="{{ $r->payment_status }}"
+                  data-payment-ref-label="{{ $r->payment_reference_label }}"
+                  data-wallet-ref="{{ $r->wallet_reference }}"
+                  data-payment-ref="{{ $r->payment_reference }}"
+                  data-receipt="{{ $r->receipt_image }}"
                   data-items="{{ htmlspecialchars(json_encode($r->items ?? []), ENT_QUOTES, 'UTF-8') }}"
                   @if($isFinishedOrder) onclick="icsApp.toggleReservationRowSelect(event, '{{ $r->id }}')" @endif>
                   <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
@@ -1256,49 +1260,19 @@
                         </span>
                         @endif
 
-                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 {{ ($r->payment_status ?? 'Unpaid') === 'Verified' ? 'text-emerald-400' : 'text-amber-400' }}">
+                        <span class="reservation-payment-status text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 {{ ($r->payment_status ?? 'Unpaid') === 'Verified' ? 'text-emerald-400' : 'text-amber-400' }}">
                           {{ $r->payment_status ?? 'Unpaid' }}
                         </span>
                       </div>
 
-                      @if(!empty($r->payment_reference))
+                      @if($r->wallet_reference || $r->payment_reference)
                       <div class="mt-2 p-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
-                        <span class="text-[10px] uppercase font-bold text-slate-400">GCash Ref:</span>
-                        <span class="font-mono text-xs font-bold text-ics-gold select-all">{{ $r->payment_reference }}</span>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">{{ $r->payment_reference_label }}</span>
+                        <span class="font-mono text-xs font-bold text-ics-gold break-all select-all">{{ $r->wallet_reference ?: $r->payment_reference }}</span>
                       </div>
                       @endif
-
-                      @if(!empty($r->receipt_image))
-                      @php
-                        $receiptSrc = (str_starts_with($r->receipt_image, 'data:image') || str_starts_with($r->receipt_image, 'http://') || str_starts_with($r->receipt_image, 'https://'))
-                          ? $r->receipt_image
-                          : asset(ltrim($r->receipt_image, '/'));
-                      @endphp
-                      <div class="mt-2.5 reservation-receipt-container">
-                        <div class="relative group cursor-pointer inline-block" onclick="event.stopPropagation(); icsApp.openReceiptViewModal('{{ $r->id }}')" title="Click to view full receipt image">
-                          <img
-                            src="{{ $receiptSrc }}"
-                            alt="Payment Receipt from {{ $r->student_name }}"
-                            class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-cyan-500/80 group-hover:border-cyan-300 shadow-lg group-hover:scale-105 group-hover:shadow-cyan-500/20 transition-all duration-200"
-                          />
-                          <div class="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity pointer-events-none p-1 text-center">
-                            <svg class="w-5 h-5 text-cyan-300 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                            <span class="text-[9px] font-bold text-white leading-tight">Click to zoom</span>
-                          </div>
-                          <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700 shadow flex items-center gap-1">
-                            <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                            <span>Zoom</span>
-                          </span>
-                        </div>
-                      </div>
-                      @elseif(($r->payment_method ?? '') === 'GCash Online')
-                      <div class="mt-2 text-[11px] text-slate-400 italic flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Verified via GCash Ref</span>
-                      </div>
-                      @endif
-                      @if(empty($r->receipt_image))
-                      <div class="mt-2.5 reservation-receipt-container"></div>
+                      @if($r->payment_reference || $r->receipt_image)
+                        <button type="button" onclick="event.stopPropagation(); icsApp.openReceiptViewModal('{{ $r->id }}')" class="mt-2 min-h-[32px] text-xs font-bold text-cyan-300 hover:text-cyan-200 underline">View payment receipt</button>
                       @endif
                     </div>
 
@@ -3243,32 +3217,14 @@
             </svg>
           </div>
           <div>
-            <h3 class="text-sm font-black text-white font-display">Proof of GCash Payment Receipt</h3>
-            <p class="text-[11px] text-slate-400" id="receipt-view-subtitle">Official Student Upload (Zoomable)</p>
+            <h3 class="text-sm font-black text-white font-display">Payment Receipt</h3>
+            <p class="text-[11px] text-slate-400" id="receipt-view-subtitle"></p>
           </div>
         </div>
       </div>
 
       <div class="mt-4 space-y-3 flex-1 overflow-y-auto pr-1">
-        <!-- Quick Summary Bar -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-950 p-3 rounded-2xl border border-slate-800 shrink-0">
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">Reference Code</span>
-            <span id="receipt-view-ref" class="font-mono font-bold text-ics-gold"></span>
-          </div>
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">Student Buyer</span>
-            <span id="receipt-view-student" class="text-white font-semibold truncate block"></span>
-          </div>
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">Total Amount</span>
-            <span id="receipt-view-amount" class="font-mono font-bold text-white"></span>
-          </div>
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">GCash Ref No.</span>
-            <span id="receipt-view-gcash-ref" class="font-mono text-blue-300 font-bold truncate block"></span>
-          </div>
-        </div>
+        @include('partials.payment-receipt-details')
 
         <!-- Zoom Toolbar Controls -->
         <div id="receipt-zoom-toolbar" class="flex flex-wrap gap-2 items-center justify-between bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
@@ -3303,12 +3259,11 @@
             alt="Payment Receipt"
             onclick="icsApp.toggleReceiptZoom(event)"
             title="Click to toggle 2x Zoom / reset"
-            class="max-h-[420px] w-auto object-contain rounded-xl shadow-lg transition-transform duration-100 ease-out origin-center cursor-zoom-in"
+            class="max-h-[420px] max-w-full w-auto object-contain rounded-xl shadow-lg transition-transform duration-100 ease-out origin-center cursor-zoom-in"
           />
           <div id="receipt-view-empty-notice" class="hidden py-8 px-4 text-center">
             <svg class="w-10 h-10 mx-auto text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            <p class="text-xs font-bold text-slate-300">Walang naka-attach na screenshot ng resibo</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">I-verify ang bayad gamit ang GCash Reference Number sa itaas.</p>
+            <p class="text-xs font-bold text-slate-300">Receipt image unavailable</p>
           </div>
         </div>
 
@@ -3318,7 +3273,7 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Open Full Size in Tab
+            Download receipt image
           </a>
           <div class="flex items-center gap-2">
             <button type="button" onclick="icsApp.closeReceiptViewModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
@@ -5706,23 +5661,24 @@
           if (!resObj) {
             const cardEl = document.querySelector(`.reservation-queue-card[data-id="${targetId}"], .reservation-queue-card[data-ref="${targetId}"], .claimed-ledger-row[data-id="${targetId}"], .claimed-ledger-row[data-ref="${targetId}"]`);
             if (cardEl) {
-              const imgEl = cardEl.querySelector('.reservation-receipt-container img');
-              const receiptAttr = cardEl.getAttribute('data-receipt');
               resObj = {
-                id: targetId,
-                ref_code: cardEl.getAttribute('data-ref') || 'N/A',
-                student_name: cardEl.querySelector('p.font-black, td:nth-child(3)')?.textContent?.trim() || 'Student',
-                student_id: cardEl.getAttribute('data-stuid') || cardEl.querySelector('.font-mono.text-cyan-300')?.textContent?.trim() || 'N/A',
-                total_amount: cardEl.querySelector('.text-emerald-400.font-mono')?.textContent?.replace(/[^0-9.]/g, '') || '0',
-                payment_reference: cardEl.getAttribute('data-payment-ref') || cardEl.querySelector('.font-mono.text-ics-gold.select-all')?.textContent?.trim() || '',
-                receipt_image: receiptAttr || (imgEl ? imgEl.src : ''),
-                payment_status: cardEl.getAttribute('data-status') || 'Unverified'
+                id: cardEl.dataset.id,
+                ref_code: cardEl.dataset.ref,
+                student_name: cardEl.dataset.name,
+                total_amount: cardEl.dataset.total,
+                status: cardEl.dataset.status,
+                payment_method: cardEl.dataset.method,
+                payment_status: cardEl.dataset.paymentStatus,
+                payment_reference: cardEl.dataset.paymentRef,
+                payment_reference_label: cardEl.dataset.paymentRefLabel,
+                wallet_reference: cardEl.dataset.walletRef,
+                receipt_image: cardEl.dataset.receipt
               };
             }
           }
 
           // Asynchronous server fetch fallback
-          if (!resObj || !resObj.receipt_image) {
+          if (!resObj || !window.icsReceipt.hasDetails(resObj)) {
             try {
               const res = await fetch(`{{ url('api/reservations') }}/${encodeURIComponent(targetId)}`, {
                 headers: { 'Accept': 'application/json' }
@@ -5747,44 +5703,7 @@
           return;
         }
         this.activeViewingReceiptReservation = resObj;
-        const refEl = document.getElementById('receipt-view-ref');
-        if (refEl) refEl.textContent = resObj.ref_code || '';
-        const stuEl = document.getElementById('receipt-view-student');
-        if (stuEl) stuEl.textContent = `${resObj.student_name || 'Student'} (${resObj.student_id || 'N/A'})`;
-        const amtEl = document.getElementById('receipt-view-amount');
-        if (amtEl) amtEl.textContent = '₱' + Number(resObj.total_amount || 0).toFixed(2);
-        const gcashRefEl = document.getElementById('receipt-view-gcash-ref');
-        if (gcashRefEl) gcashRefEl.textContent = resObj.payment_reference || 'Not Provided';
-
-        let imgSrc = '';
-        if (resObj.receipt_image && resObj.receipt_image !== 'images/gcash_qr.jpg' && !resObj.receipt_image.includes('gcash_qr')) {
-          imgSrc = (resObj.receipt_image.startsWith('http://') || resObj.receipt_image.startsWith('https://') || resObj.receipt_image.startsWith('data:image'))
-            ? resObj.receipt_image
-            : (`{{ asset('') }}` + resObj.receipt_image.replace(/^\//, ''));
-        }
-
-        const imgEl = document.getElementById('receipt-view-img');
-        const linkEl = document.getElementById('receipt-view-download-link');
-        const emptyNotice = document.getElementById('receipt-view-empty-notice');
-
-        if (imgSrc) {
-          if (imgEl) {
-            imgEl.src = imgSrc;
-            imgEl.classList.remove('hidden');
-          }
-          if (linkEl) {
-            linkEl.href = imgSrc;
-            linkEl.classList.remove('hidden');
-          }
-          if (emptyNotice) emptyNotice.classList.add('hidden');
-        } else {
-          if (imgEl) {
-            imgEl.src = '';
-            imgEl.classList.add('hidden');
-          }
-          if (linkEl) linkEl.classList.add('hidden');
-          if (emptyNotice) emptyNotice.classList.remove('hidden');
-        }
+        window.icsReceipt.show(resObj);
 
         // Reset zoom & pan transforms
         this.receiptZoomScale = 1;
@@ -5794,21 +5713,9 @@
         this.applyReceiptTransform();
         this.initReceiptPanAndZoomEvents();
 
+        const canVerify = resObj.payment_status === 'Pending Verification' && window.icsReceipt.hasDetails(resObj);
         const verifyBtn = document.getElementById('receipt-verify-btn');
-        if (verifyBtn) {
-          if (resObj.payment_status === 'Verified') {
-            verifyBtn.disabled = true;
-            verifyBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed';
-            verifyBtn.innerHTML = `<span>Payment Already Verified</span>`;
-          } else {
-            verifyBtn.disabled = false;
-            verifyBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1 cursor-pointer';
-            verifyBtn.innerHTML = `
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Mark Payment Verified</span>
-            `;
-          }
-        }
+        if (verifyBtn) verifyBtn.hidden = !canVerify;
 
         const modalEl = document.getElementById('receipt-view-modal');
         if (modalEl) {
@@ -6273,7 +6180,7 @@
       viewActiveReceipt() {
         if (!this.activeTrackedRef) return;
         const res = this.reservations.find(r => r.ref_code === this.activeTrackedRef);
-        if (res && res.receipt_image) {
+        if (res && window.icsReceipt.hasDetails(res)) {
           this.openReceiptViewModal(res);
         } else {
           this.showToast('No receipt attached for this reservation.', 'info');
@@ -9197,7 +9104,10 @@
         card.setAttribute('data-dept', r.department || '');
         card.setAttribute('data-total', r.total_amount || '0');
         card.setAttribute('data-method', r.payment_method || 'Cash on Pickup');
+        card.setAttribute('data-payment-status', r.payment_status || 'Unpaid');
         card.setAttribute('data-payment-ref', r.payment_reference || '');
+        card.setAttribute('data-payment-ref-label', r.payment_reference_label || '');
+        card.setAttribute('data-wallet-ref', r.wallet_reference || '');
         card.setAttribute('data-receipt', r.receipt_image || '');
         const itemsJson = typeof r.items === 'string' ? r.items : JSON.stringify(r.items || []);
         card.setAttribute('data-items', itemsJson);
@@ -9233,36 +9143,7 @@
           `;
         }
 
-        let receiptHtml = '';
-        if (r.receipt_image && r.receipt_image !== 'images/gcash_qr.jpg' && !r.receipt_image.includes('gcash_qr')) {
-          const receiptSrc = (r.receipt_image.startsWith('http://') || r.receipt_image.startsWith('https://') || r.receipt_image.startsWith('data:image'))
-            ? r.receipt_image
-            : (`{{ asset('') }}` + r.receipt_image.replace(/^\//, ''));
-          receiptHtml = `
-            <div class="relative group cursor-pointer inline-block" onclick="event.stopPropagation(); icsApp.openReceiptViewModal('${r.id}')" title="Click to view full receipt image">
-              <img
-                src="${receiptSrc}"
-                alt="Payment Receipt"
-                class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-cyan-500/80 group-hover:border-cyan-300 shadow-lg group-hover:scale-105 group-hover:shadow-cyan-500/20 transition-all duration-200"
-              />
-              <div class="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity pointer-events-none p-1 text-center">
-                <svg class="w-5 h-5 text-cyan-300 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                <span class="text-[9px] font-bold text-white leading-tight">Click to zoom</span>
-              </div>
-              <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700 shadow flex items-center gap-1">
-                <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <span>Zoom</span>
-              </span>
-            </div>
-          `;
-        } else if ((r.payment_method || '') === 'GCash Online') {
-          receiptHtml = `
-            <div class="mt-2 text-[11px] text-slate-400 italic flex items-center gap-1">
-              <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span>Verified via GCash Ref</span>
-            </div>
-          `;
-        }
+        const [referenceLabel, reference] = window.icsReceipt.reference(r);
 
         let itemsHtml = '';
         let itemsList = Array.isArray(r.items) ? r.items : [];
@@ -9339,18 +9220,16 @@
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.payment_method === 'GCash Online' ? 'bg-blue-950 text-blue-300 border border-blue-800' : (r.payment_method === 'Maya Online' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : (r.payment_method === 'Debit/Credit Card' ? 'bg-indigo-950 text-indigo-300 border border-indigo-800' : 'bg-amber-950 text-amber-300 border border-amber-800'))} flex items-center gap-1">
                   ${this.escapeHtml(r.payment_method || 'Cash on Pickup')}
                 </span>
-                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 ${(r.payment_status || 'Unpaid') === 'Verified' ? 'text-emerald-400' : 'text-amber-400'}">
+                <span class="reservation-payment-status text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 ${(r.payment_status || 'Unpaid') === 'Verified' ? 'text-emerald-400' : 'text-amber-400'}">
                   ${this.escapeHtml(r.payment_status || 'Unpaid')}
                 </span>
               </div>
-              ${r.payment_reference ? `
+              ${reference ? `
                 <div class="mt-2 p-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
-                  <span class="text-[10px] uppercase font-bold text-slate-400">GCash Ref:</span>
-                  <span class="font-mono text-xs font-bold text-ics-gold select-all">${this.escapeHtml(r.payment_reference)}</span>
+                  <span class="text-[10px] uppercase font-bold text-slate-400">${this.escapeHtml(referenceLabel)}</span>
+                  <span class="font-mono text-xs font-bold text-ics-gold break-all select-all">${this.escapeHtml(reference)}</span>
                 </div>` : ''}
-              <div class="mt-2.5 reservation-receipt-container">
-                ${receiptHtml}
-              </div>
+              ${window.icsReceipt.hasDetails(r) ? `<button type="button" onclick="event.stopPropagation(); icsApp.openReceiptViewModal('${r.id}')" class="mt-2 min-h-[32px] text-xs font-bold text-cyan-300 hover:text-cyan-200 underline">View payment receipt</button>` : ''}
             </div>
 
             <div class="text-left md:text-right flex flex-col justify-between">
@@ -9504,28 +9383,12 @@
             warnEl.classList.add('hidden');
           }
 
-          const receiptContainer = card.querySelector('.reservation-receipt-container');
-          if (receiptContainer && r.receipt_image && r.receipt_image !== 'images/gcash_qr.jpg' && !r.receipt_image.includes('gcash_qr')) {
-            const receiptSrc = (r.receipt_image.startsWith('http://') || r.receipt_image.startsWith('https://') || r.receipt_image.startsWith('data:image'))
-              ? r.receipt_image
-              : (`{{ asset('') }}` + r.receipt_image.replace(/^\//, ''));
-            receiptContainer.innerHTML = `
-              <div class="relative group cursor-pointer inline-block" onclick="event.stopPropagation(); icsApp.openReceiptViewModal('${r.id}')" title="Click to view full receipt image">
-                <img
-                  src="${receiptSrc}"
-                  alt="Payment Receipt"
-                  class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-cyan-500/80 group-hover:border-cyan-300 shadow-lg transition-colors duration-200"
-                />
-                <div class="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity pointer-events-none p-1 text-center">
-                  <svg aria-hidden="true" class="w-5 h-5 text-cyan-300 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                  <span class="text-[9px] font-bold text-white leading-tight">Click to zoom</span>
-                </div>
-                <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700 shadow flex items-center gap-1">
-                  <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                  <span>Zoom</span>
-                </span>
-              </div>
-            `;
+          const paymentStatus = card.querySelector('.reservation-payment-status');
+          if (paymentStatus) {
+            card.dataset.paymentStatus = r.payment_status || 'Unpaid';
+            paymentStatus.textContent = card.dataset.paymentStatus;
+            paymentStatus.classList.toggle('text-emerald-400', r.payment_status === 'Verified');
+            paymentStatus.classList.toggle('text-amber-400', r.payment_status !== 'Verified');
           }
 
           const actionsEl = card.querySelector('.reservation-actions-container');

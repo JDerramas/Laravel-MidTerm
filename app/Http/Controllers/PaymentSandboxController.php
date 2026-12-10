@@ -27,6 +27,15 @@ class PaymentSandboxController extends Controller
         return self::sandboxEnabled() || self::providerConfigured();
     }
 
+    private function providerMethod(string $method): string
+    {
+        return match ($method) {
+            'Maya Online' => 'paymaya',
+            'Debit/Credit Card' => 'card',
+            default => 'gcash',
+        };
+    }
+
     protected function findSession(string $token, bool $lock = false, bool $allowExpired = false): PaymentSession
     {
         abort_unless(preg_match('/^pay_[a-zA-Z0-9]{32}$/', $token), 404);
@@ -112,7 +121,7 @@ class PaymentSandboxController extends Controller
                     'send_email_receipt' => false, 'show_description' => true, 'show_line_items' => true,
                     'description' => 'ICS merchandise reservation',
                     'line_items' => [['currency' => 'PHP', 'amount' => $data['amount_centavos'], 'name' => 'ICS merchandise (including PHP 10 reservation fee)', 'quantity' => 1]],
-                    'payment_method_types' => [match ($data['method']) { 'Maya Online' => 'paymaya', 'Debit/Credit Card' => 'card', default => 'gcash' }],
+                    'payment_method_types' => [$this->providerMethod($data['method'])],
                     'success_url' => route('payment.sandbox.portal', ['token' => $token, 'paymongo_success' => 1]),
                     'cancel_url' => route('payment.sandbox.portal', ['token' => $token, 'cancelled' => 1]),
                 ];
@@ -195,18 +204,29 @@ class PaymentSandboxController extends Controller
             if (!$response->successful() || $response->json('data.id') !== $data['paymongo_session_id']) {
                 return;
             }
+            $method = $this->providerMethod($data['method']);
+            $acceptedMethods = $method === 'paymaya' ? ['paymaya', 'maya'] : [$method];
+            $checkoutMethod = $response->json('data.attributes.payment_method_used');
+            if ($checkoutMethod && !in_array($checkoutMethod, $acceptedMethods, true)) {
+                return;
+            }
             $paid = collect($response->json('data.attributes.payments') ?? [])->first(fn ($p) => data_get($p, 'attributes.status') === 'paid'
                 && data_get($p, 'attributes.currency') === 'PHP' && (int) data_get($p, 'attributes.amount') === $data['amount_centavos']
+                && in_array(data_get($p, 'attributes.source.type') ?: null, [...$acceptedMethods, 'source', 'token', null], true)
                 && !empty($p['id']));
             if (!$paid) {
                 return;
             }
-            DB::transaction(function () use ($payment, $paid) {
+            $walletReference = data_get($paid, 'attributes.external_reference_number');
+            DB::transaction(function () use ($payment, $paid, $method, $walletReference) {
                 $locked = PaymentSession::whereKey($payment->id)->lockForUpdate()->firstOrFail();
                 $current = $locked->payload;
                 if ($current['status'] !== 'paid') {
                     $current['status'] = 'paid';
                     $current['reference_number'] = $paid['id'];
+                    if ($method !== 'card' && is_string($walletReference) && filled($walletReference) && strlen($walletReference) <= 255) {
+                        $current['wallet_reference'] = trim($walletReference);
+                    }
                     $current['is_test'] ??= str_starts_with(config('services.paymongo.secret_key'), 'sk_test_');
                     $current['paid_at'] = now()->toIso8601String();
                     $current['paid_display'] = now()->format('M d, Y h:i:s A');

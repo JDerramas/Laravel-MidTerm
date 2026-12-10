@@ -130,6 +130,7 @@
     }
   </style>
   <link rel="stylesheet" href="{{ asset('css/ics-ui.css') }}">
+  <script src="{{ asset('js/ics-receipt.js') }}"></script>
 </head>
 
 <body class="storefront ics-matrix-bg text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-ics-700 selection:text-white">
@@ -939,8 +940,9 @@
               <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
                 <span>Payment:</span>
                 <span id="tracker-payment-badge" class="font-semibold text-white font-mono">Cash on Pickup</span>
-                <span id="tracker-receipt-link-container" class="hidden"></span>
               </p>
+              <p id="tracker-payment-reference" class="hidden mt-1 text-[11px] text-ics-gold font-mono break-all"></p>
+              <button type="button" id="tracker-receipt-link-container" onclick="icsApp.viewActiveReceipt()" class="hidden mt-1 text-[11px] font-bold text-blue-400 hover:text-blue-300 underline">View payment receipt</button>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1619,14 +1621,16 @@
             <div class="inline-flex rounded-xl p-1 bg-slate-900 border border-slate-700">
               <button
                 type="button"
-                onclick="icsApp.toggleEwalletChannel('gcash')"
+                onclick="icsApp.togglePaymentMethod('gcash')"
+                aria-pressed="true"
                 id="btn-ewallet-gcash"
                 class="px-3 py-1 rounded-lg text-[10px] font-bold transition bg-blue-600 text-white cursor-pointer">
                 GCash
               </button>
               <button
                 type="button"
-                onclick="icsApp.toggleEwalletChannel('maya')"
+                onclick="icsApp.togglePaymentMethod('maya')"
+                aria-pressed="false"
                 id="btn-ewallet-maya"
                 class="px-3 py-1 rounded-lg text-[10px] font-bold transition text-slate-400 hover:text-white cursor-pointer">
                 Maya
@@ -1687,37 +1691,30 @@
             </div>
           </div>
 
-          <!-- Reference Number (Locked once verified) -->
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label id="online-ref-label" class="block text-[10px] font-bold text-slate-300 uppercase">Payment Reference Number *</label>
-              <span id="chk-ref-locked-tag" class="hidden text-[10px] font-semibold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">Verified &amp; Locked</span>
-            </div>
+            <label id="online-ref-label" for="chk-gcash-ref" class="block mb-1 text-[10px] font-bold text-slate-300 uppercase">Payment Reference Number</label>
             <input
               type="text"
               id="chk-gcash-ref"
-              oninput="if(icsApp.selectedPaymentMethod === 'GCash Online') icsApp.draftGcashRef = this.value; else if(icsApp.selectedPaymentMethod === 'Maya Online') icsApp.draftMayaRef = this.value; else if(icsApp.selectedPaymentMethod === 'Debit/Credit Card') icsApp.draftCardRef = this.value; icsApp.saveCheckoutProgress();"
+              maxlength="255"
+              oninput="icsApp.saveCheckoutProgress()"
               placeholder="e.g. 100293847582 or GCASH-REF-XXXX"
               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors">
           </div>
 
-          <!-- Upload Receipt (Screenshot) with Preview (Locked once verified) -->
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-[10px] font-bold text-slate-300 uppercase">Payment Receipt / Screenshot</label>
-              <span id="chk-receipt-locked-tag" class="hidden text-[10px] font-semibold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">Verified &amp; Attached</span>
-            </div>
+            <label for="chk-receipt-file" class="block mb-1 text-[10px] font-bold text-slate-300 uppercase">Payment Receipt / Screenshot</label>
             <div class="relative border-2 border-dashed border-slate-700 hover:border-blue-400 rounded-2xl p-3 bg-slate-900/80 text-center transition">
-              <input type="file" id="chk-receipt-file" accept="image/*" onchange="icsApp.handleReceiptFileSelect(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+              <input type="file" id="chk-receipt-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="icsApp.handleReceiptFileSelect(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
               <div id="receipt-upload-placeholder" class="space-y-1">
                 <svg class="w-6 h-6 mx-auto text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
                 <p class="text-[11px] font-bold text-slate-300">Tap here to select and upload your payment receipt</p>
-                <p class="text-[9px] text-slate-500">Attach a photo or screenshot of the completed transaction</p>
+                <p class="text-[9px] text-slate-400">Upload a JPG, PNG, or WebP for council verification.</p>
               </div>
               <div id="receipt-upload-preview-container" class="hidden relative z-20 flex items-center justify-center gap-3">
-                <img id="receipt-upload-preview-img" onclick="event.stopPropagation(); icsApp.openReceiptViewModalDirect(icsApp.receiptBase64)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Receipt Preview" class="w-14 h-14 object-cover rounded-xl border-2 border-blue-400 shadow-md cursor-pointer" title="Click to view full receipt image">
+                <img id="receipt-upload-preview-img" onclick="icsApp.openCheckoutReceipt()" alt="Receipt preview" class="w-14 h-14 object-contain rounded-xl border-2 border-blue-400 shadow-md cursor-pointer" title="Click to view full receipt image">
                 <div class="text-left text-[11px]">
                   <p class="font-bold text-emerald-400 flex items-center gap-1">
                     <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1726,7 +1723,7 @@
                     Receipt Screenshot Attached
                   </p>
                   <p id="receipt-file-name" class="text-slate-400 text-[10px] truncate max-w-[180px] font-mono"></p>
-                  <button type="button" id="receipt-action-label" onclick="event.stopPropagation(); icsApp.openReceiptViewModalDirect(icsApp.receiptBase64)" class="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer mt-0.5 inline-flex items-center gap-1">
+                  <button type="button" onclick="icsApp.openCheckoutReceipt()" class="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer mt-0.5 inline-flex items-center gap-1">
                     <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <span>View full receipt</span>
                   </button>
@@ -1751,12 +1748,10 @@
           </div>
           <div class="pt-2 border-t border-slate-800/80 space-y-2">
             <!-- Real-Time Verified Helper Notice Banner -->
-            <div id="chk-payment-ready-notice" class="hidden p-2.5 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 text-emerald-200 text-xs font-semibold flex items-center justify-between gap-2 shadow-sm">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping flex-shrink-0"></span>
-                <span id="payment-ready-label">Payment confirmed. Click <strong>Confirm &amp; Generate Slip</strong> to finish your reservation.</span>
-              </div>
-              <span class="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950 flex-shrink-0">Ready</span>
+            <div id="chk-payment-ready-notice" class="hidden p-3 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 text-emerald-200 text-xs space-y-1.5">
+              <p id="payment-ready-label" class="font-bold" role="status"></p>
+              <p id="payment-ready-reference" class="font-mono break-all select-all"></p>
+              <button type="button" onclick="icsApp.openCheckoutReceipt()" class="min-h-[32px] font-bold text-emerald-100 hover:text-white underline">View payment receipt</button>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1862,7 +1857,7 @@
 
         <div class="flex items-center justify-between bg-slate-100 p-3 rounded-2xl border border-slate-200">
           <div>
-            <p class="text-[10px] text-slate-500 font-bold uppercase">Reference Code</p>
+            <p class="text-[10px] text-slate-500 font-bold uppercase">Reservation Code</p>
             <p id="slip-ref" class="text-base font-black font-mono text-red-800"></p>
           </div>
           <div class="text-right">
@@ -1895,6 +1890,10 @@
           <div>
             <p class="text-[10px] text-slate-500 font-bold uppercase">Payment Status</p>
             <p id="slip-payment-status" class="font-mono font-bold text-slate-800"></p>
+          </div>
+          <div id="slip-payment-reference-row" class="col-span-2 hidden">
+            <p id="slip-payment-reference-label" class="text-[10px] text-slate-500 font-bold uppercase"></p>
+            <p id="slip-payment-reference" class="font-mono font-bold text-slate-900 break-all"></p>
           </div>
         </div>
 
@@ -1992,32 +1991,14 @@
             </svg>
           </div>
           <div>
-            <h3 class="text-sm font-black text-white font-display">Proof of GCash Payment Receipt</h3>
-            <p class="text-[11px] text-slate-400" id="receipt-view-subtitle">Official Student Upload (Zoomable)</p>
+            <h3 class="text-sm font-black text-white font-display">Payment Receipt</h3>
+            <p class="text-[11px] text-slate-400" id="receipt-view-subtitle"></p>
           </div>
         </div>
       </div>
 
       <div class="mt-4 space-y-3 flex-1 overflow-y-auto pr-1">
-        <!-- Quick Summary Bar -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-950 p-3 rounded-2xl border border-slate-800 shrink-0">
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">Reference Code</span>
-            <span id="receipt-view-ref" class="font-mono font-bold text-ics-gold"></span>
-          </div>
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">Student Buyer</span>
-            <span id="receipt-view-student" class="text-white font-semibold truncate block"></span>
-          </div>
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">Total Amount</span>
-            <span id="receipt-view-amount" class="font-mono font-bold text-white"></span>
-          </div>
-          <div>
-            <span class="text-slate-500 uppercase font-bold text-[9px] block">GCash Ref No.</span>
-            <span id="receipt-view-gcash-ref" class="font-mono text-blue-300 font-bold truncate block"></span>
-          </div>
-        </div>
+        @include('partials.payment-receipt-details')
 
         <!-- Zoom Toolbar Controls -->
         <div id="receipt-zoom-toolbar" class="flex items-center justify-between bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
@@ -2052,12 +2033,11 @@
             alt="Payment Receipt"
             onclick="icsApp.toggleReceiptZoom(event)"
             title="Click to zoom in / reset"
-            class="max-h-[420px] w-auto object-contain rounded-xl shadow-lg transition-transform duration-100 ease-out origin-center cursor-zoom-in"
+            class="max-h-[420px] max-w-full w-auto object-contain rounded-xl shadow-lg transition-transform duration-100 ease-out origin-center cursor-zoom-in"
           />
           <div id="receipt-view-empty-notice" class="hidden py-8 px-4 text-center">
             <svg class="w-10 h-10 mx-auto text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            <p class="text-xs font-bold text-slate-300">Walang naka-attach na screenshot ng resibo</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">I-verify ang bayad gamit ang Reference Number sa itaas.</p>
+            <p class="text-xs font-bold text-slate-300">Receipt image unavailable</p>
           </div>
         </div>
 
@@ -2067,7 +2047,7 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Open Full Size in New Tab
+            Download receipt image
           </a>
           <button type="button" onclick="icsApp.closeReceiptViewModal()" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
             Close
@@ -2592,14 +2572,12 @@
         this.isRealtimePaymentVerified = false;
         this.draftGcashRef = '';
         this.draftMayaRef = '';
-        this.draftCardRef = '';
         this.sandboxToken = null;
         this.sandboxUrl = null;
         this.qrScanUrl = null;
         this.sandboxPollTimer = null;
         this.sandboxPopupRef = null;
         this.paymentBroadcastChannel = null;
-        this._restoredProgress = null;
 
         // Support Tickets & Live Chat Helpdesk State
         this.supportTickets = @json($supportTickets ?? []);
@@ -3147,29 +3125,15 @@
         const payBadgeEl = document.getElementById('tracker-payment-badge');
         const receiptLinkBox = document.getElementById('tracker-receipt-link-container');
         if (payBadgeEl) {
-          const pm = res.payment_method || 'Cash on Pickup';
-          const ps = res.payment_status || 'Unpaid';
-          if (pm === 'GCash Online') {
-            payBadgeEl.innerHTML = `<span class="text-blue-400 font-bold">GCash Online</span> <span class="text-[10px] ${ps === 'Verified' ? 'text-emerald-400' : 'text-amber-400'} font-normal">(${ps})</span>`;
-          } else {
-            payBadgeEl.innerHTML = `<span class="text-amber-300 font-bold">Pay at School (Cash)</span> <span class="text-[10px] text-slate-400 font-normal">(${ps})</span>`;
-          }
+          payBadgeEl.textContent = `${res.payment_method || 'Cash on Pickup'} · ${res.payment_status || 'Unpaid'}`;
         }
-        if (receiptLinkBox) {
-          if (res.receipt_image && res.receipt_image !== 'images/gcash_qr.jpg' && !res.receipt_image.includes('gcash_qr')) {
-            const receiptSrc = (res.receipt_image.startsWith('http://') || res.receipt_image.startsWith('https://') || res.receipt_image.startsWith('data:image'))
-              ? res.receipt_image
-              : (`{{ asset('') }}` + res.receipt_image.replace(/^\//, ''));
-            receiptLinkBox.innerHTML = `
-              <span class="inline-flex items-center ml-1.5 cursor-pointer group relative" onclick="icsApp.viewActiveReceipt()" title="Click to view full receipt">
-                <img src="${receiptSrc}" class="w-6 h-6 rounded-md object-cover border border-blue-500/80 group-hover:border-cyan-300 group-hover:scale-110 transition-transform shadow cursor-pointer" alt="Receipt Thumbnail">
-              </span>
-            `;
-            receiptLinkBox.classList.remove('hidden');
-          } else {
-            receiptLinkBox.classList.add('hidden');
-          }
+        const referenceEl = document.getElementById('tracker-payment-reference');
+        if (referenceEl) {
+          const [label, reference] = window.icsReceipt.reference(res);
+          referenceEl.textContent = reference ? `${label}: ${reference}` : '';
+          referenceEl.classList.toggle('hidden', !reference);
         }
+        receiptLinkBox?.classList.toggle('hidden', !window.icsReceipt.hasDetails(res));
 
         // Update Tracker Cancel Button
         const cancelBtn = document.getElementById('tracker-cancel-btn');
@@ -3700,107 +3664,38 @@
         if (pmSubtotalVal) pmSubtotalVal.textContent = '₱' + subtotal.toFixed(2);
 
         document.getElementById('checkout-error')?.classList.add('hidden');
-        this.restoreSavedCheckoutProgressIfAny();
         if (this.sandboxToken) {
           try {
-            const response = await fetch('{{ url('api/payment/sandbox') }}/' + this.sandboxToken + '/status', {headers: {'Accept': 'application/json'}, cache: 'no-store'});
-            const data = await response.json();
-            if (!response.ok || data.session?.student_id !== this.currentUser?.student_id) this.clearSavedCheckoutProgress();
-            else if (data.session.status === 'paid') {
-              this.isRealtimePaymentVerified = true;
-              this.paymentIsTest = Boolean(data.session.is_test);
-              this._restoredProgress = {...this._restoredProgress, isRealtimePaymentVerified: true, referenceNumber: data.session.reference_number};
-            } else this._pendingPayment = data.session;
-          } catch (error) {this.showToast('Unable to verify saved payment. Check your connection and reopen checkout.', 'error'); return;}
-        }
-        // Check if user has saved verified payment progress
-        const hasSavedVerifiedProgress = this.isRealtimePaymentVerified || this.restoreSavedCheckoutProgressIfAny();
-
-        if (hasSavedVerifiedProgress && (this.isRealtimePaymentVerified || this._restoredProgress?.isRealtimePaymentVerified)) {
-          // Restore verified online payment state
-          const p = this._restoredProgress || {};
-          this.isRealtimePaymentVerified = true;
-          this.selectedPaymentMethod = p.selectedPaymentMethod || this.selectedPaymentMethod || 'GCash Online';
-          this.receiptBase64 = p.receiptBase64 || this.receiptBase64;
-          this.sandboxToken = p.sandboxToken || this.sandboxToken;
-
-          const refVal = p.referenceNumber || document.getElementById('chk-gcash-ref')?.value || '';
-          const refInput = document.getElementById('chk-gcash-ref');
-          if (refInput && refVal) refInput.value = refVal;
-
-          // Select corresponding radio button
-          const targetRadio = document.querySelector(`input[name="chk_payment_method"][value="${this.selectedPaymentMethod}"]`);
-          if (targetRadio) targetRadio.checked = true;
-
-          // Set active view according to method without overwriting verified state
-          if (this.selectedPaymentMethod === 'Maya Online') {
-            this.togglePaymentMethod('maya', true);
-          } else if (this.selectedPaymentMethod === 'Debit/Credit Card') {
-            this.togglePaymentMethod('card', true);
-          } else {
-            this.togglePaymentMethod('gcash', true);
+            const response = await fetch('{{ url('api/payment/sandbox') }}/' + this.sandboxToken + '/status', {
+              headers: {'Accept': 'application/json'}, cache: 'no-store'
+            });
+            if ([404, 410].includes(response.status)) {
+              this.clearSavedCheckoutProgress();
+            } else {
+              const data = await response.json();
+              if (!response.ok || !data.session) throw new Error('Unable to verify saved payment.');
+              const payment = data.session;
+              if (payment.student_id !== this.currentUser?.student_id) this.clearSavedCheckoutProgress();
+              else if (payment.status === 'paid') this.handleVerifiedSandboxPayment(payment, true);
+              else {
+                this.sandboxUrl = payment.sandbox_url;
+                this.qrScanUrl = payment.qr_scan_url;
+                this._providerMethod = payment.method;
+                this.restoreCheckoutMethod(payment.method);
+                this.renderSandboxQrCode(this.qrScanUrl);
+                if (!this.sandboxPollTimer) this.sandboxPollTimer = setInterval(() => this.pollSandboxPaymentStatus(), 1500);
+              }
+            }
+          } catch (error) {
+            this.showToast('Unable to verify saved payment. Check your connection and reopen checkout.', 'error');
+            return;
           }
-
-          // Restore receipt preview
-          if (this.receiptBase64) {
-            const placeholder = document.getElementById('receipt-upload-placeholder');
-            const previewContainer = document.getElementById('receipt-upload-preview-container');
-            const previewImg = document.getElementById('receipt-upload-preview-img');
-            const fileNameEl = document.getElementById('receipt-file-name');
-            if (placeholder) placeholder.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.remove('hidden');
-            if (previewImg) previewImg.src = this.receiptBase64;
-            if (fileNameEl) fileNameEl.textContent = (refVal || 'VERIFIED_RECEIPT') + '.png';
-          }
-
-          this.applyVerifiedPaymentLock();
-          this.showToast('Restored your verified online payment details.', 'info');
         } else {
-          // Reset payment selection & real-time sandbox state
-          this.selectedPaymentMethod = 'Cash on Pickup';
-          this.receiptBase64 = null;
-          this.isRealtimePaymentVerified = false;
-          this.sandboxToken = null;
-          this.sandboxUrl = null;
-          this.qrScanUrl = null;
-          if (this.sandboxPollTimer) {
-            clearInterval(this.sandboxPollTimer);
-            this.sandboxPollTimer = null;
-          }
-
-          const refInput = document.getElementById('chk-gcash-ref');
-          if (refInput) {
-            refInput.value = '';
-            refInput.placeholder = 'e.g. 100293847582 or GCASH-REF-XXXX';
-          }
-
-          const cashRadio = document.querySelector('input[name="chk_payment_method"][value="Cash on Pickup"]');
-          if (cashRadio) cashRadio.checked = true;
-          this.togglePaymentMethod('cash');
-
-          // Reset file upload inputs
-          const fileInput = document.getElementById('chk-receipt-file');
-          if (fileInput) fileInput.value = '';
-          const placeholder = document.getElementById('receipt-upload-placeholder');
-          const previewContainer = document.getElementById('receipt-upload-preview-container');
-          if (placeholder) placeholder.classList.remove('hidden');
-          if (previewContainer) previewContainer.classList.add('hidden');
-
-          this.applyVerifiedPaymentLock();
+          this.restoreCheckoutMethod(this.selectedPaymentMethod || 'Cash on Pickup');
         }
+        this.updateReceiptUploadPreview();
+        this.applyVerifiedPaymentLock();
 
-        if (this._pendingPayment) {
-          const payment = this._pendingPayment;
-          this._pendingPayment = null;
-          this.sandboxToken = payment.token;
-          this.sandboxUrl = payment.sandbox_url;
-          this.qrScanUrl = payment.qr_scan_url;
-          this.selectedPaymentMethod = payment.method;
-          const category = payment.method === 'Debit/Credit Card' ? 'card' : payment.method === 'Maya Online' ? 'maya' : 'gcash';
-          const radio = document.querySelector(`input[name="chk_payment_method"][value="${category === 'card' ? 'Debit/Credit Card' : 'GCash Online'}"]`);
-          if (radio) radio.checked = true;
-          this.togglePaymentMethod(category, true);
-        }
         document.getElementById('checkout-modal').classList.remove('hidden');
       }
 
@@ -3815,17 +3710,17 @@
       }
 
       saveCheckoutProgress() {
-        if (!this.isRealtimePaymentVerified && !this.receiptBase64 && (!this.sandboxToken || this.selectedPaymentMethod === 'Cash on Pickup')) return;
-        const refVal = document.getElementById('chk-gcash-ref')?.value || '';
+        if (this.selectedPaymentMethod === 'Cash on Pickup') return;
+        const referenceNumber = this.confirmedPayment ? '' : document.getElementById('chk-gcash-ref')?.value || '';
+        if (!this.sandboxToken && !this.receiptBase64 && !referenceNumber) return;
         const progress = {
-          selectedPaymentMethod: this.selectedPaymentMethod || 'GCash Online',
-          referenceNumber: refVal,
+          selectedPaymentMethod: this.selectedPaymentMethod,
+          referenceNumber,
           receiptBase64: this.receiptBase64 || null,
-          isRealtimePaymentVerified: Boolean(this.isRealtimePaymentVerified),
+          receiptFileName: this.receiptFileName || '',
           sandboxToken: this.sandboxToken || null,
           studentId: this.currentUser?.student_id,
           cart: this.cart,
-          paymentIsTest: Boolean(this.paymentIsTest),
           savedAt: Date.now()
         };
         try {
@@ -3840,115 +3735,100 @@
           const raw = localStorage.getItem('ics_checkout_saved_progress');
           if (!raw) return false;
           const progress = JSON.parse(raw);
-          // Expire after 24 hours
-          if (!progress || progress.studentId !== this.currentUser?.student_id || (Date.now() - (progress.savedAt || 0) > 24 * 3600 * 1000)) {
+          if (!progress || progress.studentId !== this.currentUser?.student_id || Date.now() - (progress.savedAt || 0) > 24 * 3600 * 1000) {
             localStorage.removeItem('ics_checkout_saved_progress');
             return false;
           }
-
-          if (progress.sandboxToken) {
-            if (Array.isArray(progress.cart)) {this.cart = progress.cart; this.saveCartToStorage();}
-            this.paymentIsTest = Boolean(progress.paymentIsTest);
-            this.selectedPaymentMethod = progress.selectedPaymentMethod || 'GCash Online';
-            this.isRealtimePaymentVerified = Boolean(progress.isRealtimePaymentVerified);
-            this.receiptBase64 = progress.receiptBase64 || null;
-            this.sandboxToken = progress.sandboxToken || null;
-            this._restoredProgress = progress;
-            return true;
+          if (progress.sandboxToken && Array.isArray(progress.cart)) {
+            this.cart = progress.cart;
+            this.saveCartToStorage();
           }
+          this.selectedPaymentMethod = progress.selectedPaymentMethod || 'GCash Online';
+          this.isRealtimePaymentVerified = false;
+          this.confirmedPayment = null;
+          this.receiptBase64 = progress.receiptBase64 || null;
+          this.receiptFileName = progress.receiptFileName || '';
+          this.sandboxToken = progress.sandboxToken || null;
+
+          const refInput = document.getElementById('chk-gcash-ref');
+          if (refInput) refInput.value = progress.isRealtimePaymentVerified ? '' : progress.referenceNumber || '';
+          return true;
         } catch (e) {
           console.warn('Error reading saved checkout progress:', e);
+          return false;
         }
-        return false;
       }
 
       clearSavedCheckoutProgress() {
         try {
           localStorage.removeItem('ics_checkout_saved_progress');
         } catch (e) {}
-        this._restoredProgress = null;
         this.isRealtimePaymentVerified = false;
-        this.receiptBase64 = null;
+        this.confirmedPayment = null;
         this.sandboxToken = null;
+        this.sandboxUrl = null;
+        this.qrScanUrl = null;
+        this.receiptUpload = null;
+        this.receiptBase64 = null;
+        this.receiptFileName = '';
+        const refInput = document.getElementById('chk-gcash-ref');
+        if (refInput) refInput.value = '';
+        this.draftGcashRef = '';
+        this.draftMayaRef = '';
+        this.restoreCheckoutMethod('Cash on Pickup');
+        this.updateReceiptUploadPreview();
         this.applyVerifiedPaymentLock();
       }
 
+      restoreCheckoutMethod(method) {
+        const category = {
+          'Cash on Pickup': 'cash',
+          'GCash Online': 'gcash',
+          'Maya Online': 'maya',
+          'Debit/Credit Card': 'card'
+        }[method];
+        this.togglePaymentMethod(category || 'cash', true);
+      }
+
       applyVerifiedPaymentLock() {
-        const refInput = document.getElementById('chk-gcash-ref');
-        const fileInput = document.getElementById('chk-receipt-file');
-        const refLockTag = document.getElementById('chk-ref-locked-tag');
-        const receiptLockTag = document.getElementById('chk-receipt-locked-tag');
-        const banner = document.getElementById('sandbox-realtime-banner');
-        const statusDot = document.getElementById('sandbox-status-dot');
-        const statusText = document.getElementById('sandbox-status-text');
-
+        const payment = this.confirmedPayment;
         const readyNotice = document.getElementById('chk-payment-ready-notice');
+        readyNotice?.classList.toggle('hidden', !payment);
+        document.querySelectorAll('input[name="chk_payment_method"]').forEach(radio => {
+          radio.disabled = Boolean(payment);
+        });
+        if (!payment) return;
 
-        if (this.isRealtimePaymentVerified) {
-          if (refInput) {
-            refInput.readOnly = true;
-            refInput.classList.add('bg-slate-800/90', 'text-emerald-400', 'cursor-not-allowed', 'border-emerald-600/60');
-            refInput.classList.remove('focus:border-blue-500');
-          }
-          if (fileInput) {
-            fileInput.disabled = true;
-            fileInput.classList.add('pointer-events-none');
-          }
-          if (refLockTag) refLockTag.classList.remove('hidden');
-          if (receiptLockTag) receiptLockTag.classList.remove('hidden');
-          if (readyNotice) readyNotice.classList.remove('hidden');
+        document.getElementById('gcash-payment-box')?.classList.add('hidden');
+        document.getElementById('card-payment-box')?.classList.add('hidden');
+        const readyLabel = document.getElementById('payment-ready-label');
+        const referenceLabel = document.getElementById('payment-ready-reference');
+        const [label, reference] = window.icsReceipt.reference(payment);
+        const status = payment.payment_status === 'Test Payment' ? 'Test payment complete. No money was charged.' : 'Payment confirmed.';
+        if (readyLabel) readyLabel.textContent = `${payment.payment_method}. ${status} Confirm your reservation below.`;
+        if (referenceLabel) referenceLabel.textContent = `${label}: ${reference}`;
+      }
 
-          if (banner) banner.className = 'p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500 flex items-center justify-between gap-2 text-[11px]';
-          if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0';
-          const refVal = refInput?.value || 'VERIFIED';
-          if (statusText) statusText.textContent = `${this.paymentIsTest ? 'Test payment complete — no money charged.' : 'Payment confirmed.'} Reference: ${refVal}`;
-
-          // Disable payment method radio buttons so user cannot switch to Cash
-          document.querySelectorAll('input[name="chk_payment_method"]').forEach(r => {
-            if (r.value !== this.selectedPaymentMethod) {
-              r.disabled = true;
-            }
-          });
-        } else {
-          if (refInput) {
-            refInput.readOnly = false;
-            refInput.classList.remove('bg-slate-800/90', 'text-emerald-400', 'cursor-not-allowed', 'border-emerald-600/60');
-          }
-          if (fileInput) {
-            fileInput.disabled = false;
-            fileInput.classList.remove('pointer-events-none');
-          }
-          if (refLockTag) refLockTag.classList.add('hidden');
-          if (receiptLockTag) receiptLockTag.classList.add('hidden');
-          if (readyNotice) readyNotice.classList.add('hidden');
-
-          document.querySelectorAll('input[name="chk_payment_method"]').forEach(r => {
-            r.disabled = false;
+      openCheckoutReceipt() {
+        const payment = this.confirmedPayment;
+        if (payment) {
+          this.openReceiptViewModal(payment);
+        } else if (this.receiptBase64) {
+          const total = this.cart.reduce((sum, item) => sum + item.price * item.quantity, 10);
+          this.openReceiptViewModal({
+            student_name: this.currentUser?.name,
+            total_amount: total,
+            payment_reference: document.getElementById('chk-gcash-ref')?.value.trim(),
+            payment_reference_label: this.selectedPaymentMethod === 'Maya Online' ? 'Maya Ref' : 'GCash Ref',
+            payment_method: this.selectedPaymentMethod,
+            payment_status: 'Pending submission',
+            receipt_image: this.receiptBase64
           });
         }
       }
 
       openReceiptViewModalDirect(imgSrc) {
-        if (!imgSrc) {
-          this.showToast('No receipt image available to preview.', 'info');
-          return;
-        }
-        const ref = document.getElementById('chk-gcash-ref')?.value || 'ONLINE_PAYMENT';
-        const name = document.getElementById('chk-name')?.value || (this.currentUser?.name ?? 'Student');
-        const studentId = document.getElementById('chk-id')?.value || (this.currentUser?.student_id ?? '');
-        const subtotal = this.cart.reduce((sum, it) => sum + (it.price * it.quantity), 0);
-        const total = subtotal + 10.00;
-
-        this.openReceiptViewModal({
-          ref_code: 'ORDER_PREVIEW',
-          student_name: name,
-          student_id: studentId,
-          total_amount: total,
-          payment_reference: ref,
-          payment_method: this.selectedPaymentMethod || 'Online Payment',
-          payment_status: 'Paid / Verified',
-          receipt_image: imgSrc
-        });
+        if (imgSrc) this.openReceiptViewModal(imgSrc);
       }
 
       openQrZoomModal() {
@@ -3985,19 +3865,28 @@
         const headerTitle = document.getElementById('pm-header-order-title');
         const refInput = document.getElementById('chk-gcash-ref');
 
-        // Save current input into channel drafts if payment is not locked yet
+        const previousMethod = this.selectedPaymentMethod;
+        const radioValue = method === 'cash' ? 'Cash on Pickup' : method === 'card' ? 'Debit/Credit Card' : 'GCash Online';
+        const radio = document.querySelector(`input[name="chk_payment_method"][value="${radioValue}"]`);
+        if (radio) radio.checked = true;
+
         if (!this.isRealtimePaymentVerified && refInput) {
           if (this.selectedPaymentMethod === 'GCash Online') {
             this.draftGcashRef = refInput.value;
           } else if (this.selectedPaymentMethod === 'Maya Online') {
             this.draftMayaRef = refInput.value;
-          } else if (this.selectedPaymentMethod === 'Debit/Credit Card') {
-            this.draftCardRef = refInput.value;
           }
         }
 
+        this.selectedPaymentMethod = method === 'maya' ? 'Maya Online' : radioValue;
+        if (this.selectedPaymentMethod !== previousMethod) {
+          this.receiptUpload = null;
+          this.receiptBase64 = null;
+          this.receiptFileName = '';
+          this.updateReceiptUploadPreview();
+        }
+
         if (method === 'cash') {
-          this.selectedPaymentMethod = 'Cash on Pickup';
           if (gcashBox) gcashBox.classList.add('hidden');
           if (cardBox) cardBox.classList.add('hidden');
           if (totalLabel) totalLabel.textContent = 'Total Payable upon Pickup:';
@@ -4010,7 +3899,6 @@
         }
 
         if (method === 'card') {
-          this.selectedPaymentMethod = 'Debit/Credit Card';
           if (gcashBox) gcashBox.classList.add('hidden');
           if (cardBox) cardBox.classList.remove('hidden');
           if (headerTitle) headerTitle.textContent = 'ICS Merchandise Order (Debit/Credit Card)';
@@ -4023,14 +3911,9 @@
             channelInline.textContent = 'Debit / Credit Card';
             channelInline.className = 'text-indigo-300';
           }
-          if (refLabel) refLabel.textContent = 'Card Auth / Ref No. *';
           if (zoomChannelText) zoomChannelText.textContent = 'Card Normal Camera QR';
-          if (refInput && !this.isRealtimePaymentVerified) {
-            refInput.value = this.draftCardRef || '';
-            refInput.placeholder = 'e.g. CARD-4343••••4343';
-          }
+          if (refInput) refInput.value = '';
         } else if (method === 'maya') {
-          this.selectedPaymentMethod = 'Maya Online';
           if (cardBox) cardBox.classList.add('hidden');
           if (gcashBox) gcashBox.classList.remove('hidden');
           if (headerTitle) headerTitle.textContent = 'ICS Merchandise Order (Maya Online)';
@@ -4043,14 +3926,13 @@
             channelInline.textContent = 'Maya';
             channelInline.className = 'text-emerald-300';
           }
-          if (refLabel) refLabel.textContent = 'Maya Reference Number *';
+          if (refLabel) refLabel.textContent = 'Maya Reference Number';
           if (zoomChannelText) zoomChannelText.textContent = 'E-Wallet Camera QR (GCash & Maya)';
           if (refInput && !this.isRealtimePaymentVerified) {
             refInput.value = this.draftMayaRef || '';
             refInput.placeholder = 'e.g. MAYA-938475829102 or Ref No.';
           }
         } else {
-          this.selectedPaymentMethod = 'GCash Online';
           if (cardBox) cardBox.classList.add('hidden');
           if (gcashBox) gcashBox.classList.remove('hidden');
           if (headerTitle) headerTitle.textContent = 'ICS Merchandise Order (GCash Online)';
@@ -4063,7 +3945,7 @@
             channelInline.textContent = 'GCash';
             channelInline.className = 'text-blue-300';
           }
-          if (refLabel) refLabel.textContent = 'GCash Reference Number *';
+          if (refLabel) refLabel.textContent = 'GCash Reference Number';
           if (zoomChannelText) zoomChannelText.textContent = 'E-Wallet Camera QR (GCash & Maya)';
           if (refInput && !this.isRealtimePaymentVerified) {
             refInput.value = this.draftGcashRef || '';
@@ -4076,66 +3958,15 @@
         const badge = document.getElementById('gcash-amount-badge');
         if (badge) badge.textContent = '₱' + grandTotal.toFixed(2);
 
-        this.initSandboxPaymentSession(this.selectedPaymentMethod);
-      }
-
-      toggleEwalletChannel(channel) {
-        if (this.isRealtimePaymentVerified) {
-          this.showToast('Payment has already been confirmed and locked.', 'warning');
-          return;
+        for (const [channel, style] of [['gcash', 'bg-blue-600 text-white'], ['maya', 'bg-emerald-500 text-slate-950']]) {
+          const button = document.getElementById('btn-ewallet-' + channel);
+          if (!button) continue;
+          const selected = method === channel;
+          button.setAttribute('aria-pressed', String(selected));
+          button.className = 'px-3 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ' + (selected ? style : 'text-slate-400 hover:text-white');
         }
 
-        const btnGcash = document.getElementById('btn-ewallet-gcash');
-        const btnMaya = document.getElementById('btn-ewallet-maya');
-
-        if (channel === 'maya') {
-          if (btnMaya) {
-            btnMaya.className = 'px-3 py-1 rounded-lg text-[10px] font-bold transition bg-emerald-500 text-slate-950 cursor-pointer';
-          }
-          if (btnGcash) {
-            btnGcash.className = 'px-3 py-1 rounded-lg text-[10px] font-bold transition text-slate-400 hover:text-white cursor-pointer';
-          }
-          this.togglePaymentMethod('maya');
-        } else {
-          if (btnGcash) {
-            btnGcash.className = 'px-3 py-1 rounded-lg text-[10px] font-bold transition bg-blue-600 text-white cursor-pointer';
-          }
-          if (btnMaya) {
-            btnMaya.className = 'px-3 py-1 rounded-lg text-[10px] font-bold transition text-slate-400 hover:text-white cursor-pointer';
-          }
-          this.togglePaymentMethod('gcash');
-        }
-      }
-
-      formatDebitCardInput(input) {
-        let val = input.value.replace(/\D/g, '').substring(0, 16);
-        let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
-        input.value = formatted;
-
-        const previewEl = document.getElementById('card-preview-number');
-        if (previewEl) {
-          if (!val) {
-            previewEl.innerHTML = '4343 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 4343';
-          } else {
-            let padded = val.padEnd(16, '•');
-            previewEl.textContent = padded.match(/.{1,4}/g).join(' ');
-          }
-        }
-
-        // Also sync to payment reference input
-        const refInput = document.getElementById('chk-gcash-ref');
-        if (refInput && val.length >= 4) {
-          refInput.value = 'CARD-' + val.slice(0, 4) + '••••' + val.slice(-4);
-        }
-      }
-
-      updateCardExpiryPreview() {
-        const mm = (document.getElementById('card-info-mm')?.value || '').padStart(2, '0');
-        const yy = (document.getElementById('card-info-yy')?.value || '').padStart(2, '0');
-        const previewEl = document.getElementById('card-preview-expiry');
-        if (previewEl) {
-          previewEl.textContent = `${mm || 'MM'} / ${yy || 'YY'}`;
-        }
+        if (!isRestoring) this.initSandboxPaymentSession(this.selectedPaymentMethod);
       }
 
       async initSandboxPaymentSession(methodName) {
@@ -4151,19 +3982,36 @@
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
               },
               body: JSON.stringify({ method: methodName })
             });
             const stepData = await stepResponse.json();
-            if (stepResponse.status === 409) {this.showToast(stepData.message, 'warning'); this.selectedPaymentMethod = stepData.session?.method || this._providerMethod || methodName; this._initializingPayment = false; return;}
+            if (stepResponse.status === 409) {
+              this.restoreCheckoutMethod(this._providerMethod || methodName);
+              this.showToast(stepData.message, 'warning');
+              this._initializingPayment = false;
+              return;
+            }
             if (!stepResponse.ok || !stepData.success) throw new Error(stepData.message || 'Payment session expired.');
+            if (stepData.session.status === 'paid') {
+              this._initializingPayment = false;
+              this.handleVerifiedSandboxPayment(stepData.session);
+              return;
+            }
             this._providerMethod = stepData.session.method;
             this.sandboxUrl = stepData.session.sandbox_url;
             this.qrScanUrl = stepData.session.qr_scan_url;
             this.renderSandboxQrCode(this.qrScanUrl);
+            this.saveCheckoutProgress();
           } catch (e) {this.sandboxToken = null; this._initializingPayment = false; this.showToast(e.message || 'Payment session unavailable. Reopen checkout to retry.', 'error'); return;}
           this._initializingPayment = false;
+          if (this.selectedPaymentMethod === 'Cash on Pickup') return;
+          if (this.selectedPaymentMethod !== this._providerMethod) {
+            this.initSandboxPaymentSession(this.selectedPaymentMethod);
+            return;
+          }
           if (!this.sandboxPollTimer) {
             this.sandboxPollTimer = setInterval(() => this.pollSandboxPaymentStatus(), 1500);
           }
@@ -4202,6 +4050,7 @@
             this.sandboxUrl = data.sandbox_url;
             this.qrScanUrl = data.qr_scan_url || data.sandbox_url;
             this.renderSandboxQrCode(this.qrScanUrl);
+            this.saveCheckoutProgress();
 
             if (this.sandboxPollTimer) clearInterval(this.sandboxPollTimer);
             this.sandboxPollTimer = setInterval(() => this.pollSandboxPaymentStatus(), 1500);
@@ -4246,8 +4095,8 @@
       }
 
       openSandboxSimulatorPopup() {
-        if (!this.sandboxUrl) {
-          this.showToast('Initializing payment portal, please try again in a second...', 'info');
+        if (this._initializingPayment || !this.sandboxToken || !this.sandboxUrl || this._providerMethod !== this.selectedPaymentMethod) {
+          this.showToast('Preparing the payment portal. Try again in a moment.', 'info');
           this.initSandboxPaymentSession(this.selectedPaymentMethod);
           return;
         }
@@ -4274,85 +4123,28 @@
         if (typeof BroadcastChannel !== 'undefined') {this.paymentBroadcastChannel = new BroadcastChannel('ics_payment_channel'); this.paymentBroadcastChannel.onmessage = event => refresh(event.data);}
       }
 
-      handleVerifiedSandboxPayment(s) {
-        if (!s || s.token !== this.sandboxToken || s.student_id !== this.currentUser?.student_id || s.status !== 'paid' || this.isRealtimePaymentVerified) return;
+      handleVerifiedSandboxPayment(session, restoring = false) {
+        if (!session || session.token !== this.sandboxToken || session.student_id !== this.currentUser?.student_id
+          || session.status !== 'paid' || !session.reference_number || this.isRealtimePaymentVerified) return;
+
+        this.restoreCheckoutMethod(session.method);
+        this.receiptUpload = null;
+        this.confirmedPayment = window.icsReceipt.fromSession(
+          session, this.receiptBase64 || session.receipt_image || session.receipt_base64
+        );
         this.isRealtimePaymentVerified = true;
-        this.paymentIsTest = Boolean(s.is_test);
-        const readyLabel = document.getElementById('payment-ready-label');
-        if (readyLabel) readyLabel.textContent = s.is_test ? 'Test payment complete — no money charged. Confirm your reservation below.' : 'Payment confirmed. Confirm your reservation below.';
-
-        if (this.sandboxPollTimer) {
-          clearInterval(this.sandboxPollTimer);
-          this.sandboxPollTimer = null;
-        }
-
-        if (s.method) {
-          this.selectedPaymentMethod = s.method;
-        }
-
-        // 1. Auto-fill Payment Reference Number from confirmed sandbox/QR payment
-        const refInput = document.getElementById('chk-gcash-ref');
-        if (refInput && s.reference_number) {
-          refInput.value = s.reference_number;
-        }
-
-        // 2. Auto-attach Digital Payment Receipt Screenshot
-        const imgSource = s.receipt_base64 || (s.receipt_image ? '/' + s.receipt_image.replace(/^\//, '') : null);
-        if (imgSource) {
-          this.receiptBase64 = imgSource;
-          const placeholder = document.getElementById('receipt-upload-placeholder');
-          const previewContainer = document.getElementById('receipt-upload-preview-container');
-          const previewImg = document.getElementById('receipt-upload-preview-img');
-          const fileNameEl = document.getElementById('receipt-file-name');
-          if (placeholder) placeholder.classList.add('hidden');
-          if (previewContainer) previewContainer.classList.remove('hidden');
-          if (previewImg) previewImg.src = imgSource;
-          if (fileNameEl) fileNameEl.textContent = (s.reference_number || 'OFFICIAL_RECEIPT') + '.png';
-        }
-
-        // 3. Immediately lock reference & receipt so user cannot alter them
+        if (this.sandboxPollTimer) clearInterval(this.sandboxPollTimer);
+        this.sandboxPollTimer = null;
         this.applyVerifiedPaymentLock();
-
-        // 4. Save verified checkout progress into localStorage
         this.saveCheckoutProgress();
+        if (restoring) return;
 
-        // 5. Update Real-Time Status Banner to Paid
-        const banner = document.getElementById('sandbox-realtime-banner');
-        const statusDot = document.getElementById('sandbox-status-dot');
-        const statusText = document.getElementById('sandbox-status-text');
-        const zoomStatus = document.getElementById('qr-zoom-live-status');
-
-        if (banner) banner.className = 'p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500 flex items-center justify-between gap-2 text-[11px]';
-        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0';
-        if (statusText) statusText.textContent = `${s.is_test ? 'Test payment complete — no money charged. ' : 'Payment confirmed. '}Reference [${s.reference_number || 'OK'}]! Reference No. & receipt auto-filled and locked.`;
-        if (zoomStatus) {
-          zoomStatus.textContent = 'Payment Confirmed!';
-          zoomStatus.className = 'inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600';
-        }
-
-        // 6. Close QR Zoom Modal if currently open
         this.closeQrZoomModal();
-
-        // 7. Make sure Checkout Modal is open and visible
-        const checkoutModal = document.getElementById('checkout-modal');
-        if (checkoutModal) {
-          checkoutModal.classList.remove('hidden');
-        }
-
-        // 8. Smoothly scroll to and highlight "Confirm & Generate Slip" button so student can confirm with 1 tap
-        setTimeout(() => {
-          const submitBtn = document.getElementById('chk-submit-btn');
-          if (submitBtn) {
-            submitBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            submitBtn.focus();
-            submitBtn.classList.add('ring-4', 'ring-emerald-400', 'shadow-emerald-500/50');
-            setTimeout(() => {
-              submitBtn.classList.remove('ring-4', 'ring-emerald-400', 'shadow-emerald-500/50');
-            }, 6000);
-          }
-        }, 200);
-
-        this.showToast(`${s.is_test ? 'Test payment completed' : 'Payment confirmed'} via ${this.selectedPaymentMethod} (${s.reference_number || 'OK'})! Click "Confirm & Generate Slip" to finalize.`, 'success');
+        document.getElementById('checkout-modal')?.classList.remove('hidden');
+        const button = document.getElementById('chk-submit-btn');
+        button?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        button?.focus({preventScroll: true});
+        this.showToast('Payment confirmed. Select Confirm & Generate Slip to finalize your reservation.', 'success');
       }
 
       async pollSandboxPaymentStatus() {
@@ -4400,92 +4192,60 @@
         }
       }
 
-      handleReceiptFileSelect(e) {
-        const file = e.target.files[0];
-        if (!file) return;
+      updateReceiptUploadPreview() {
+        const attached = Boolean(this.receiptBase64);
+        document.getElementById('receipt-upload-placeholder')?.classList.toggle('hidden', attached);
+        document.getElementById('receipt-upload-preview-container')?.classList.toggle('hidden', !attached);
+        const preview = document.getElementById('receipt-upload-preview-img');
+        const fileName = document.getElementById('receipt-file-name');
+        if (preview && attached) preview.src = this.receiptBase64;
+        else preview?.removeAttribute('src');
+        if (fileName) fileName.textContent = attached ? this.receiptFileName || 'Uploaded receipt' : '';
+      }
 
-        // Mobile-friendly validation: Check file.type OR extension
-        const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name || '');
-        if (!isImage) {
-          this.showToast('Please upload a valid image file (PNG, JPG, WebP).', 'warning');
+      async handleReceiptFileSelect(event) {
+        const input = event.target;
+        const file = input.files[0];
+        if (!file || this.isRealtimePaymentVerified || !['GCash Online', 'Maya Online'].includes(this.selectedPaymentMethod)) return;
+        input.value = '';
+        this.receiptUpload = null;
+        if (!/^image\/(jpeg|png|webp)$/i.test(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+          this.showToast('Please upload a JPG, PNG, or WebP receipt image.', 'warning');
           return;
         }
 
-        this.isProcessingReceipt = true;
-        const fileNameEl = document.getElementById('receipt-file-name');
-        if (fileNameEl) fileNameEl.textContent = 'Optimizing receipt photo...';
+        const upload = Symbol();
+        this.receiptUpload = upload;
+        let url;
+        try {
+          url = URL.createObjectURL(file);
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          if (this.receiptUpload !== upload) return;
 
-        const reader = new FileReader();
-        reader.onerror = () => {
-          this.isProcessingReceipt = false;
-          this.showToast('Failed to read image file. Please try again.', 'error');
-        };
+          const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const receipt = canvas.toDataURL('image/jpeg', 0.9);
+          if (!receipt.startsWith('data:image/jpeg;base64,')) throw new Error('Image encoding failed.');
 
-        reader.onload = (event) => {
-          const rawData = event.target.result;
-          // Store rawData immediately so the picture is guaranteed to be saved even if canvas fails
-          this.receiptBase64 = rawData;
-
-          const img = new Image();
-          img.onerror = () => {
-            this.isProcessingReceipt = false;
-            const placeholder = document.getElementById('receipt-upload-placeholder');
-            const previewContainer = document.getElementById('receipt-upload-preview-container');
-            const previewImg = document.getElementById('receipt-upload-preview-img');
-            if (placeholder) placeholder.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.remove('hidden');
-            if (previewImg) previewImg.src = this.receiptBase64;
-            if (fileNameEl) fileNameEl.textContent = file.name;
-            this.showToast('Payment receipt screenshot attached!', 'info');
-          };
-
-          img.onload = () => {
-            try {
-              const maxDim = 1200;
-              let width = img.width;
-              let height = img.height;
-
-              if (width > maxDim || height > maxDim) {
-                if (width > height) {
-                  height = Math.round((height * maxDim) / width);
-                  width = maxDim;
-                } else {
-                  width = Math.round((width * maxDim) / height);
-                  height = maxDim;
-                }
-              }
-
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, width, height);
-
-              // 0.80 compression produces high-clarity GCash receipt numbers at ~70KB-130KB
-              const optimized = canvas.toDataURL('image/jpeg', 0.80);
-              if (optimized && optimized.length > 100) {
-                this.receiptBase64 = optimized;
-              }
-            } catch(cvErr) {
-              // Canvas fallback: retain rawData
-            } finally {
-              this.isProcessingReceipt = false;
-            }
-
-            const placeholder = document.getElementById('receipt-upload-placeholder');
-            const previewContainer = document.getElementById('receipt-upload-preview-container');
-            const previewImg = document.getElementById('receipt-upload-preview-img');
-
-            if (placeholder) placeholder.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.remove('hidden');
-            if (previewImg) previewImg.src = this.receiptBase64;
-            if (fileNameEl) fileNameEl.textContent = file.name;
-            this.saveCheckoutProgress();
-            this.showToast('Payment receipt screenshot attached!', 'info');
-          };
-          img.src = rawData;
-        };
-        reader.readAsDataURL(file);
+          this.receiptBase64 = receipt;
+          this.receiptFileName = file.name;
+          this.updateReceiptUploadPreview();
+          this.saveCheckoutProgress();
+          this.showToast('Payment receipt attached for council verification.', 'info');
+        } catch (error) {
+          if (this.receiptUpload === upload) this.showToast('Could not open that receipt image. Try another JPG, PNG, or WebP.', 'error');
+        } finally {
+          if (url) URL.revokeObjectURL(url);
+          if (this.receiptUpload === upload) this.receiptUpload = null;
+        }
       }
 
       async submitReservation(e) {
@@ -4496,8 +4256,8 @@
           return;
         }
 
-        if (this.isProcessingReceipt) {
-          this.showToast('Please wait a moment, receipt image is still being optimized...', 'warning');
+        if (this.receiptUpload) {
+          this.showToast('Please wait for the receipt image to finish loading.', 'warning');
           return;
         }
 
@@ -4510,13 +4270,12 @@
         const fee = 10.00;
         const total = subtotal + fee;
 
-        const gcashRef = (document.getElementById('chk-gcash-ref')?.value || '').trim();
-        const hasReceipt = Boolean(this.receiptBase64);
+        const paymentRef = (document.getElementById('chk-gcash-ref')?.value || '').trim();
         document.getElementById('checkout-error')?.classList.add('hidden');
         if (this.selectedPaymentMethod === 'Debit/Credit Card' && !this.isRealtimePaymentVerified) {this.showToast('Complete card payment in the portal before confirming your reservation.', 'warning'); return;}
 
-        if (['GCash Online', 'Maya Online', 'Debit/Credit Card'].includes(this.selectedPaymentMethod)) {
-          if (!gcashRef && !hasReceipt) {
+        if (!this.isRealtimePaymentVerified && ['GCash Online', 'Maya Online'].includes(this.selectedPaymentMethod)) {
+          if (!paymentRef && !this.receiptBase64) {
             this.showToast(`For ${this.selectedPaymentMethod}, complete payment in the portal or provide your wallet receipt for council verification.`, 'warning');
             return;
           }
@@ -4550,7 +4309,7 @@
           items: this.cart,
           total_amount: total,
           payment_method: this.selectedPaymentMethod,
-          payment_reference: gcashRef,
+          payment_reference: this.isRealtimePaymentVerified ? null : paymentRef,
           payment_token: this.isRealtimePaymentVerified ? this.sandboxToken : null,
           receipt_image: this.receiptBase64 || null
         };
@@ -4711,6 +4470,7 @@
           return;
         }
 
+        const escapeText = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
         let html = '';
         orders.forEach(r => {
           let statusBadgeClass = 'bg-amber-950 text-amber-300 border-amber-700';
@@ -4745,11 +4505,7 @@
             `;
           });
 
-          const receiptSrc = (r.receipt_image && r.receipt_image !== 'images/gcash_qr.jpg' && !r.receipt_image.includes('gcash_qr'))
-            ? ((r.receipt_image.startsWith('http://') || r.receipt_image.startsWith('https://') || r.receipt_image.startsWith('data:image'))
-              ? r.receipt_image
-              : (`{{ asset('') }}` + r.receipt_image.replace(/^\//, '')))
-            : null;
+          const [referenceLabel, reference] = window.icsReceipt.reference(r);
 
           html += `
             <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-700 transition">
@@ -4781,10 +4537,10 @@
                       ${r.payment_status || 'Unpaid'}
                     </span>
                   </p>
-                  ${r.payment_reference ? `<p class="text-[10px] text-ics-gold font-mono mt-0.5">GCash Ref: ${r.payment_reference}</p>` : ''}
-                  ${receiptSrc ? `
+                  ${reference ? `<p class="text-[10px] text-ics-gold font-mono mt-0.5 break-all">${escapeText(referenceLabel)}: ${escapeText(reference)}</p>` : ''}
+                  ${window.icsReceipt.hasDetails(r) ? `
                     <button type="button" onclick="icsApp.openReceiptViewModal(icsApp.reservations.find(x => x.ref_code === '${r.ref_code}'))" class="mt-1 text-[10px] text-blue-400 hover:text-blue-300 font-bold underline cursor-pointer">
-                      View Attached Receipt
+                      View payment receipt
                     </button>
                   ` : ''}
                 </div>
@@ -4912,6 +4668,10 @@
         const payStatusEl = document.getElementById('slip-payment-status');
         if (payMethodEl) payMethodEl.textContent = resObj.payment_method || 'Cash on Pickup';
         if (payStatusEl) payStatusEl.textContent = resObj.payment_status || 'Unpaid';
+        const [paymentRefLabel, paymentRef] = window.icsReceipt.reference(resObj);
+        document.getElementById('slip-payment-reference-row').classList.toggle('hidden', !paymentRef);
+        document.getElementById('slip-payment-reference-label').textContent = paymentRefLabel;
+        document.getElementById('slip-payment-reference').textContent = paymentRef || '';
 
         const modal = document.getElementById('slip-modal');
         if (modal) {
@@ -4977,44 +4737,7 @@
           return;
         }
         this.activeViewingReceiptReservation = resObj;
-        const refEl = document.getElementById('receipt-view-ref');
-        if (refEl) refEl.textContent = resObj.ref_code || '';
-        const studentEl = document.getElementById('receipt-view-student');
-        if (studentEl) studentEl.textContent = `${resObj.student_name || 'Student'} (${resObj.student_id || 'N/A'})`;
-        const amtEl = document.getElementById('receipt-view-amount');
-        if (amtEl) amtEl.textContent = '₱' + Number(resObj.total_amount || 0).toFixed(2);
-        const refNoEl = document.getElementById('receipt-view-gcash-ref');
-        if (refNoEl) refNoEl.textContent = resObj.payment_reference || 'Not Provided';
-
-        let imgSrc = '';
-        if (resObj.receipt_image && resObj.receipt_image !== 'images/gcash_qr.jpg' && !resObj.receipt_image.includes('gcash_qr')) {
-          imgSrc = (resObj.receipt_image.startsWith('http://') || resObj.receipt_image.startsWith('https://') || resObj.receipt_image.startsWith('data:image'))
-            ? resObj.receipt_image
-            : (`{{ asset('') }}` + resObj.receipt_image.replace(/^\//, ''));
-        }
-
-        const imgEl = document.getElementById('receipt-view-img');
-        const linkEl = document.getElementById('receipt-view-download-link');
-        const emptyNotice = document.getElementById('receipt-view-empty-notice');
-
-        if (imgSrc) {
-          if (imgEl) {
-            imgEl.src = imgSrc;
-            imgEl.classList.remove('hidden');
-          }
-          if (linkEl) {
-            linkEl.href = imgSrc;
-            linkEl.classList.remove('hidden');
-          }
-          if (emptyNotice) emptyNotice.classList.add('hidden');
-        } else {
-          if (imgEl) {
-            imgEl.src = '';
-            imgEl.classList.add('hidden');
-          }
-          if (linkEl) linkEl.classList.add('hidden');
-          if (emptyNotice) emptyNotice.classList.remove('hidden');
-        }
+        window.icsReceipt.show(resObj);
 
         // Reset transforms
         this.receiptZoomScale = 1;
@@ -5164,7 +4887,7 @@
       viewActiveReceipt() {
         if (!this.activeTrackedRef) return;
         const res = this.reservations.find(r => r.ref_code === this.activeTrackedRef);
-        if (res && res.receipt_image) {
+        if (res && window.icsReceipt.hasDetails(res)) {
           this.openReceiptViewModal(res);
         } else {
           this.showToast('No receipt attached for this reservation.', 'info');

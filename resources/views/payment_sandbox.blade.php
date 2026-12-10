@@ -71,7 +71,7 @@
         </dl>
         <div id="payment-success" class="wallet-receipt{{ $isPaid ? '' : ' hidden' }}" role="status">
           <strong id="payment-success-title">{{ !empty($paymentData['is_test']) ? 'Demo payment complete. No money was charged.' : 'Payment confirmed.' }}</strong>
-          <dl><div><dt>Reference number</dt><dd id="payment-reference">{{ $paymentData['reference_number'] ?? '' }}</dd></div><div><dt>Completed on</dt><dd id="payment-date">{{ $paymentData['paid_display'] ?? '' }}</dd></div></dl>
+          <dl><div><dt id="payment-reference-label">Payment Reference</dt><dd id="payment-reference">{{ $paymentData['wallet_reference'] ?? $paymentData['reference_number'] ?? '' }}</dd></div><div><dt>Completed on</dt><dd id="payment-date">{{ $paymentData['paid_display'] ?? '' }}</dd></div></dl>
           <p>Return to the store and confirm your reservation to get your claim slip.</p>
         </div>
         <div id="payment-actions" class="{{ $isPaid ? 'hidden' : '' }}">
@@ -94,6 +94,7 @@
     </section>
     <p class="wallet-footer">ICS Merch / Campus reservations</p>
   </main>
+  <script src="{{ asset('js/ics-receipt.js') }}"></script>
   <script>
     const STATUS_URL = @json(route('api.payment.sandbox.status', $token));
     const COMPLETE_URL = @json(route('api.payment.sandbox.complete', $token));
@@ -113,7 +114,9 @@
       document.getElementById('payment-actions').classList.add('hidden');
       document.getElementById('payment-success').classList.remove('hidden');
       document.getElementById('payment-success-title').textContent = data.is_test ? 'Demo payment complete. No money was charged.' : 'Payment confirmed.';
-      document.getElementById('payment-reference').textContent = data.reference_number;
+      const [label, reference] = window.icsReceipt.reference(window.icsReceipt.fromSession(data));
+      document.getElementById('payment-reference-label').textContent = label;
+      document.getElementById('payment-reference').textContent = reference;
       document.getElementById('payment-date').textContent = data.paid_display || '';
       const message = {type: 'ICS_PAYMENT_SUCCESS', token: data.token};
       if (window.opener && !window.opener.closed) window.opener.postMessage(message, STORE_ORIGIN);

@@ -490,6 +490,8 @@ class MerchController extends Controller
                 'items' => $quote['items'], 'total_amount' => $quote['amount_centavos'] / 100,
                 'status' => 'Pending', 'payment_method' => $method, 'payment_status' => $paymentStatus,
                 'payment_reference' => $reference ?: null, 'receipt_image' => $receipt,
+                'payment_provider' => $paymentData['provider'] ?? (!$payment && $method !== 'Cash on Pickup' ? 'manual' : null),
+                'wallet_reference' => $paymentData['wallet_reference'] ?? null,
                 'notes' => $validated['notes'] ?? 'Online Reservation',
             ]);
             foreach ($quote['products'] as $id => $product) {

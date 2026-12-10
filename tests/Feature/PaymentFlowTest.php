@@ -9,6 +9,7 @@ use App\Models\SystemUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\UploadedFile;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PaymentFlowTest extends TestCase
@@ -84,7 +85,9 @@ class PaymentFlowTest extends TestCase
         $this->get("/payment/sandbox/$token?paymongo_success=1")->assertOk()->assertSee('Continue to PayMongo');
         $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'pending');
         $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123', 'payment_verified' => true]))
-            ->assertOk()->assertJsonPath('reservation.payment_status', 'Pending Verification');
+            ->assertOk()->assertJsonPath('reservation.payment_status', 'Pending Verification')
+            ->assertJsonPath('reservation.payment_provider', 'manual')->assertJsonPath('reservation.wallet_reference', null)
+            ->assertJsonPath('reservation.payment_reference_label', 'GCash Ref');
     }
 
     public function test_test_payment_is_idempotent_and_can_only_fund_its_own_cart(): void
@@ -136,9 +139,10 @@ class PaymentFlowTest extends TestCase
     public function test_uploaded_receipt_files_are_saved_in_the_database(): void
     {
         $id = $this->withSession(['student_user' => $this->student])->post('/api/reservations', $this->reservation([
-            'payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123',
+            'payment_method' => 'Maya Online', 'payment_reference' => 'MANUAL-123',
             'receipt_file' => UploadedFile::fake()->createWithContent('receipt.png', $this->tinyPng()),
-        ]))->assertOk()->json('reservation.id');
+        ]))->assertOk()->assertJsonPath('reservation.payment_status', 'Pending Verification')
+            ->assertJsonPath('reservation.payment_reference_label', 'Maya Ref')->json('reservation.id');
 
         $receipt = Reservation::findOrFail($id)->receipt_image;
         $this->assertStringStartsWith('data:image/png;base64,', $receipt);
@@ -157,12 +161,38 @@ class PaymentFlowTest extends TestCase
         $this->assertSame($receipt, Reservation::findOrFail($id)->receipt_image);
     }
 
+    private function providerPayment(
+        int $amount = 16025,
+        string $currency = 'PHP',
+        string $status = 'paid',
+        string $method = 'card',
+        string $source = 'card',
+        ?string $walletReference = null,
+    ): array {
+        return ['data' => ['id' => 'cs_test', 'attributes' => [
+            'payment_method_used' => $method,
+            'payments' => [['id' => 'pay_provider', 'attributes' => [
+                'status' => $status,
+                'amount' => $amount,
+                'currency' => $currency,
+                'source' => ['type' => $source],
+                'external_reference_number' => $walletReference,
+            ]]],
+        ]]];
+    }
+
     public function test_provider_checks_the_exact_amount_and_selected_method(): void
     {
-        $provider = fn ($amount, $currency = 'PHP', $status = 'paid') => ['data' => ['id' => 'cs_test', 'attributes' => ['payments' => [['id' => 'pay_provider', 'attributes' => ['status' => $status, 'amount' => $amount, 'currency' => $currency]]]]]];
+        $sequence = Http::sequence()
+            ->push($this->providerPayment(amount: 1))
+            ->push($this->providerPayment(currency: 'USD'))
+            ->push($this->providerPayment(status: 'pending'))
+            ->push($this->providerPayment(method: 'gcash'))
+            ->push($this->providerPayment(source: 'gcash'))
+            ->push($this->providerPayment(source: 'token'));
         Http::fake([
             'api.paymongo.com/v1/checkout_sessions' => Http::response(['data' => ['id' => 'cs_test', 'attributes' => ['checkout_url' => 'https://checkout.paymongo.com/test']]]),
-            'api.paymongo.com/v1/checkout_sessions/cs_test' => Http::sequence()->push($provider(1))->push($provider(16025, 'USD'))->push($provider(16025, 'PHP', 'pending'))->push($provider(16025)),
+            'api.paymongo.com/v1/checkout_sessions/cs_test' => $sequence,
         ]);
         $token = $this->createPayment('Debit/Credit Card');
         $this->app['env'] = 'production';
@@ -170,10 +200,52 @@ class PaymentFlowTest extends TestCase
         $this->get("/payment/sandbox/$token/paymongo")->assertRedirect('https://checkout.paymongo.com/test');
         Http::assertSent(fn ($request) => $request['data']['attributes']['line_items'][0]['amount'] === 16025 && $request['data']['attributes']['payment_method_types'] === ['card']);
         $this->postJson("/api/payment/sandbox/$token/complete")->assertConflict();
-        foreach ([$provider(1), $provider(16025, 'USD'), $provider(16025, 'PHP', 'pending')] as $response) {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'scanned');
         }
         $this->getJson("/api/payment/sandbox/$token/status")->assertJsonPath('status', 'paid')->assertJsonPath('session.reference_number', 'pay_provider')->assertJsonPath('session.is_test', true);
+    }
+
+    public static function providerMethods(): array
+    {
+        return [
+            'GCash' => ['GCash Online', 'gcash', 'gcash', ' 01234567890 ', '01234567890', 'GCash Ref'],
+            'Maya' => ['Maya Online', 'paymaya', 'maya', 'MAYA-DEMO-001', 'MAYA-DEMO-001', 'Maya Ref'],
+            'Maya without a wallet ref' => ['Maya Online', 'paymaya', 'paymaya', null, null, 'PayMongo Payment ID'],
+            'Card' => ['Debit/Credit Card', 'card', 'card', 'PROCESSOR-001', null, 'PayMongo Payment ID'],
+        ];
+    }
+
+    #[DataProvider('providerMethods')]
+    public function test_provider_receipts_keep_the_reservation_code_and_payment_reference_separate(
+        string $method, string $requestedMethod, string $providerMethod, ?string $externalReference, ?string $walletReference, string $label,
+    ): void {
+        Http::fake([
+            'api.paymongo.com/v1/checkout_sessions' => Http::response(['data' => ['id' => 'cs_test', 'attributes' => ['checkout_url' => 'https://checkout.paymongo.com/test']]]),
+            'api.paymongo.com/v1/checkout_sessions/cs_test' => Http::response($this->providerPayment(
+                method: $providerMethod, source: $providerMethod, walletReference: $externalReference,
+            )),
+        ]);
+        $token = $this->createPayment($method);
+        $this->get("/payment/sandbox/$token/paymongo")->assertRedirect();
+        Http::assertSent(fn ($request) => $request['data']['attributes']['payment_method_types'] === [$requestedMethod]);
+        $this->getJson("/api/payment/sandbox/$token/status")->assertOk()->assertJsonPath('status', 'paid')
+            ->assertJsonPath('session.method', $method)->assertJsonPath('session.wallet_reference', $walletReference);
+        $this->get("/payment/sandbox/$token")->assertOk()->assertSee($walletReference ?? 'pay_provider');
+
+        $reservation = $this->postJson('/api/reservations', $this->reservation([
+            'payment_method' => $method, 'payment_token' => $token, 'payment_reference' => 'CLIENT-SUPPLIED',
+        ]))->assertOk()
+            ->assertJsonPath('reservation.payment_status', 'Test Payment')
+            ->assertJsonPath('reservation.payment_method', $method)
+            ->assertJsonPath('reservation.payment_reference', 'pay_provider')
+            ->assertJsonPath('reservation.wallet_reference', $walletReference)
+            ->assertJsonPath('reservation.payment_reference_label', $label)
+            ->json('reservation');
+        $this->assertStringStartsWith('ICS-', $reservation['ref_code']);
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation['id'], 'payment_provider' => 'paymongo', 'wallet_reference' => $walletReference,
+        ]);
     }
 
     public function test_hosted_demo_checkout_works_without_a_provider_key_and_disables_simulation_for_a_live_key(): void
@@ -227,13 +299,15 @@ class PaymentFlowTest extends TestCase
     public function test_store_admin_and_payment_views_render_with_compiled_assets(): void
     {
         $token = $this->createPayment();
-        $home = $this->get('/')->assertOk()->assertSee('Made for campus.')->assertSee('ics-ui.css')->assertDontSee('cdn.tailwindcss.com', false);
         $portal = $this->get("/payment/sandbox/$token")->assertOk()->assertSee('Pay ₱160.25')->assertSee('Demo payment — no money charged')->assertSee('ics-payment.css')->assertDontSee('Online checkout is currently unavailable')->assertDontSee('card-number-input', false);
         $paid = $this->postJson("/api/payment/sandbox/$token/complete")->assertOk()->json("session");
+        $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_token' => $token]))
+            ->assertOk()->assertJsonPath('reservation.payment_reference_label', 'Demo Reference');
+        $home = $this->get('/')->assertOk()->assertSee('Made for campus.')->assertSee('ics-ui.css')->assertDontSee('cdn.tailwindcss.com', false);
         $this->get("/payment/sandbox/$token")->assertOk()->assertSee("Demo payment complete. No money was charged.")->assertSee($paid["reference_number"])->assertSee($paid["paid_display"])->assertSee("is-paid");
         SystemUser::create(['name' => $this->student['name'], 'email' => $this->student['email'], 'user_code' => $this->student['student_id'], 'status' => 'Active', 'role' => 'Officer']);
         $this->withSession(['student_user' => array_replace($this->student, ['onepass_authenticated' => true])]);
-        $admin = $this->get('/admin')->assertOk()->assertSee('Your store, at a glance.');
+        $admin = $this->get('/admin')->assertOk()->assertSee('Your store, at a glance.')->assertSee('Demo Reference')->assertSee('View payment receipt');
         \Illuminate\Support\Facades\File::ensureDirectoryExists(base_path('scratch'));
         foreach (['storefront' => $home, 'payment' => $portal, 'admin' => $admin] as $name => $response) {
             file_put_contents(base_path("scratch/verified-$name.html"), $response->getContent());

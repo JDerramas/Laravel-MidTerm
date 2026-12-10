@@ -44,4 +44,83 @@ assert.equal(app.sandboxToken, 'current-token');
 assert.equal(app.isRealtimePaymentVerified, false, 'Resuming a pending payment does not mark it verified.');
 app.currentUser = {student_id: 'OTHER'};
 assert.equal(app.restoreSavedCheckoutProgressIfAny(), false, 'Payment drafts never transfer to another signed-in account.');
-console.log(`${files.length} rendered pages, ${count} inline scripts parsed; checkout message guards and saved-payment checks passed.`);
+
+const nodes = new Map();
+for (const id of ['checkout-modal', 'payment-ready-reference', 'receipt-upload-preview-img']) {
+  nodes.set(id, {classList: {add() {}, remove() {}, toggle() {}}, removeAttribute() {}});
+}
+Object.assign(context.document, {
+  currentScript: {src: 'http://127.0.0.1:8000/js/ics-receipt.js'},
+  getElementById: id => nodes.get(id),
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  createElement: () => ({
+    getContext: () => ({fillRect() {}, drawImage() {}}),
+    toDataURL: () => 'data:image/jpeg;base64,dGVzdA=='
+  })
+});
+context.URL = class extends URL {
+  static createObjectURL() {return 'blob:mock-receipt';}
+  static revokeObjectURL() {}
+};
+vm.runInContext(fs.readFileSync('public/js/ics-receipt.js', 'utf8'), context);
+const receipts = context.window.icsReceipt;
+const paid = {
+  token: 'current-token', student_id: 'TEST-ICS-26', status: 'paid',
+  method: 'Debit/Credit Card', provider: 'paymongo', reference_number: 'pay_mock', is_test: true
+};
+for (const [session, label, reference] of [
+  [{...paid, method: 'GCash Online', wallet_reference: '01234567890'}, 'GCash Ref', '01234567890'],
+  [{...paid, method: 'Maya Online', wallet_reference: 'MAYA-001'}, 'Maya Ref', 'MAYA-001'],
+  [paid, 'PayMongo Payment ID', 'pay_mock'],
+  [{...paid, provider: 'sandbox', reference_number: 'TEST-MOCK'}, 'Demo Reference', 'TEST-MOCK']
+]) {
+  assert.deepEqual(Array.from(receipts.reference(receipts.fromSession(session))), [label, reference]);
+}
+
+async function checkReceiptAndRestore() {
+  app.currentUser = {student_id: 'TEST-ICS-26'};
+  app.closeCartDrawer = () => {};
+  app.syncStudentIdentityToForms = () => {};
+  const toasts = [];
+  app.showToast = (message, type) => toasts.push(type);
+  app.selectedPaymentMethod = 'Maya Online';
+  context.Image = class {
+    naturalWidth = 500;
+    naturalHeight = 1000;
+    async decode() {}
+  };
+  const upload = {target: {files: [{name: 'receipt.png', type: 'image/png'}], value: 'receipt.png'}};
+  await app.handleReceiptFileSelect(upload);
+  const proof = app.receiptBase64;
+  assert(proof);
+  assert.equal(nodes.get('receipt-upload-preview-img').src, proof);
+
+  context.Image.prototype.decode = async () => {throw new Error('Corrupt image');};
+  await app.handleReceiptFileSelect(upload);
+  assert.equal(app.receiptBase64, proof, 'A failed replacement keeps the previous receipt.');
+  assert.equal(toasts.at(-1), 'error');
+
+  app.restoreCheckoutMethod('Debit/Credit Card');
+  assert.equal(app.receiptBase64, null, 'A wallet screenshot cannot carry over to a card payment.');
+  app.sandboxToken = paid.token;
+  app.saveCheckoutProgress();
+  let statusChecks = 0;
+  context.fetch = async url => {
+    assert(url.endsWith('/current-token/status'));
+    statusChecks++;
+    return {ok: true, json: async () => ({session: paid})};
+  };
+  await app.openCheckoutModal();
+  assert.equal(statusChecks, 1);
+  assert.equal(app.isRealtimePaymentVerified, true, 'Reopening checkout restores the confirmed server session.');
+  assert.equal(app.confirmedPayment.payment_status, 'Test Payment');
+  assert.equal(nodes.get('payment-ready-reference').textContent, 'PayMongo Payment ID: pay_mock');
+}
+
+checkReceiptAndRestore().then(() => {
+  console.log(`${files.length} rendered pages, ${count} inline scripts parsed. Checkout and receipt checks passed.`);
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

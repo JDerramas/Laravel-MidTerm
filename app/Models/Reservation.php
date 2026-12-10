@@ -10,6 +10,8 @@ class Reservation extends Model
     /** Keep buyer network identifiers out of public reservation JSON by default. */
     protected $hidden = ['ip_address'];
 
+    protected $appends = ['payment_reference_label'];
+
     // List of fillable attributes for student reservations
     protected $fillable = [
         'ref_code',       // Unique reference claim code (e.g. ICS-2026-X941K)
@@ -26,10 +28,12 @@ class Reservation extends Model
         'status',         // Reservation status: Pending, Ready for Pickup, Claimed, Cancelled
         'claimed_at',     // Date and time order was physically claimed / released
         'claimed_by',     // Admin / releasing officer who marked as claimed
-        'payment_method', // Cash on Pickup, GCash Online, Alipay Online
+        'payment_method', // Cash on Pickup, GCash Online, Maya Online, Debit/Credit Card
         'payment_status', // Unpaid, Pending Verification, Verified
         'payment_reference', // Online payment transaction reference number
-        'receipt_image',  // Uploaded payment receipt screenshot path
+        'payment_provider',
+        'wallet_reference',
+        'receipt_image',  // Uploaded payment receipt screenshot
         'notes',          // Additional instructions or student remarks
     ];
 
@@ -45,6 +49,35 @@ class Reservation extends Model
         $publicIp = static fn (?string $ip) => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) ?: null;
 
         return Attribute::make(get: $publicIp, set: $publicIp);
+    }
+
+    protected function paymentReferenceLabel(): Attribute
+    {
+        return Attribute::get(function () {
+            if (filled($this->wallet_reference)) {
+                return $this->payment_method === 'Maya Online' ? 'Maya Ref' : 'GCash Ref';
+            }
+
+            $provider = $this->payment_provider;
+            if (!$provider && in_array($this->payment_status, ['Verified', 'Test Payment'], true)) {
+                if (str_starts_with(strtolower($this->payment_reference ?? ''), 'pay_')) {
+                    $provider = 'paymongo';
+                } elseif ($this->payment_status === 'Test Payment') {
+                    $provider = 'sandbox';
+                }
+            }
+
+            return match ($provider) {
+                'paymongo' => 'PayMongo Payment ID',
+                'sandbox' => 'Demo Reference',
+                default => match ($this->payment_method) {
+                    'GCash Online' => 'GCash Ref',
+                    'Maya Online' => 'Maya Ref',
+                    'Debit/Credit Card' => 'Card Payment Ref',
+                    default => 'Payment Reference',
+                },
+            };
+        });
     }
 
     public function supportTickets()
