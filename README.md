@@ -66,7 +66,8 @@ composer install
 # 3. Environment Configuration
 cp .env.example .env
 # (Edit .env and ensure DB_DATABASE=my_laravel, DB_USERNAME=root, DB_PASSWORD=)
-# For production, set TRUSTED_PROXIES to the exact IP/CIDR ranges of your reverse proxy.
+# Render automatically trusts its ingress proxy when TRUSTED_PROXIES is unset.
+# On other hosts, set TRUSTED_PROXIES to the exact IP/CIDR ranges of your reverse proxy.
 # Leave it empty when the app is directly reachable; this prevents forged X-Forwarded-For values from being saved as buyer IPs.
 
 # 4. Generate Application Encryption Key
@@ -209,6 +210,10 @@ The application is cloud-ready and can be deployed to production through multipl
    - `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-service.onrender.com`
    - `DB_CONNECTION=mysql`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
    - `ONEPASS_REDIRECT_URI=https://your-service.onrender.com/oauth/callback`
+
+Buyer IP capture uses Render's `RENDER=true` environment variable to trust the immediate ingress proxy automatically. Leave `TRUSTED_PROXIES` unset on Render to use this default. If overriding it, use `TRUSTED_PROXIES=REMOTE_ADDR` for Render's immediate proxy, or list the exact proxy IPs/CIDRs for a custom proxy chain. An explicitly empty value disables forwarded IP capture. Re-deploy after changing these settings; the Docker startup runs migrations and rebuilds Laravel's config cache.
+
+After deployment, place a **new order on the live URL**, open it in the admin dashboard, and click **Fetch location** beside Buyer IP. Existing orders with no captured IP cannot be backfilled. Orders placed through `localhost` normally record `127.0.0.1` or `::1`; LAN/private IPs also have no public geolocation. The lookup returns an approximate network location, not a street address.
 
 ### Option B: Railway.app (1-Click Laravel + MySQL)
 1. On [Railway.app](https://railway.app), click **New Project > Provision MySQL**.

@@ -19,7 +19,7 @@ class ReservationIpTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.ip_geolocation.url' => 'https://ipapi.co/{ip}/json/']);
+        config(['services.ip_geolocation.url' => 'https://ipapi.co/{ip}/json/', 'trustedproxy.proxies' => []]);
         Http::preventStrayRequests();
     }
 
@@ -66,8 +66,21 @@ class ReservationIpTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_forwarded_ip_is_ignored_without_a_trusted_proxy(): void
+    public static function proxyRequests(): array
     {
+        return [
+            'direct access ignores forwarded IP' => [[], '203.0.113.10', '198.51.100.7', '203.0.113.10'],
+            'Render ingress forwards buyer IPv4' => [['REMOTE_ADDR'], '10.1.2.3', '8.8.8.8', '8.8.8.8'],
+            'Render ingress forwards buyer IPv6' => [['REMOTE_ADDR'], '10.1.2.3', '2001:4860:4860::8888', '2001:4860:4860::8888'],
+            'Render ingress ignores forged prefix' => [['REMOTE_ADDR'], '10.1.2.3', '1.1.1.1, 8.8.8.8', '8.8.8.8'],
+            'untrusted peer cannot impersonate proxy' => [['10.1.2.3'], '203.0.113.10', '8.8.8.8', '203.0.113.10'],
+        ];
+    }
+
+    #[DataProvider('proxyRequests')]
+    public function test_checkout_resolves_forwarded_ip_only_through_trusted_proxies(array $proxies, string $peer, string $forwarded, string $expected): void
+    {
+        config(['trustedproxy.proxies' => $proxies]);
         Product::create(['item_code' => 'IP-PROXY', 'name' => 'Proxy test polo', 'category' => 'general', 'price' => 100, 'current_stock' => 3, 'initial_stock' => 3, 'sizes' => ['M' => 3], 'is_active' => true]);
         $payload = [
             'student_name' => $this->student['name'], 'student_id' => $this->student['student_id'],
@@ -76,12 +89,13 @@ class ReservationIpTest extends TestCase
             'total_amount' => 100, 'payment_method' => 'Cash on Pickup',
         ];
 
-        $id = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
-            ->withHeader('X-Forwarded-For', '198.51.100.7')
+        $id = $this->withServerVariables(['REMOTE_ADDR' => $peer])
+            ->withHeader('X-Forwarded-For', $forwarded)
             ->withSession(['student_user' => $this->student])
             ->postJson('/api/reservations', $payload)->assertOk()->json('reservation.id');
 
-        $this->assertDatabaseHas('reservations', ['id' => $id, 'ip_address' => '203.0.113.10']);
+        $this->assertDatabaseHas('reservations', ['id' => $id, 'ip_address' => $expected]);
+        Http::assertNothingSent();
     }
 
     public function test_ip_is_hidden_by_default_and_in_customer_order_responses(): void
