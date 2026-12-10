@@ -447,7 +447,7 @@ class MerchController extends Controller
             $reference = $method === 'Cash on Pickup' ? null : ($paymentData['reference_number'] ?? trim($validated['payment_reference'] ?? ''));
             $receipt = $paymentData['receipt_image'] ?? null;
             $rawReceipt = $validated['receipt_image'] ?? null;
-            if (!$payment && $method !== 'Cash on Pickup' && $rawReceipt) {
+            if ($method !== 'Cash on Pickup' && $rawReceipt) {
                 if (!preg_match('/^data:image\/(png|jpeg|webp);base64,(.+)$/s', $rawReceipt, $match)) {
                     throw ValidationException::withMessages(['receipt_image' => 'Please upload a JPG, PNG or WebP receipt image.']);
                 }
@@ -456,17 +456,10 @@ class MerchController extends Controller
                 if (!$imageInfo || strlen($bytes) > 5 * 1024 * 1024 || !in_array($imageInfo['mime'], ['image/png', 'image/jpeg', 'image/webp'])) {
                     throw ValidationException::withMessages(['receipt_image' => 'The receipt must be a valid image smaller than 5 MB.']);
                 }
-                $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$imageInfo['mime']];
-                $receipt = 'uploads/receipts/receipt_'.Str::random(24).'.'.$ext;
-                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('uploads/receipts'));
-                if (file_put_contents(public_path($receipt), $bytes) === false) {
-                    throw new \RuntimeException('Receipt could not be saved. Please retry.');
-                }
-            } elseif (!$payment && $method !== 'Cash on Pickup' && $request->hasFile('receipt_file')) {
-                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('uploads/receipts'));
-                $filename = 'receipt_'.Str::random(24).'.'.$request->file('receipt_file')->extension();
-                $request->file('receipt_file')->move(public_path('uploads/receipts'), $filename);
-                $receipt = 'uploads/receipts/'.$filename;
+                $receipt = 'data:'.$imageInfo['mime'].';base64,'.base64_encode($bytes);
+            } elseif ($method !== 'Cash on Pickup' && $request->hasFile('receipt_file')) {
+                $file = $request->file('receipt_file');
+                $receipt = 'data:'.$file->getMimeType().';base64,'.base64_encode($file->get());
             }
             if ($method === 'Debit/Credit Card' && !$payment) {
                 throw ValidationException::withMessages(['payment_token' => 'Complete card payment through the payment portal first.']);

@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\SystemUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class PaymentFlowTest extends TestCase
@@ -39,6 +40,11 @@ class PaymentFlowTest extends TestCase
     {
         return array_replace(['student_name' => $this->student['name'], 'student_id' => $this->student['student_id'], 'department' => 'AIS', 'year_level' => '2nd Year', 'contact' => null,
             'items' => $this->items(), 'total_amount' => 0.01, 'payment_method' => 'Cash on Pickup'], $overrides);
+    }
+
+    private function tinyPng(): string
+    {
+        return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Y8sAAAAASUVORK5CYII=', true);
     }
 
     public function test_checkout_requires_a_signed_in_student(): void
@@ -114,6 +120,41 @@ class PaymentFlowTest extends TestCase
         $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation(['payment_method' => 'Debit/Credit Card', 'payment_reference' => 'CARD-FAKE']))->assertUnprocessable();
         $this->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'receipt_image' => 'data:image/png;base64,'.base64_encode('<?php echo 1; ?>')]))->assertUnprocessable();
         $this->assertDatabaseCount('reservations', 0);
+    }
+
+    public function test_base64_receipts_are_saved_in_the_database(): void
+    {
+        $bytes = $this->tinyPng();
+        $receipt = 'data:image/png;base64,'.base64_encode($bytes);
+        $id = $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation([
+            'payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123', 'receipt_image' => $receipt,
+        ]))->assertOk()->json('reservation.id');
+
+        $this->assertSame($receipt, Reservation::findOrFail($id)->receipt_image);
+    }
+
+    public function test_uploaded_receipt_files_are_saved_in_the_database(): void
+    {
+        $id = $this->withSession(['student_user' => $this->student])->post('/api/reservations', $this->reservation([
+            'payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123',
+            'receipt_file' => UploadedFile::fake()->createWithContent('receipt.png', $this->tinyPng()),
+        ]))->assertOk()->json('reservation.id');
+
+        $receipt = Reservation::findOrFail($id)->receipt_image;
+        $this->assertStringStartsWith('data:image/png;base64,', $receipt);
+        $this->assertSame($this->tinyPng(), base64_decode(substr($receipt, strlen('data:image/png;base64,')), true));
+    }
+
+    public function test_payment_token_submission_keeps_the_uploaded_receipt(): void
+    {
+        $token = $this->createPayment();
+        $this->postJson("/api/payment/sandbox/$token/complete")->assertOk();
+        $receipt = 'data:image/png;base64,'.base64_encode($this->tinyPng());
+        $id = $this->postJson('/api/reservations', $this->reservation([
+            'payment_method' => 'GCash Online', 'payment_token' => $token, 'receipt_image' => $receipt,
+        ]))->assertOk()->json('reservation.id');
+
+        $this->assertSame($receipt, Reservation::findOrFail($id)->receipt_image);
     }
 
     public function test_provider_checks_the_exact_amount_and_selected_method(): void

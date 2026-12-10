@@ -1297,6 +1297,9 @@
                         <span>Verified via GCash Ref</span>
                       </div>
                       @endif
+                      @if(empty($r->receipt_image))
+                      <div class="mt-2.5 reservation-receipt-container"></div>
+                      @endif
                     </div>
 
                     <div class="text-left md:text-right flex flex-col justify-between">
