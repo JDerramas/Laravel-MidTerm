@@ -48,7 +48,8 @@ function response(body, ok = true) {
 
 (async () => {
   const empty = app.renderBuyerIpBlock({ id: 1, ip_address: null });
-  assert(empty.includes('Not captured'));
+  assert(empty.includes('data-ip="" hidden>'), 'Rows without a public IP hide the IP block.');
+  assert(!empty.includes('Not captured'));
   assert(!empty.includes('<button'), 'Legacy orders cannot trigger an empty-IP request.');
   const markup = app.renderBuyerIpBlock({ id: 1, ip_address: '<script>&"' }, '<b>Request IP</b>');
   assert(markup.includes('&lt;script&gt;&amp;&quot;'));

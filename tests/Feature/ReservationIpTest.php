@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\SystemUser;
@@ -134,10 +135,36 @@ class ReservationIpTest extends TestCase
     public function test_legacy_orders_can_have_no_recorded_ip(): void
     {
         $order = $this->order(['ip_address' => null, 'status' => 'Claimed']);
+        $log = ActivityLog::create(['action' => 'CREATE', 'activity' => 'Legacy request', 'ip_address' => '10.25.83.64']);
+        $this->assertDatabaseHas('activity_logs', ['id' => $log->id, 'ip_address' => null]);
+
         DB::table('reservations')->where('id', $order->id)->update(['ip_address' => '10.25.83.64']);
+        DB::table('activity_logs')->where('id', $log->id)->update(['ip_address' => '10.25.83.64']);
+
         $this->signInAdmin();
         $this->getJson('/api/reservations/'.$order->id)->assertOk()->assertJsonStructure(['reservation' => ['ip_address']])->assertJsonPath('reservation.ip_address', null);
         $this->getJson('/api/reports/claimed-logs')->assertOk()->assertJsonPath('logs.0.ip_address', null);
+        $this->getJson('/api/realtime/sync?scope=admin')->assertOk()->assertJsonPath('activity_logs.0.ip_address', null);
+        $this->get('/admin')->assertOk()->assertDontSee('10.25.83.64', false)->assertDontSee('Not captured');
+    }
+
+    public function test_cleanup_migration_clears_only_non_public_ip_values(): void
+    {
+        $legacyOrder = $this->order();
+        $publicOrder = $this->order(['ip_address' => '2001:4860:4860::8888']);
+        $legacyLog = ActivityLog::create(['action' => 'CREATE', 'activity' => 'Legacy request']);
+        $publicLog = ActivityLog::create(['action' => 'READ', 'activity' => 'Public request', 'ip_address' => '8.8.8.8']);
+
+        DB::table('reservations')->where('id', $legacyOrder->id)->update(['ip_address' => '10.25.83.64']);
+        DB::table('activity_logs')->where('id', $legacyLog->id)->update(['ip_address' => 'fd00::1']);
+
+        $migration = require database_path('migrations/2026_12_11_000001_clear_non_public_ips.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('reservations', ['id' => $legacyOrder->id, 'ip_address' => null]);
+        $this->assertDatabaseHas('reservations', ['id' => $publicOrder->id, 'ip_address' => '2001:4860:4860::8888']);
+        $this->assertDatabaseHas('activity_logs', ['id' => $legacyLog->id, 'action' => 'CREATE', 'ip_address' => null]);
+        $this->assertDatabaseHas('activity_logs', ['id' => $publicLog->id, 'ip_address' => '8.8.8.8']);
     }
 
     public function test_guests_and_students_cannot_access_ip_lookup_or_admin_logs(): void

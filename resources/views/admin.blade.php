@@ -1215,10 +1215,10 @@
                       </div>
                       <p class="text-xs text-slate-300 mt-1">{{ $r->department }}</p>
                       <p class="text-xs text-slate-400 font-mono mt-0.5">Contact: {{ $r->contact }}</p>
-                      <div class="buyer-ip-block mt-2 text-[11px]" data-ip="{{ $r->ip_address ?? '' }}">
+                      <div class="buyer-ip-block mt-2 text-[11px]" data-ip="{{ $r->ip_address ?? '' }}" @if(!$r->ip_address) hidden @endif>
                         <div class="flex items-center gap-2 flex-wrap">
                           <span class="text-slate-500 uppercase font-bold">Buyer IP</span>
-                          <code class="font-mono text-slate-300 break-all">{{ $r->ip_address ?: 'Not captured' }}</code>
+                          <code class="font-mono text-slate-300 break-all">{{ $r->ip_address }}</code>
                           @if($r->ip_address)
                           <button type="button" data-ip="{{ $r->ip_address }}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('{{ $r->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
                           @endif
@@ -1666,9 +1666,9 @@
                         {{ $cOrder->claimed_by ?? 'J. Derramas (ICS Officer)' }}
                       </td>
                       <td class="py-3.5 px-4">
-                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $cOrder->ip_address ?? '' }}">
+                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $cOrder->ip_address ?? '' }}" @if(!$cOrder->ip_address) hidden @endif>
                           <div class="flex items-center gap-2 flex-wrap">
-                            <code class="font-mono text-slate-300 break-all">{{ $cOrder->ip_address ?: 'Not captured' }}</code>
+                            <code class="font-mono text-slate-300 break-all">{{ $cOrder->ip_address }}</code>
                             @if($cOrder->ip_address)
                             <button type="button" data-ip="{{ $cOrder->ip_address }}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('{{ $cOrder->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
                             @endif
@@ -2072,9 +2072,9 @@
                         {{ $cOrder->claimed_by ?? 'J. Derramas (ICS Officer)' }}
                       </td>
                       <td class="py-3 px-3">
-                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $cOrder->ip_address ?? '' }}">
+                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $cOrder->ip_address ?? '' }}" @if(!$cOrder->ip_address) hidden @endif>
                           <div class="flex items-center gap-2 flex-wrap">
-                            <code class="font-mono text-slate-300 break-all">{{ $cOrder->ip_address ?: 'Not captured' }}</code>
+                            <code class="font-mono text-slate-300 break-all">{{ $cOrder->ip_address }}</code>
                             @if($cOrder->ip_address)
                             <button type="button" data-ip="{{ $cOrder->ip_address }}" onclick="event.stopPropagation(); icsApp.fetchBuyerLocation('{{ $cOrder->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
                             @endif
@@ -2459,8 +2459,8 @@
                       <td class="py-3.5 px-4 text-slate-200 text-xs sm:text-sm">{{ $log->activity }}</td>
                       <td class="py-3.5 px-4 text-xs text-slate-300 font-mono">{{ $log->module }}</td>
                       <td class="py-3.5 px-4">
-                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $log->ip_address ?? '' }}">
-                          <code class="font-mono text-slate-300 break-all">{{ $log->ip_address ?: 'Not captured' }}</code>
+                        <div class="buyer-ip-block text-[11px]" data-ip="{{ $log->ip_address ?? '' }}" @if(!$log->ip_address) hidden @endif>
+                          <code class="font-mono text-slate-300 break-all">{{ $log->ip_address }}</code>
                           @if($log->ip_address)
                             <button type="button" data-ip="{{ $log->ip_address }}" onclick="icsApp.fetchBuyerLocation('{{ $log->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
                           @endif
@@ -9108,10 +9108,10 @@
         ` : '';
 
         return `
-          <div class="buyer-ip-block mt-2 text-[11px]" data-ip="${ip}">
+          <div class="buyer-ip-block mt-2 text-[11px]" data-ip="${ip}"${ip ? '' : ' hidden'}>
             <div class="flex items-center gap-2 flex-wrap min-w-0">
               <span class="text-slate-500 uppercase font-bold">${this.escapeHtml(label)}</span>
-              <code class="font-mono text-slate-300 break-all">${ip || 'Not captured'}</code>
+              <code class="font-mono text-slate-300 break-all">${ip}</code>
               ${button}
             </div>
             <p class="buyer-location-result text-slate-500 mt-1" data-location-for="${id}" aria-live="polite">${this.escapeHtml(state?.message || '')}</p>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class ActivityLog extends Model
@@ -17,6 +18,13 @@ class ActivityLog extends Model
         'ip_address',  // Client IP address
     ];
 
+    protected function ipAddress(): Attribute
+    {
+        $publicIp = static fn (?string $ip) => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) ?: null;
+
+        return Attribute::make(get: $publicIp, set: $publicIp);
+    }
+
     /**
      * Helper method to quickly record audit log entries with automatic TiDB storage protection
      */
@@ -28,7 +36,7 @@ class ActivityLog extends Model
             'action'     => strtoupper($action),
             'activity'   => $activity,
             'module'     => $module,
-            'ip_address' => request()->ip() ?? '127.0.0.1',
+            'ip_address' => request()->ip(),
         ]);
 
         // Auto-Prune TiDB Storage Protection: Keep database lean (cap at latest 500 audit entries)
