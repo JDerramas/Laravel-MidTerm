@@ -1228,7 +1228,7 @@
                           @endif
                         </div>
                         <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $r->id }}" aria-live="polite"></p>
-                        <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                        <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
                       </div>
                     </div>
 
@@ -1648,7 +1648,7 @@
                             @endif
                           </div>
                           <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $cOrder->id }}" aria-live="polite"></p>
-                          <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                          <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
                         </div>
                       </td>
                     </tr>
@@ -2054,7 +2054,7 @@
                             @endif
                           </div>
                           <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $cOrder->id }}" aria-live="polite"></p>
-                          <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                          <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
                         </div>
                       </td>
                     </tr>
@@ -2439,7 +2439,7 @@
                             <button type="button" data-ip="{{ $log->ip_address }}" onclick="icsApp.fetchBuyerLocation('{{ $log->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
                           @endif
                           <p class="buyer-location-result text-slate-500 mt-1" aria-live="polite"></p>
-                          <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+                          <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
                         </div>
                       </td>
                       <td class="py-3.5 px-4 font-mono text-slate-300 text-xs sm:text-sm">{{ $log->created_at->format('m/d/Y, h:i A') }}</td>
@@ -9022,7 +9022,7 @@
               ${button}
             </div>
             <p class="buyer-location-result text-slate-500 mt-1" data-location-for="${id}" aria-live="polite">${this.escapeHtml(state?.message || '')}</p>
-            <p class="text-[10px] text-slate-600 mt-1">Approximate only; lookup sends the IP to ipapi.co.</p>
+            <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
           </div>
         `;
       }

@@ -2414,19 +2414,19 @@ class MerchController extends Controller
 
                     $data = $response->json();
                     if (!$response->successful() || !is_array($data) || !empty($data['error'])
-                        || empty($data['country_code'])) {
+                        || ($data['success'] ?? true) === false || empty($data['country_code'])) {
                         throw new \RuntimeException('Location provider could not resolve this IP address.');
                     }
 
                     return [
                         'city' => $data['city'] ?? null,
                         'region' => $data['region'] ?? null,
-                        'country' => $data['country_name'] ?? null,
+                        'country' => $data['country_name'] ?? $data['country'] ?? null,
                         'country_code' => $data['country_code'] ?? null,
-                        'timezone' => $data['timezone'] ?? null,
+                        'timezone' => is_string($data['timezone'] ?? null) ? $data['timezone'] : data_get($data, 'timezone.id'),
                         'latitude' => $data['latitude'] ?? null,
                         'longitude' => $data['longitude'] ?? null,
-                        'organization' => $data['org'] ?? null,
+                        'organization' => data_get($data, 'connection.org') ?? $data['org'] ?? null,
                         'approximate' => true,
                     ];
                 }

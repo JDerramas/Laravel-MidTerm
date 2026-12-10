@@ -21,7 +21,7 @@ class ReservationIpTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.ip_geolocation.url' => 'https://ipapi.co/{ip}/json/', 'trustedproxy.proxies' => [], 'trustedproxy.render' => false]);
+        config(['trustedproxy.proxies' => [], 'trustedproxy.render' => false]);
         Http::preventStrayRequests();
     }
 
@@ -246,9 +246,10 @@ class ReservationIpTest extends TestCase
     public function test_location_lookup_returns_approximate_location_and_caches_result(string $ip): void
     {
         $this->signInAdmin();
-        Http::fake(['https://ipapi.co/*' => Http::response([
-            'ip' => $ip, 'city' => 'Quezon City', 'region' => 'Metro Manila', 'country_name' => 'Philippines',
-            'country_code' => 'PH', 'timezone' => 'Asia/Manila', 'latitude' => 14.65, 'longitude' => 121.05, 'org' => 'Test network',
+        Http::fake(['https://ipwho.is/*' => Http::response([
+            'ip' => $ip, 'success' => true, 'city' => 'Quezon City', 'region' => 'Metro Manila', 'country' => 'Philippines',
+            'country_code' => 'PH', 'timezone' => ['id' => 'Asia/Manila'], 'latitude' => 14.65, 'longitude' => 121.05,
+            'connection' => ['org' => 'Test network'],
         ])]);
         $url = '/api/admin/ip-location?'.http_build_query(['ip' => $ip]);
 
@@ -259,14 +260,28 @@ class ReservationIpTest extends TestCase
             ->assertJsonPath('location.latitude', 14.65)->assertJsonPath('location.longitude', 121.05)->assertJsonPath('location.approximate', true);
         $this->getJson($url)->assertOk()->assertJsonPath('location.city', 'Quezon City');
         Http::assertSentCount(1);
-        Http::assertSent(fn ($request) => $request->url() === 'https://ipapi.co/'.rawurlencode($ip).'/json/');
+        Http::assertSent(fn ($request) => $request->url() === 'https://ipwho.is/'.rawurlencode($ip));
+    }
+
+    public function test_configured_legacy_provider_returns_location(): void
+    {
+        $this->signInAdmin();
+        config(['services.ip_geolocation.url' => 'https://ipapi.co/{ip}/json/']);
+        Http::fake(['https://ipapi.co/*' => Http::response([
+            'country' => 'PH', 'country_code' => 'PH', 'country_name' => 'Philippines',
+            'timezone' => 'Asia/Manila', 'org' => 'Test network',
+        ])]);
+
+        $this->getJson('/api/admin/ip-location?ip=8.8.8.8')->assertOk()
+            ->assertJsonPath('location.country', 'Philippines')->assertJsonPath('location.timezone', 'Asia/Manila')
+            ->assertJsonPath('location.organization', 'Test network');
     }
 
     public static function providerFailures(): array
     {
         return [
             'http failure' => [503, ['error' => 'unavailable']],
-            'provider error' => [200, ['error' => true, 'reason' => 'Reserved IP Address']],
+            'provider error' => [200, ['success' => false, 'country_code' => 'PH']],
             'invalid json' => [200, 'not json'],
             'missing location' => [200, []],
         ];
@@ -276,7 +291,7 @@ class ReservationIpTest extends TestCase
     public function test_provider_failure_is_recoverable_and_not_cached(int $status, array|string $body): void
     {
         $this->signInAdmin();
-        Http::fake(['https://ipapi.co/*' => Http::sequence()->push($body, $status)->push(['country_name' => 'Philippines', 'country_code' => 'PH'], 200)]);
+        Http::fake(['https://ipwho.is/*' => Http::sequence()->push($body, $status)->push(['success' => true, 'country' => 'Philippines', 'country_code' => 'PH'], 200)]);
         $this->getJson('/api/admin/ip-location?ip=8.8.8.8')->assertStatus(502)->assertJsonPath('success', false);
         $this->getJson('/api/admin/ip-location?ip=8.8.8.8')->assertOk()->assertJsonPath('location.country', 'Philippines');
         Http::assertSentCount(2);
@@ -285,7 +300,7 @@ class ReservationIpTest extends TestCase
     public function test_provider_connection_failure_returns_a_retryable_error(): void
     {
         $this->signInAdmin();
-        Http::fake(['https://ipapi.co/*' => Http::failedConnection()]);
+        Http::fake(['https://ipwho.is/*' => Http::failedConnection()]);
         $this->getJson('/api/admin/ip-location?ip=8.8.8.8')->assertStatus(502)->assertJsonPath('success', false);
     }
 }

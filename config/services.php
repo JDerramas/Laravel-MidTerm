@@ -56,7 +56,7 @@ return [
     ],
 
     'ip_geolocation' => [
-        'url' => env('IP_GEOLOCATION_URL', 'https://ipapi.co/{ip}/json/'),
+        'url' => env('IP_GEOLOCATION_URL', 'https://ipwho.is/{ip}'),
     ],
 
 ];
