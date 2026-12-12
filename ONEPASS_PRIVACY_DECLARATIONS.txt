@@ -1,0 +1,297 @@
+====================================================================
+ONEPASS APPLICATION FORM - READY-TO-PASTE CONTENT
+ICS Apparel and Merch Reservation System
+====================================================================
+
+NOTE: Replace every [bracket] placeholder with your real details
+before submitting. Do not submit dead URLs or a fake DPO email.
+
+
+--------------------------------------------------------------------
+1) APPLICATION DESCRIPTION (Description field)
+--------------------------------------------------------------------
+
+The ICS Apparel and Merch Reservation System is a web-based reservation
+and pickup platform for official Integrated Computer Society (ICS)
+merchandise. Students sign in with OnePass, browse the catalog, reserve
+items, and submit proof of payment. Authorized ICS officers verify
+payments, manage stock, and release orders during pickup.
+
+The system uses OnePass identity data only to identify the student,
+link reservations to the correct account, and prevent duplicate orders.
+It does not store passwords, does not use student data for advertising
+or profiling, and does not sell or share personal data with third
+parties for marketing.
+
+
+--------------------------------------------------------------------
+2) PRIVACY & RA 10173 DECLARATIONS (checkboxes)
+--------------------------------------------------------------------
+
+No ads ................ DECLARED
+No tracking ........... DECLARED
+No data resale ........ DECLARED
+Supports data deletion  DECLARED
+
+App DPO contact email . [your.real.email@npc.edu.ph]
+
+Notification categories (JSON) ..... []
+Tool Operator permissions (JSON) ... []
+Tool Operator roles (JSON) ......... []
+
+
+--------------------------------------------------------------------
+3) PRIVACY POLICY (for the Privacy Policy URL page)
+--------------------------------------------------------------------
+
+ICS APPAREL AND MERCH RESERVATION SYSTEM
+PRIVACY POLICY AND DATA PRIVACY ACT (RA 10173) NOTICE
+Last updated: [DATE]
+
+1. About This Policy
+This Privacy Policy explains how the Integrated Computer Society (ICS)
+collects, uses, stores, and protects personal data through the ICS
+Apparel and Merch Reservation System (the "System"). We comply with
+Republic Act No. 10173, the Data Privacy Act of 2012, its Implementing
+Rules and Regulations, and the issuances of the National Privacy
+Commission (NPC).
+
+2. Who We Are
+The System is operated by the Integrated Computer Society, a student
+organization of [School Name]. The organization is the personal
+information controller for the data processed through the System.
+For privacy concerns, contact our Data Protection Officer at
+[DPO Name], [your.real.email@npc.edu.ph].
+
+3. Information We Collect
+We collect only the information needed to operate the merchandise
+reservation and pickup service:
+
+a. Identity data received from OnePass after you sign in:
+   - Full name
+   - Student ID
+   - School email address
+   - Profile photo or avatar URL
+   - Department, section, and year level, when provided by OnePass
+
+b. Reservation and order data:
+   - Items, sizes, quantities, and total amount
+   - Reservation status, pickup status, and timestamps
+   - Payment reference number and proof of payment image you submit
+
+c. Support and communication data:
+   - Messages you send through the support or chat feature
+
+d. Technical and security data:
+   - Session identifiers and approximate IP address
+   - Administrative activity logs, such as the officer account that
+     approved, cancelled, or released an order
+
+We do not collect your OnePass password. Authentication is handled
+entirely by OnePass.
+
+4. How We Use Your Information
+We use personal data only for the following purposes:
+- To verify that you are an enrolled student through OnePass
+- To create and maintain your student record in the System
+- To process, verify, and release merchandise reservations
+- To match your payment reference and proof of payment to your order
+- To prevent duplicate accounts, fraudulent receipts, and abuse
+- To provide support and respond to your inquiries
+- To maintain audit logs for accountability and dispute resolution
+- To comply with legal and organizational record-keeping requirements
+
+We do not use your data for advertising, profiling, automated
+decision-making, or any purpose unrelated to the service.
+
+5. Legal Basis for Processing
+We process personal data based on:
+- Your consent, given when you sign in with OnePass and use the System
+- The performance of the reservation and pickup service you requested
+- The legitimate interests of the organization in preventing fraud,
+  protecting members, and maintaining accurate financial records
+- Compliance with applicable laws and school policies
+
+6. Sharing and Disclosure
+We do not sell, rent, trade, or share personal data with third parties
+for marketing or advertising.
+
+Personal data may be accessed only by authorized ICS officers and
+administrators who need it to process reservations, verify payments,
+release orders, or investigate abuse.
+
+We may disclose data when required by law, by a competent authority,
+or by the school, and only to the extent required.
+
+OnePass processes identity data under its own privacy policy. Please
+review OnePass privacy notices for information about its processing.
+
+7. Data Retention
+We keep personal data only for as long as necessary for the purposes
+described in this Policy:
+- Active student and reservation records are kept while your account
+  is active and while an order is pending, paid, or subject to pickup
+- Completed reservation and payment records are kept for the current
+  academic year or for the period needed for financial accountability,
+  audit, and dispute resolution
+- Administrative activity logs are automatically pruned to a limited
+  recent history
+- Support messages are kept until the concern is resolved and for a
+  reasonable period for quality and audit purposes
+
+When data is no longer needed, we delete it or anonymize it in a way
+that prevents identification.
+
+8. Security Measures
+We use reasonable organizational, physical, and technical safeguards,
+including:
+- OAuth 2.0 with PKCE for OnePass sign-in, with no local password store
+- Signed sessions with HTTP-only cookies
+- CSRF protection on state-changing requests
+- Role-based access control for administrators and officers
+- Server-side validation of reservations, payments, and uploaded proof
+- HTTPS when the System is deployed in production
+- Limited access to personal data on a need-to-know basis
+
+No system is completely secure. If you believe your data has been
+compromised, contact the DPO immediately.
+
+9. Your Rights Under RA 10173
+Subject to the requirements of the Data Privacy Act, you have the
+right to:
+- Be informed about how your personal data is processed
+- Access your personal data held by the organization
+- Correct inaccurate or incomplete personal data
+- Object to or withdraw consent to processing, where applicable
+- Request erasure or blocking of your personal data
+- Request data portability, where applicable
+- File a complaint with the National Privacy Commission
+- Seek compensation for damages under applicable law
+
+To exercise these rights, email the DPO at
+[your.real.email@npc.edu.ph]. We may ask for reasonable proof of
+identity before acting on a request. We will respond within a
+reasonable period and in accordance with the Data Privacy Act.
+
+Some records may be retained when required for financial
+accountability, audit, or legal claims. In those cases, we will limit
+processing and, where possible, anonymize your identifiers.
+
+10. Cookies and Sessions
+The System uses session cookies to keep you signed in and to protect
+forms against CSRF attacks. These cookies are necessary for the
+service and are not used for advertising or cross-site tracking.
+
+11. Minors
+The System is intended for enrolled college students. If you are a
+minor, please use the System only with the appropriate consent of your
+parent or guardian and your school.
+
+12. Changes to This Policy
+We may update this Policy to reflect changes in the System, school
+policies, or the law. The updated version will be posted on this page
+with a new effective date.
+
+13. Contact
+Data Protection Officer
+[DPO Name]
+[your.real.email@npc.edu.ph]
+
+Integrated Computer Society
+[School Name]
+[School Address]
+
+
+--------------------------------------------------------------------
+4) TERMS OF SERVICE (for the Terms of Service URL page)
+--------------------------------------------------------------------
+
+ICS APPAREL AND MERCH RESERVATION SYSTEM
+TERMS OF SERVICE
+Last updated: [DATE]
+
+1. Acceptance
+By signing in with OnePass and using the System, you agree to these
+Terms of Service and to the Privacy Policy.
+
+2. Eligibility
+The System is available to enrolled students of [School Name] who have
+an active OnePass account. You must use your own OnePass identity and
+must not share your account or impersonate another student.
+
+3. Reservations and Orders
+- Placing a reservation does not automatically confirm payment
+- An order is confirmed only after an authorized ICS officer verifies
+  the payment reference and proof of payment
+- Stock is subject to availability and may be adjusted by authorized
+  officers
+- Prices, designs, sizes, and pickup schedules may change with proper
+  notice
+
+4. Payment and Proof of Payment
+You are responsible for submitting a valid payment reference and an
+accurate proof of payment. Fake, duplicated, edited, or reused
+receipts may result in cancellation of the order, suspension of the
+account, and referral to the school for appropriate action.
+
+5. Pickup
+You must present the required proof of identity and order details
+during pickup. Orders not claimed within the announced period may be
+cancelled or released to other members, subject to the organization
+rules.
+
+6. Acceptable Use
+You agree not to:
+- Submit false information or fraudulent payment proof
+- Attempt to access another student's account or data
+- Interfere with the System, its servers, or its security controls
+- Use the System for any unlawful purpose
+
+7. Account Suspension
+The organization may suspend or restrict an account for violations of
+these Terms, suspected fraud, abuse, or security concerns, subject to
+due process and school policies.
+
+8. Limitation of Liability
+The System is provided on an "as is" basis to the extent permitted by
+law. The organization is not liable for delays or losses caused by
+events beyond its reasonable control, including provider outages,
+network failures, or force majeure.
+
+9. Changes to These Terms
+We may update these Terms to reflect changes in the service, school
+policies, or the law. Continued use of the System after an update
+means you accept the revised Terms.
+
+10. Contact
+Integrated Computer Society
+[School Name]
+[your.real.email@npc.edu.ph]
+
+
+--------------------------------------------------------------------
+5) REMAINING FORM FIELDS
+--------------------------------------------------------------------
+
+Modes ................. Full Identity only
+Environment ........... Development/Staging if available for localhost,
+                        otherwise Production with an HTTPS deployment
+Homepage URL .......... [real live URL]
+App Logo URL .......... [optional, real HTTPS image URL, or leave blank]
+Privacy Policy URL .... [real live /privacy URL]
+Terms of Service URL .. [real live /terms URL]
+Redirect URI .......... http://127.0.0.1:8000/oauth/callback
+                        plus your real production callback when deployed
+Scopes ................ openid profile email student_id avatar
+
+Scope justification:
+- openid       - establish an authenticated session
+- profile      - display the student's name in the System
+- email        - account contact and order-related communication
+- student_id   - link reservations to the correct student and prevent
+                 duplicate accounts
+- avatar       - show the student's profile photo in the interface
+
+====================================================================
+END
+====================================================================
