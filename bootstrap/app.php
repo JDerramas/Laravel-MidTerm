@@ -11,10 +11,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->validateCsrfTokens(except: [
-            'student/*',
-        ]);
-
         // Persistent Device Session & 1-Hour Inactivity Auto-Logout
         $middleware->web(append: [
             \App\Http\Middleware\PersistentStudentDeviceSession::class,

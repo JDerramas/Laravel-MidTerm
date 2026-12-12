@@ -6,6 +6,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Official Integrated Computer Society (ICS) Apparel &amp; Merch Portal for campus uniform reservations, size guides, order tracking, and student support.">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script>
+    (function () {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        const options = Object.assign({}, init || {});
+        const method = String(options.method || (input && input.method) || 'GET').toUpperCase();
+        let target = '';
+        try {
+          target = typeof input === 'string' ? input : ((input && input.url) || String(input));
+        } catch (e) { target = ''; }
+        let sameOrigin = false;
+        try { sameOrigin = !!target && new URL(target, window.location.href).origin === window.location.origin; } catch (e) { sameOrigin = false; }
+        if (sameOrigin && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+          const headers = new Headers(options.headers || (input && input.headers) || {});
+          if (!headers.has('X-CSRF-TOKEN') && !headers.has('X-XSRF-TOKEN')) {
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta) headers.set('X-CSRF-TOKEN', meta.getAttribute('content') || '');
+          }
+          options.headers = headers;
+        }
+        return nativeFetch(input, options);
+      };
+    })();
+  </script>
   <title>ICS Integrated Computer Society | Apparel & Merch Reservation System</title>
 
   <!-- Performance Optimization: DNS Prefetch & Preconnect -->
@@ -2662,9 +2686,9 @@
         const avatarBox = document.getElementById('chk-display-avatar');
         if (avatarBox) {
           if (u.avatar) {
-            avatarBox.innerHTML = `<img src="${u.avatar}" alt="${u.name}" class="w-full h-full object-cover" id="chk-avatar-img">`;
+            avatarBox.innerHTML = `<img src="${this.escapeHtml(u.avatar)}" alt="${this.escapeHtml(u.name)}" class="w-full h-full object-cover" id="chk-avatar-img">`;
           } else {
-            avatarBox.innerHTML = `<span id="chk-avatar-initials">${u.initials || 'ST'}</span>`;
+            avatarBox.innerHTML = `<span id="chk-avatar-initials">${this.escapeHtml(u.initials || 'ST')}</span>`;
           }
         }
       }
@@ -2702,7 +2726,7 @@
         const profileContainer = document.getElementById('header-user-profile-container');
         if (profileContainer) {
           const avatarHtml = user.avatar ?
-            `<img src="${user.avatar}" alt="${user.name}" onerror="this.style.display='none'; document.getElementById('header-student-avatar-box')?.classList.remove('hidden');" class="w-7 h-7 rounded-xl object-cover border border-ics-600/70 shadow flex-shrink-0" id="header-student-avatar-img"><div id="header-student-avatar-box" class="hidden w-7 h-7 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow flex-shrink-0">${user.initials || 'ST'}</div>` :
+            `<img src="${this.escapeHtml(user.avatar)}" alt="${this.escapeHtml(user.name)}" onerror="this.style.display='none'; document.getElementById('header-student-avatar-box')?.classList.remove('hidden');" class="w-7 h-7 rounded-xl object-cover border border-ics-600/70 shadow flex-shrink-0" id="header-student-avatar-img"><div id="header-student-avatar-box" class="hidden w-7 h-7 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow flex-shrink-0">${user.initials || 'ST'}</div>` :
             `<div id="header-student-avatar-box" class="w-7 h-7 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow flex-shrink-0">${user.initials || 'ST'}</div>`;
 
           profileContainer.innerHTML = `
@@ -2715,10 +2739,10 @@
               ${avatarHtml}
               <div class="text-left max-w-[130px] truncate">
                 <p class="text-xs font-bold text-white leading-tight flex items-center gap-1 truncate">
-                  <span id="header-student-name-text" class="truncate">${user.name}</span>
+                  <span id="header-student-name-text" class="truncate">${this.escapeHtml(user.name)}</span>
                   <span class="text-[9px] px-1.5 py-0.2 rounded bg-ics-950 text-ics-300 font-mono font-bold flex-shrink-0 border border-ics-800">Student</span>
                 </p>
-                <p id="header-student-id-text" class="text-[10px] text-ics-gold font-mono leading-tight truncate">${user.student_id} &bull; ${user.section || 'AIS'}</p>
+                <p id="header-student-id-text" class="text-[10px] text-ics-gold font-mono leading-tight truncate">${this.escapeHtml(user.student_id)} &bull; ${this.escapeHtml(user.section || 'AIS')}</p>
               </div>
               <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-ics-400 transition-transform group-hover:translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -2729,13 +2753,13 @@
             <div id="user-profile-dropdown" class="hidden absolute right-0 mt-2 w-72 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-2 z-50 text-xs">
               <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/80 rounded-t-2xl">
                 <p class="text-slate-400 text-[10px] uppercase font-mono tracking-wider font-semibold">Active Student Account</p>
-                <p class="font-bold text-white text-sm mt-0.5" id="dropdown-student-name">${user.name}</p>
-                <p class="text-ics-gold font-mono text-[11px]" id="dropdown-student-id">${user.student_id} &bull; ${user.department || 'Information Systems'}</p>
+                <p class="font-bold text-white text-sm mt-0.5" id="dropdown-student-name">${this.escapeHtml(user.name)}</p>
+                <p class="text-ics-gold font-mono text-[11px]" id="dropdown-student-id">${this.escapeHtml(user.student_id)} &bull; ${this.escapeHtml(user.department || 'Information Systems')}</p>
                 <div class="flex items-center gap-2 mt-2">
                   <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold bg-ics-950 text-ics-300 border border-ics-800">
                     Verified ICS Student
                   </span>
-                  ${user.section ? `<span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-mono text-slate-300 bg-slate-800 border border-slate-700">Section ${user.section}</span>` : ''}
+                  ${user.section ? `<span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-mono text-slate-300 bg-slate-800 border border-slate-700">Section ${this.escapeHtml(user.section)}</span>` : ''}
                 </div>
               </div>
 
@@ -2789,7 +2813,7 @@
         const mobCard = document.getElementById('mob-user-profile-card');
         if (mobCard) {
           const mobAvatarHtml = user.avatar ?
-            `<img src="${user.avatar}" alt="${user.name}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" class="w-9 h-9 rounded-xl object-cover border border-ics-700 shadow group-hover:border-ics-crimson transition"><div class="hidden w-9 h-9 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow group-hover:scale-105 transition-transform">${user.initials || 'ST'}</div>` :
+            `<img src="${this.escapeHtml(user.avatar)}" alt="${this.escapeHtml(user.name)}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" class="w-9 h-9 rounded-xl object-cover border border-ics-700 shadow group-hover:border-ics-crimson transition"><div class="hidden w-9 h-9 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow group-hover:scale-105 transition-transform">${user.initials || 'ST'}</div>` :
             `<div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow group-hover:scale-105 transition-transform">${user.initials || 'ST'}</div>`;
 
           mobCard.className = 'p-3 rounded-2xl bg-ics-950/90 border border-ics-900 flex items-center justify-between shadow';
@@ -2798,10 +2822,10 @@
               ${mobAvatarHtml}
               <div>
                 <p class="text-xs font-bold text-white leading-tight flex items-center gap-1" id="mob-user-name">
-                  <span>${user.name}</span>
+                  <span>${this.escapeHtml(user.name)}</span>
                   <svg class="w-3 h-3 text-ics-gold opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                 </p>
-                <p class="text-[10px] text-ics-gold font-mono" id="mob-user-id">${user.student_id} &bull; ${user.section || 'Student'}</p>
+                <p class="text-[10px] text-ics-gold font-mono" id="mob-user-id">${this.escapeHtml(user.student_id)} &bull; ${this.escapeHtml(user.section || 'Student')}</p>
               </div>
             </a>
             <button
@@ -2932,7 +2956,7 @@
         const selectEl = document.getElementById('tracker-ref-select');
         if (selectEl) {
           selectEl.innerHTML = activeList.map(res =>
-            `<option value="${res.ref_code}">${res.ref_code} (${res.status}) — ₱${Number(res.total_amount).toFixed(2)}</option>`
+            `<option value="${this.escapeHtml(res.ref_code)}">${this.escapeHtml(res.ref_code)} (${this.escapeHtml(res.status)}) — ₱${Number(res.total_amount).toFixed(2)}</option>`
           ).join('');
         }
 
@@ -3581,11 +3605,11 @@
           const el = document.createElement('div');
           el.className = 'flex items-center gap-3 p-3 rounded-2xl bg-slate-950/80 border border-slate-800';
           el.innerHTML = `
-            <img src="{{ asset('') }}${item.imageSrc}" alt="${item.productName}" class="w-14 h-14 rounded-xl object-cover border border-slate-800 flex-shrink-0">
+            <img src="{{ asset('') }}${this.escapeHtml(item.imageSrc)}" alt="${this.escapeHtml(item.productName)}" class="w-14 h-14 rounded-xl object-cover border border-slate-800 flex-shrink-0">
             <div class="flex-1 min-w-0">
-              <h4 class="text-xs font-bold text-white truncate">${item.productName}</h4>
+              <h4 class="text-xs font-bold text-white truncate">${this.escapeHtml(item.productName)}</h4>
               <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono mt-0.5">
-                <span class="text-ics-gold font-bold">Size: ${item.size}</span>
+                <span class="text-ics-gold font-bold">Size: ${this.escapeHtml(item.size)}</span>
                 <span>₱${item.price.toFixed(2)}</span>
               </div>
               <div class="flex items-center justify-between mt-2">
@@ -4511,9 +4535,9 @@
             <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-700 transition">
               <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-mono font-bold text-sm text-ics-gold">${r.ref_code}</span>
+                  <span class="font-mono font-bold text-sm text-ics-gold">${this.escapeHtml(r.ref_code)}</span>
                   <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}">
-                    ${r.status}
+                    ${this.escapeHtml(r.status)}
                   </span>
                   <span class="text-[10px] text-slate-400 font-mono">${createdDate}</span>
                 </div>
@@ -4526,20 +4550,20 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 pt-1 text-xs">
                 <div class="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
                   <span class="text-[10px] text-slate-400 uppercase font-semibold block">Pickup Schedule</span>
-                  <p class="font-bold text-white mt-0.5">${r.pickup_date || 'Schedule to be confirmed'}</p>
-                  <p class="text-[11px] text-slate-400">${r.pickup_slot || 'Standard Window'}</p>
+                  <p class="font-bold text-white mt-0.5">${this.escapeHtml(r.pickup_date || 'Schedule to be confirmed')}</p>
+                  <p class="text-[11px] text-slate-400">${this.escapeHtml(r.pickup_slot || 'Standard Window')}</p>
                 </div>
                 <div class="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
                   <span class="text-[10px] text-slate-400 uppercase font-semibold block">Payment Method</span>
                   <p class="font-bold text-white mt-0.5 flex items-center gap-1.5">
-                    <span>${r.payment_method || 'Cash on Pickup'}</span>
+                    <span>${this.escapeHtml(r.payment_method || 'Cash on Pickup')}</span>
                     <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${r.payment_status === 'Verified' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}">
-                      ${r.payment_status || 'Unpaid'}
+                      ${this.escapeHtml(r.payment_status || 'Unpaid')}
                     </span>
                   </p>
                   ${reference ? `<p class="text-[10px] text-ics-gold font-mono mt-0.5 break-all">${escapeText(referenceLabel)}: ${escapeText(reference)}</p>` : ''}
                   ${window.icsReceipt.hasDetails(r) ? `
-                    <button type="button" onclick="icsApp.openReceiptViewModal(icsApp.reservations.find(x => x.ref_code === '${r.ref_code}'))" class="mt-1 text-[10px] text-blue-400 hover:text-blue-300 font-bold underline cursor-pointer">
+                    <button type="button" onclick="icsApp.openReceiptViewModal(icsApp.reservations.find(x => x.id == ${Number(r.id) || 0}))" class="mt-1 text-[10px] text-blue-400 hover:text-blue-300 font-bold underline cursor-pointer">
                       View payment receipt
                     </button>
                   ` : ''}
@@ -4569,16 +4593,16 @@
               <!-- Action Buttons -->
               <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
                 <div class="text-[10px] text-slate-400 italic">
-                  ${r.notes ? `Note: "${r.notes}"` : 'Official Student Pre-Order'}
+                  ${r.notes ? `Note: "${this.escapeHtml(r.notes)}"` : 'Official Student Pre-Order'}
                 </div>
                 <div class="flex items-center gap-2">
                   ${r.status !== 'Claimed' ? `
-                    <button type="button" onclick="icsApp.closeStudentOrderHistoryModal(); icsApp.selectTrackerReservation('${r.ref_code}'); document.getElementById('tracker-section')?.scrollIntoView({behavior:'smooth'});" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+                    <button type="button" onclick="icsApp.closeStudentOrderHistoryModal(); icsApp.selectTrackerReservation(icsApp.reservations.find(x => x.id == ${Number(r.id) || 0})?.ref_code); document.getElementById('tracker-section')?.scrollIntoView({behavior:'smooth'});" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
                       <svg class="w-3.5 h-3.5 text-ics-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                       <span>Track Order</span>
                     </button>
                   ` : ''}
-                  <button type="button" onclick="icsApp.viewPrintClaimSlip('${r.ref_code}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white shadow transition flex items-center gap-1.5 cursor-pointer">
+                  <button type="button" onclick="icsApp.viewPrintClaimSlip(icsApp.reservations.find(x => x.id == ${Number(r.id) || 0}))" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-ics-700 to-ics-800 hover:from-ics-600 hover:to-ics-700 text-white shadow transition flex items-center gap-1.5 cursor-pointer">
                     <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>View Slip</span>
                   </button>
@@ -4646,8 +4670,8 @@
           if (tbody) {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-              <td class="py-2 px-3 font-medium text-slate-800">${it.productName || it.name || 'Apparel Item'}</td>
-              <td class="py-2 px-2 text-center font-mono font-bold text-red-800">${it.size || 'N/A'}</td>
+              <td class="py-2 px-3 font-medium text-slate-800">${this.escapeHtml(it.productName || it.name || 'Apparel Item')}</td>
+              <td class="py-2 px-2 text-center font-mono font-bold text-red-800">${this.escapeHtml(it.size || 'N/A')}</td>
               <td class="py-2 px-2 text-center font-mono">${qty}</td>
               <td class="py-2 px-3 text-right font-mono font-bold">₱${sub.toFixed(2)}</td>
             `;
@@ -5490,7 +5514,7 @@
         toast.innerHTML = `
           <div class="flex items-center gap-2.5">
             ${icons[type] || icons.info}
-            <span class="leading-snug">${message}</span>
+            <span class="leading-snug">${this.escapeHtml(message)}</span>
           </div>
           <button type="button" onclick="event.stopPropagation(); this.closest('div').remove()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition flex-shrink-0" title="Dismiss">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -5816,6 +5840,16 @@
         }
       }
 
+      escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
       createMessageBubbleElement(msg, isMe) {
         const div = document.createElement('div');
         const isSystem = msg.is_system;
@@ -5827,7 +5861,7 @@
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>ICS System Notification</span>
             </div>
-            <p class="text-xs text-amber-100">${msg.message}</p>
+            <p class="text-xs text-amber-100">${this.escapeHtml(msg.message)}</p>
             <span class="text-[10px] text-amber-400/80 block mt-1">${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
           `;
         } else if (isMe) {
@@ -5838,7 +5872,7 @@
                 <span class="font-bold">You (Student)</span>
                 <span>${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
               </div>
-              <p class="text-xs leading-relaxed whitespace-pre-wrap">${msg.message}</p>
+              <p class="text-xs leading-relaxed whitespace-pre-wrap">${this.escapeHtml(msg.message)}</p>
             </div>
           `;
         } else {
@@ -5846,10 +5880,10 @@
           div.innerHTML = `
             <div class="max-w-[80%] bg-slate-900 border border-slate-700 text-slate-100 rounded-2xl rounded-tl-sm p-3 shadow-md space-y-1">
               <div class="flex items-center justify-between gap-4 text-[10px] text-amber-300">
-                <span class="font-bold">${msg.sender_name || 'ICS Officer Support'}</span>
+                <span class="font-bold">${this.escapeHtml(msg.sender_name || 'ICS Officer Support')}</span>
                 <span class="text-slate-400">${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
               </div>
-              <p class="text-xs leading-relaxed whitespace-pre-wrap text-slate-200">${msg.message}</p>
+              <p class="text-xs leading-relaxed whitespace-pre-wrap text-slate-200">${this.escapeHtml(msg.message)}</p>
             </div>
           `;
         }
@@ -6031,7 +6065,7 @@
             setTimeout(() => this.scrollStudentChatToBottom(false), 50);
             this.startStudentChatPoller();
           } else {
-            if (container && !cached) container.innerHTML = `<p class="text-rose-400 text-xs text-center py-4">${data.message || 'Error loading messages'}</p>`;
+            if (container && !cached) container.innerHTML = `<p class="text-rose-400 text-xs text-center py-4">${this.escapeHtml(data.message || 'Error loading messages')}</p>`;
           }
         } catch (e) {
           console.error(e);
@@ -6135,7 +6169,7 @@
                 <span class="font-bold">You (Student)</span>
                 <span>Just now</span>
               </div>
-              <p class="text-xs leading-relaxed whitespace-pre-wrap">${message}</p>
+              <p class="text-xs leading-relaxed whitespace-pre-wrap">${this.escapeHtml(message)}</p>
             </div>
           `;
           container.appendChild(div);
@@ -6207,21 +6241,21 @@
 
           const adminMsgs = (t.messages || []).filter(m => m.sender_type !== 'student');
           const lastMsg = adminMsgs.length > 0 ? adminMsgs[adminMsgs.length - 1] : null;
-          const lastMsgSnippet = lastMsg ? `<p class="text-[11px] text-emerald-400 font-medium truncate mt-1"><strong class="text-white">${lastMsg.sender_name || 'Admin Officer'}:</strong> ${lastMsg.message}</p>` : '';
+          const lastMsgSnippet = lastMsg ? `<p class="text-[11px] text-emerald-400 font-medium truncate mt-1"><strong class="text-white">${this.escapeHtml(lastMsg.sender_name || 'Admin Officer')}:</strong> ${this.escapeHtml(lastMsg.message)}</p>` : '';
 
           card.innerHTML = `
             <div class="flex items-center justify-between text-xs">
               <div class="flex items-center gap-2">
-                <span class="font-mono font-bold text-ics-gold">${t.ticket_code}</span>
-                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">${t.reason}</span>
+                <span class="font-mono font-bold text-ics-gold">${this.escapeHtml(t.ticket_code)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">${this.escapeHtml(t.reason)}</span>
               </div>
               <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${badgeBg} border">
-                ${t.status}
+                ${this.escapeHtml(t.status)}
               </span>
             </div>
             <div>
-              <p class="text-xs font-bold text-white leading-tight">${t.subject}</p>
-              ${t.reservation_ref ? `<p class="text-[10px] text-slate-400 font-mono mt-0.5">Order Ref: <strong class="text-slate-200">${t.reservation_ref}</strong></p>` : ''}
+              <p class="text-xs font-bold text-white leading-tight">${this.escapeHtml(t.subject)}</p>
+              ${t.reservation_ref ? `<p class="text-[10px] text-slate-400 font-mono mt-0.5">Order Ref: <strong class="text-slate-200">${this.escapeHtml(t.reservation_ref)}</strong></p>` : ''}
               ${lastMsgSnippet}
             </div>
             <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
@@ -6230,7 +6264,7 @@
                 ${t.status === 'Resolved' ? `
                   <button 
                     type="button"
-                    onclick="icsApp.deleteStudentTicket(${t.id}, '${t.ticket_code}')" 
+                    onclick="icsApp.deleteStudentTicket(${Number(t.id) || 0})"
                     class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 font-bold text-[10px] transition flex items-center gap-1 shadow-sm cursor-pointer"
                     title="Delete resolved ticket">
                     <svg class="w-3 h-3 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -6283,7 +6317,9 @@
       }
 
       async deleteStudentTicket(ticketId, ticketCode) {
-        if (!confirm(`Are you sure you want to delete resolved ticket [${ticketCode}]?\n\nThis action cannot be undone and conversation history will be permanently deleted.`)) {
+        const ticketRecord = (this.supportTickets || []).find(t => t.id === ticketId);
+        const resolvedCode = ticketCode || (ticketRecord ? ticketRecord.ticket_code : 'ticket');
+        if (!confirm(`Are you sure you want to delete resolved ticket [${resolvedCode}]?\n\nThis action cannot be undone and conversation history will be permanently deleted.`)) {
           return;
         }
 

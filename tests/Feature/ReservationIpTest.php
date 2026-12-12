@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\SystemUser;
+use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -16,13 +17,14 @@ class ReservationIpTest extends TestCase
 {
     use RefreshDatabase;
 
-    private array $student = ['name' => 'IP Checkout Tester', 'student_id' => 'TEST-IP-26', 'email' => 'buyer-ip@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'avatar' => 'images/ics-logo.png'];
+    private array $student = ['name' => 'IP Checkout Tester', 'student_id' => 'TEST-IP-26', 'email' => 'buyer-ip@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'avatar' => 'images/ics-logo.png', 'onepass_authenticated' => true];
 
     protected function setUp(): void
     {
         parent::setUp();
         config(['trustedproxy.proxies' => [], 'trustedproxy.render' => false]);
         Http::preventStrayRequests();
+        Student::create(['student_id' => 'TEST-IP-26', 'name' => 'IP Checkout Tester', 'email' => 'buyer-ip@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'status' => 'Enrolled']);
     }
 
     private function order(array $overrides = []): Reservation
@@ -111,7 +113,8 @@ class ReservationIpTest extends TestCase
     {
         $order = $this->order();
         $this->assertArrayNotHasKey('ip_address', $order->toArray());
-        $this->getJson('/api/reservations/'.$order->id)->assertOk()->assertJsonMissingPath('reservation.ip_address');
+        $this->getJson('/api/reservations/'.$order->id)->assertUnauthorized();
+        $this->withSession(['student_user' => $this->student])->getJson('/api/reservations/'.$order->id)->assertOk()->assertJsonMissingPath('reservation.ip_address');
         $this->getJson('/api/realtime/sync?tracking_code='.$order->ref_code)
             ->assertOk()->assertJsonPath('tracked_reservation.id', $order->id)->assertJsonMissingPath('tracked_reservation.ip_address');
         $this->withSession(['student_user' => $this->student])->getJson('/api/realtime/sync?scope=student&tracking_code='.$order->ref_code)

@@ -14,6 +14,7 @@ use App\Models\PaymentSession;
 use App\Services\CheckoutCart;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\QueryException;
 
 class MerchController extends Controller
 {
@@ -28,30 +29,28 @@ class MerchController extends Controller
 
         // 2. Check for active student session and sync avatar if available in database
         $studentUser = session('student_user');
-        if ($studentUser && empty($studentUser['avatar'])) {
+        $isOnepassVerified = is_array($studentUser) && (($studentUser['onepass_authenticated'] ?? false) === true);
+        if ($isOnepassVerified && empty($studentUser['avatar'])) {
             try {
                 $userEmail = $studentUser['email'] ?? '';
                 $stuId = $studentUser['student_id'] ?? '';
-                $userName = $studentUser['name'] ?? '';
-                $localStu = \App\Models\Student::where(function ($q) use ($userEmail, $stuId, $userName) {
-                    if ($userEmail) $q->where('email', $userEmail);
-                    if ($stuId) $q->orWhere('student_id', $stuId);
-                    if ($userName) $q->orWhere('name', $userName);
+                $localStu = \App\Models\Student::where(function ($q) use ($userEmail, $stuId) {
+                    if ($stuId) $q->where('student_id', $stuId);
+                    if ($userEmail) $q->orWhere('email', $userEmail);
                 })->whereNotNull('avatar')->where('avatar', '!=', '')->first();
 
                 if ($localStu && !empty($localStu->avatar)) {
                     $studentUser['avatar'] = $localStu->avatar;
                     session(['student_user' => $studentUser]);
                 } else {
-                    $supaAvatar = $this->fetchAvatarFromSupabase($userEmail, $stuId, $userName);
+                    $supaAvatar = $this->fetchAvatarFromSupabase($userEmail, $stuId);
                     if ($supaAvatar) {
                         $studentUser['avatar'] = $supaAvatar;
                         session(['student_user' => $studentUser]);
                         // Cache it locally so subsequent page loads don't make remote API calls
-                        \App\Models\Student::where(function ($q) use ($userEmail, $stuId, $userName) {
-                            if ($userEmail) $q->where('email', $userEmail);
-                            if ($stuId) $q->orWhere('student_id', $stuId);
-                            if ($userName) $q->orWhere('name', $userName);
+                        \App\Models\Student::where(function ($q) use ($userEmail, $stuId) {
+                            if ($stuId) $q->where('student_id', $stuId);
+                            if ($userEmail) $q->orWhere('email', $userEmail);
                         })->update(['avatar' => $supaAvatar]);
                     }
                 }
@@ -59,49 +58,26 @@ class MerchController extends Controller
         }
 
         // 3. User-to-User Privacy Guard: Fetch reservations ONLY for the currently logged-in student
-        if ($studentUser) {
-            $userStuId = $studentUser['student_id'] ?? null;
-            $userEmail = $studentUser['email'] ?? null;
-            $userName  = $studentUser['name'] ?? null;
-
-            $reservations = Reservation::where(function ($q) use ($userStuId, $userEmail, $userName) {
-                if ($userStuId) {
-                    $q->where('student_id', $userStuId);
-                }
-                if ($userEmail) {
-                    $q->orWhere('student_id', $userEmail);
-                }
-                if ($userName) {
-                    $q->orWhere('student_name', $userName);
-                }
-            })->where(function ($q) {
-                $q->where('status', '!=', 'Cancelled')
-                  ->orWhere('updated_at', '>=', now()->subMinutes(10));
-            })->orderBy('created_at', 'desc')->get();
+        if ($isOnepassVerified && !empty($studentUser['student_id'])) {
+            $reservations = Reservation::where('student_id', $studentUser['student_id'])
+                ->where(function ($q) {
+                    $q->where('status', '!=', 'Cancelled')
+                      ->orWhere('updated_at', '>=', now()->subMinutes(10));
+                })->orderBy('created_at', 'desc')->get();
         } else {
-            // Unauthenticated guest: empty list so other students' orders are NEVER visible
+            // Unauthenticated or unverified guest: empty list so other students' orders are NEVER visible
             $reservations = collect([]);
         }
 
         // 4. Fetch Helpdesk Tickets & active count for student support
-        if ($studentUser) {
-            $userStuId = $studentUser['student_id'] ?? '';
-            $userName  = $studentUser['name'] ?? '';
-            $userEmail = $studentUser['email'] ?? '';
+        if ($isOnepassVerified && !empty($studentUser['student_id'])) {
             $supportTickets = SupportTicket::with(['messages', 'reservation'])
-                ->where(function ($q) use ($userStuId, $userName, $userEmail) {
-                    if ($userStuId) $q->where('student_id', $userStuId);
-                    if ($userName)  $q->orWhere('student_name', $userName);
-                    if ($userEmail) $q->orWhere('student_id', $userEmail);
-                })
+                ->where('student_id', $studentUser['student_id'])
                 ->orderBy('created_at', 'desc')
                 ->take(20)
                 ->get();
-            $openTicketsCount = SupportTicket::where(function ($q) use ($userStuId, $userName, $userEmail) {
-                if ($userStuId) $q->where('student_id', $userStuId);
-                if ($userName)  $q->orWhere('student_name', $userName);
-                if ($userEmail) $q->orWhere('student_id', $userEmail);
-            })->whereIn('status', ['Open', 'In Progress'])->count();
+            $openTicketsCount = SupportTicket::where('student_id', $studentUser['student_id'])
+                ->whereIn('status', ['Open', 'In Progress'])->count();
         } else {
             $supportTickets = collect([]);
             $openTicketsCount = 0;
@@ -342,7 +318,7 @@ class MerchController extends Controller
                         'department' => $rs->department ?: 'Associate in Information Systems (AIS)',
                         'year_level' => $rs->year_level ?: '2nd Year',
                         'contact' => $rs->contact,
-                        'status' => 'Enrolled',
+                        'status' => 'Pending',
                     ]
                 );
             }
@@ -395,8 +371,9 @@ class MerchController extends Controller
      */
     public function getCatalog()
     {
-        $products = Product::where('is_active', true)->get();
-        return response()->json($products);
+        $products = Product::where('is_active', true)
+            ->get(['id', 'item_code', 'name', 'category', 'dept', 'gender', 'price', 'material', 'description', 'image_path', 'sizes', 'current_stock', 'units_reserved', 'units_sold']);
+        return response()->json($products)->header('Cache-Control', 'public, max-age=30');
     }
 
     /**
@@ -405,7 +382,7 @@ class MerchController extends Controller
     public function storeReservation(Request $request, CheckoutCart $cart)
     {
         $student = $request->session()->get('student_user');
-        abort_unless(!empty($student['student_id']), 401, 'Please sign in before reserving merchandise.');
+        abort_unless(is_array($student) && (($student['onepass_authenticated'] ?? false) === true) && !empty($student['student_id']), 401, 'Please sign in with OnePass before reserving merchandise.');
         $validated = $request->validate([
             'student_name' => 'required|string|max:255', 'student_id' => 'required|string|max:50',
             'department' => 'required|string|max:255', 'year_level' => 'required|string|max:50',
@@ -418,7 +395,13 @@ class MerchController extends Controller
         ]);
         abort_unless($validated['student_id'] === $student['student_id'], 403, 'You can only place reservations for your signed-in account.');
         $studentRecord = \App\Models\Student::where('student_id', $student['student_id'])->first();
-        abort_if($studentRecord && $studentRecord->isBanned(), 403, 'This account cannot place reservations. Please contact the ICS council.');
+        abort_unless($studentRecord, 403, 'Student record not found. Please sign in again.');
+        abort_if($studentRecord->isBanned(), 403, 'This account cannot place reservations. Please contact the ICS council.');
+        abort_if($studentRecord->isSnoozed(), 403, 'Your account is temporarily snoozed. Ordering is locked for now.');
+        abort_unless($studentRecord->status === 'Enrolled', 403, 'Your account is pending admin approval. Ordering is locked for now.');
+        $validated['department'] = $studentRecord->department ?: ($student['department'] ?? 'N/A');
+        $validated['year_level'] = $studentRecord->year_level ?: ($student['year_level'] ?? 'N/A');
+        $validated['student_name'] = $studentRecord->name;
 
         return DB::transaction(function () use ($request, $validated, $student, $cart) {
             $payment = null;
@@ -445,6 +428,16 @@ class MerchController extends Controller
                 throw ValidationException::withMessages(['payment_token' => 'Your cart changed after payment. Restore the paid items or contact the ICS council.']);
             }
             $reference = $method === 'Cash on Pickup' ? null : ($paymentData['reference_number'] ?? trim($validated['payment_reference'] ?? ''));
+            if ($reference && $method !== 'Cash on Pickup') {
+                $referenceTaken = Reservation::where('payment_method', $method)
+                    ->where('payment_reference', $reference)
+                    ->exists();
+                if ($referenceTaken) {
+                    throw ValidationException::withMessages([
+                        'payment_reference' => 'This payment reference is already recorded. Please check your transaction or contact the ICS council.',
+                    ]);
+                }
+            }
             $receipt = $paymentData['receipt_image'] ?? null;
             $rawReceipt = $validated['receipt_image'] ?? null;
             if ($method !== 'Cash on Pickup' && $rawReceipt) {
@@ -479,21 +472,30 @@ class MerchController extends Controller
                 $clientIp = $request->header('CF-Connecting-IP') ?? $request->header('True-Client-IP');
                 $buyerIp = filter_var($clientIp, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) ?: $buyerIp;
             }
-            $reservation = Reservation::create([
-                'ref_code' => 'ICS-'.date('Y').'-'.strtoupper(Str::random(8)),
-                'student_name' => $student['name'], 'student_id' => $student['student_id'],
-                'ip_address' => $buyerIp,
-                'department' => $validated['department'], 'year_level' => $validated['year_level'],
-                'contact' => ($validated['contact'] ?? null) ?: 'Not provided',
-                'pickup_date' => $validated['pickup_date'] ?? now()->addDays(2)->toDateString(),
-                'pickup_slot' => $validated['pickup_slot'] ?? '10:30 AM - 12:30 PM (Batch 2 Midday)',
-                'items' => $quote['items'], 'total_amount' => $quote['amount_centavos'] / 100,
-                'status' => 'Pending', 'payment_method' => $method, 'payment_status' => $paymentStatus,
-                'payment_reference' => $reference ?: null, 'receipt_image' => $receipt,
-                'payment_provider' => $paymentData['provider'] ?? (!$payment && $method !== 'Cash on Pickup' ? 'manual' : null),
-                'wallet_reference' => $paymentData['wallet_reference'] ?? null,
-                'notes' => $validated['notes'] ?? 'Online Reservation',
-            ]);
+            try {
+                $reservation = Reservation::create([
+                    'ref_code' => 'ICS-'.date('Y').'-'.strtoupper(Str::random(8)),
+                    'student_name' => $student['name'], 'student_id' => $student['student_id'],
+                    'ip_address' => $buyerIp,
+                    'department' => $validated['department'], 'year_level' => $validated['year_level'],
+                    'contact' => ($validated['contact'] ?? null) ?: 'Not provided',
+                    'pickup_date' => $validated['pickup_date'] ?? now()->addDays(2)->toDateString(),
+                    'pickup_slot' => $validated['pickup_slot'] ?? '10:30 AM - 12:30 PM (Batch 2 Midday)',
+                    'items' => $quote['items'], 'total_amount' => $quote['amount_centavos'] / 100,
+                    'status' => 'Pending', 'payment_method' => $method, 'payment_status' => $paymentStatus,
+                    'payment_reference' => $reference ?: null, 'receipt_image' => $receipt,
+                    'payment_provider' => $paymentData['provider'] ?? (!$payment && $method !== 'Cash on Pickup' ? 'manual' : null),
+                    'wallet_reference' => $paymentData['wallet_reference'] ?? null,
+                    'notes' => $validated['notes'] ?? 'Online Reservation',
+                ]);
+            } catch (QueryException $e) {
+                if ((string) $e->getCode() === '23000') {
+                    throw ValidationException::withMessages([
+                        'payment_reference' => 'This payment reference is already recorded. Please check your transaction or contact the ICS council.',
+                    ]);
+                }
+                throw $e;
+            }
             foreach ($quote['products'] as $id => $product) {
                 $product->current_stock -= $quote['quantities'][$id];
                 $product->units_reserved += $quote['quantities'][$id];
@@ -521,159 +523,186 @@ class MerchController extends Controller
     public function updateReservationStatus(Request $request, $id)
     {
         $actor = session('student_user') ?? [];
-        $authorized = (!empty($actor['email']) || !empty($actor['student_id'])) && SystemUser::where('status', 'Active')->where(function ($query) use ($actor) {
-            $query->where('email', $actor['email'] ?? '')->orWhere('user_code', $actor['student_id'] ?? '');
-        })->exists();
+        $authorized = $this->isAuthorizedAdmin($request);
         $validated = $request->validate([
             'status' => 'required|in:Pending,Ready for Pickup,Claimed,Cancelled',
             'payment_status' => 'nullable|in:Unpaid,Pending Verification,Verified,Paid on Pickup',
         ]);
-
-        $reservation = is_numeric($id) ? Reservation::find($id) : Reservation::where('ref_code', $id)->first();
-        if (!$reservation) {
-            $reservation = Reservation::where('ref_code', $id)->first() ?? Reservation::findOrFail($id);
-        }
-        $oldStatus = $reservation->status;
         $newStatus = $validated['status'];
-        $ownerCancellation = $newStatus === 'Cancelled' && $oldStatus !== 'Claimed'
-            && $reservation->student_id === ($actor['student_id'] ?? null) && !$request->has('payment_status');
-        abort_unless($authorized || $ownerCancellation, 403, 'Only authorized ICS officers can update payment or order status.');
 
-        // Conflict prevention: If there is an unresolved support ticket for this reservation, block claiming/readying
-        if (in_array($newStatus, ['Claimed', 'Ready for Pickup'])) {
-            $activeTicket = SupportTicket::where('reservation_ref', $reservation->ref_code)
-                ->whereIn('status', ['Open', 'In Progress'])
-                ->first();
-
-            if ($activeTicket) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Cannot mark as {$newStatus}: This reservation has an active Helpdesk Support Ticket [{$activeTicket->ticket_code} - {$activeTicket->reason}]. Please resolve or address the ticket first to prevent conflicts.",
-                ], 422);
+        return DB::transaction(function () use ($request, $validated, $id, $actor, $authorized, $newStatus) {
+            $reservation = is_numeric($id)
+                ? Reservation::whereKey($id)->lockForUpdate()->first()
+                : Reservation::where('ref_code', $id)->lockForUpdate()->first();
+            if (!$reservation) {
+                $reservation = Reservation::where('ref_code', $id)->lockForUpdate()->first();
             }
-        }
-
-        $paymentStatus = $reservation->payment_status;
-        if ($paymentStatus !== 'Test Payment' && $request->filled('payment_status')) {
-            $paymentStatus = $validated['payment_status'];
-            if ($paymentStatus === 'Verified' && !$reservation->payment_reference && !$reservation->receipt_image) {
-                throw ValidationException::withMessages(['payment_status' => 'Payment needs a transaction reference or receipt before verification.']);
+            if (!$reservation) {
+                $reservation = Reservation::whereKey($id)->lockForUpdate()->firstOrFail();
             }
-        }
-        if (in_array($newStatus, ['Ready for Pickup', 'Claimed']) && $reservation->payment_method !== 'Cash on Pickup'
-            && !in_array($paymentStatus, ['Verified', 'Test Payment'])) {
-            throw ValidationException::withMessages(['payment_status' => 'Verify the online payment before preparing or releasing this order.']);
-        }
-        if ($newStatus === 'Claimed' && $reservation->payment_method === 'Cash on Pickup') {
-            $paymentStatus = 'Paid on Pickup';
-        }
-        $reservation->status = $newStatus;
-        $reservation->payment_status = $paymentStatus;
 
-        // Set or clear physical pickup claim timestamp & releasing officer
-        if ($newStatus === 'Claimed') {
-            if (!$reservation->claimed_at) {
-                $reservation->claimed_at = now();
-            }
-            $currentAdminName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas (ICS Officer)';
-            $reservation->claimed_by = $request->input('claimed_by', $currentAdminName);
-        } elseif ($oldStatus === 'Claimed' && $newStatus !== 'Claimed') {
-            $reservation->claimed_at = null;
-            $reservation->claimed_by = null;
-        }
+            $oldStatus = $reservation->status;
+            $actorOnepass = is_array($actor) && (($actor['onepass_authenticated'] ?? false) === true);
+            $ownerCancellation = $newStatus === 'Cancelled' && $oldStatus !== 'Claimed'
+                && $actorOnepass
+                && (string) $reservation->student_id === (string) ($actor['student_id'] ?? '')
+                && !$request->has('payment_status');
+            abort_unless($authorized || $ownerCancellation, 403, 'Only authorized ICS officers can update payment or order status.');
 
-        $reservation->save();
+            // Conflict prevention: If there is an unresolved support ticket for this reservation, block claiming/readying
+            if (in_array($newStatus, ['Claimed', 'Ready for Pickup'])) {
+                $activeTicket = SupportTicket::where('reservation_ref', $reservation->ref_code)
+                    ->whereIn('status', ['Open', 'In Progress'])
+                    ->lockForUpdate()
+                    ->first();
 
-        // If changed to 'Claimed': move item count from reserved to sold
-        if ($oldStatus !== 'Claimed' && $newStatus === 'Claimed') {
-            if (is_array($reservation->items)) {
-                foreach ($reservation->items as $item) {
-                    $prod = Product::where('item_code', $item['productId'] ?? '')
-                        ->orWhere('id', $item['productId'] ?? 0)
-                        ->first();
-                    if ($prod) {
-                        $qty = intval($item['quantity'] ?? 1);
-                        $prod->units_reserved = max(0, ($prod->units_reserved ?? 0) - $qty);
-                        $prod->units_sold = ($prod->units_sold ?? 0) + $qty;
-                        $prod->save();
-                    }
+                if ($activeTicket) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Cannot mark as {$newStatus}: This reservation has an active Helpdesk Support Ticket [{$activeTicket->ticket_code} - {$activeTicket->reason}]. Please resolve or address the ticket first to prevent conflicts.",
+                    ], 422);
                 }
             }
-        }
 
-        // If changed to 'Cancelled': return reserved quantity back to available stock
-        if ($oldStatus !== 'Cancelled' && $newStatus === 'Cancelled') {
-            if (is_array($reservation->items)) {
-                foreach ($reservation->items as $item) {
-                    $prod = Product::where('item_code', $item['productId'] ?? '')
-                        ->orWhere('id', $item['productId'] ?? 0)
-                        ->first();
-                    if ($prod) {
-                        $qty = intval($item['quantity'] ?? 1);
-                        $prod->units_reserved = max(0, ($prod->units_reserved ?? 0) - $qty);
-                        $prod->current_stock = ($prod->current_stock ?? 0) + $qty;
+            $paymentStatus = $reservation->payment_status;
+            if ($paymentStatus !== 'Test Payment' && $request->filled('payment_status')) {
+                $paymentStatus = $validated['payment_status'];
+                if ($paymentStatus === 'Verified' && !$reservation->payment_reference && !$reservation->receipt_image) {
+                    throw ValidationException::withMessages(['payment_status' => 'Payment needs a transaction reference or receipt before verification.']);
+                }
+            }
+            if (in_array($newStatus, ['Ready for Pickup', 'Claimed']) && $reservation->payment_method !== 'Cash on Pickup'
+                && !in_array($paymentStatus, ['Verified', 'Test Payment'])) {
+                throw ValidationException::withMessages(['payment_status' => 'Verify the online payment before preparing or releasing this order.']);
+            }
+            if ($newStatus === 'Claimed' && $reservation->payment_method === 'Cash on Pickup') {
+                $paymentStatus = 'Paid on Pickup';
+            }
+            $reservation->status = $newStatus;
+            $reservation->payment_status = $paymentStatus;
 
-                        // Also restore size count
-                        if (is_array($prod->sizes) && isset($item['size']) && isset($prod->sizes[$item['size']])) {
-                            $sizes = $prod->sizes;
-                            $sizes[$item['size']] = ($sizes[$item['size']] ?? 0) + $qty;
-                            $prod->sizes = $sizes;
+            // Set or clear physical pickup claim timestamp & releasing officer
+            if ($newStatus === 'Claimed') {
+                if (!$reservation->claimed_at) {
+                    $reservation->claimed_at = now();
+                }
+                $currentAdminName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
+                $reservation->claimed_by = $request->input('claimed_by', $currentAdminName);
+            } elseif ($oldStatus === 'Claimed' && $newStatus !== 'Claimed') {
+                $reservation->claimed_at = null;
+                $reservation->claimed_by = null;
+            }
+
+            $reservation->save();
+
+            // If changed to 'Claimed': move item count from reserved to sold
+            if ($oldStatus !== 'Claimed' && $newStatus === 'Claimed') {
+                if (is_array($reservation->items)) {
+                    foreach ($reservation->items as $item) {
+                        $productKey = $item['productId'] ?? '';
+                        $prod = Product::where(function ($q) use ($productKey) {
+                            if ($productKey !== '' && $productKey !== null) {
+                                $q->where('item_code', $productKey);
+                                if (is_numeric($productKey)) {
+                                    $q->orWhere('id', (int) $productKey);
+                                }
+                            } else {
+                                $q->whereRaw('1 = 0');
+                            }
+                        })->lockForUpdate()->first();
+                        if ($prod) {
+                            $qty = intval($item['quantity'] ?? 1);
+                            $prod->units_reserved = max(0, ($prod->units_reserved ?? 0) - $qty);
+                            $prod->units_sold = ($prod->units_sold ?? 0) + $qty;
+                            $prod->save();
                         }
-
-                        $prod->save();
                     }
                 }
             }
-        }
 
-        // Record in Audit Trail log
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+            // If changed to 'Cancelled': return reserved quantity back to available stock
+            if ($oldStatus !== 'Cancelled' && $newStatus === 'Cancelled') {
+                if (is_array($reservation->items)) {
+                    foreach ($reservation->items as $item) {
+                        $productKey = $item['productId'] ?? '';
+                        $prod = Product::where(function ($q) use ($productKey) {
+                            if ($productKey !== '' && $productKey !== null) {
+                                $q->where('item_code', $productKey);
+                                if (is_numeric($productKey)) {
+                                    $q->orWhere('id', (int) $productKey);
+                                }
+                            } else {
+                                $q->whereRaw('1 = 0');
+                            }
+                        })->lockForUpdate()->first();
+                        if ($prod) {
+                            $qty = intval($item['quantity'] ?? 1);
+                            $prod->units_reserved = max(0, ($prod->units_reserved ?? 0) - $qty);
+                            $prod->current_stock = ($prod->current_stock ?? 0) + $qty;
 
-        if ($newStatus === 'Claimed') {
-            // Detailed physical release log entry with item breakdown & timestamps
-            $itemListSummary = [];
-            if (is_array($reservation->items)) {
-                foreach ($reservation->items as $it) {
-                    $qty = $it['quantity'] ?? 1;
-                    $itemName = $it['name'] ?? $it['productId'] ?? 'Item';
-                    $size = isset($it['size']) && !empty($it['size']) ? " ({$it['size']})" : '';
-                    $itemListSummary[] = "{$qty}x {$itemName}{$size}";
+                            // Also restore size count
+                            if (is_array($prod->sizes) && isset($item['size']) && isset($prod->sizes[$item['size']])) {
+                                $sizes = $prod->sizes;
+                                $sizes[$item['size']] = ($sizes[$item['size']] ?? 0) + $qty;
+                                $prod->sizes = $sizes;
+                            }
+
+                            $prod->save();
+                        }
+                    }
                 }
             }
-            $itemsText = !empty($itemListSummary) ? implode(', ', $itemListSummary) : 'Merchandise Items';
-            $purchasedDateStr = $reservation->created_at ? $reservation->created_at->format('M d, Y h:i A') : 'N/A';
-            $claimedDateStr = $reservation->claimed_at ? $reservation->claimed_at->format('M d, Y h:i A') : now()->format('M d, Y h:i A');
 
-            ActivityLog::record(
-                'CLAIM',
-                "CLAIMED/RELEASED [{$reservation->ref_code}] to {$reservation->student_name} ({$reservation->student_id}). Purchased: {$purchasedDateStr} | Claimed: {$claimedDateStr} | Items: {$itemsText} | Total: ₱" . number_format($reservation->total_amount, 2) . " | Released By: {$reservation->claimed_by}",
-                $operatorCode,
-                $operatorName,
-                'Releases & Claiming'
-            );
-        } else {
-            ActivityLog::record(
-                'UPDATE',
-                "Updated reservation [{$reservation->ref_code}] status: '{$oldStatus}' -> '{$newStatus}'",
-                $operatorCode,
-                $operatorName,
-                'Reservations'
-            );
-        }
+            // Record in Audit Trail log
+            $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+            $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
 
-        return response()->json([
-            'success' => true,
-            'message' => "Reservation status updated to {$newStatus}",
-            'reservation' => $reservation,
-        ]);
+            if ($newStatus === 'Claimed') {
+                // Detailed physical release log entry with item breakdown & timestamps
+                $itemListSummary = [];
+                if (is_array($reservation->items)) {
+                    foreach ($reservation->items as $it) {
+                        $qty = $it['quantity'] ?? 1;
+                        $itemName = $it['name'] ?? $it['productId'] ?? 'Item';
+                        $size = isset($it['size']) && !empty($it['size']) ? " ({$it['size']})" : '';
+                        $itemListSummary[] = "{$qty}x {$itemName}{$size}";
+                    }
+                }
+                $itemsText = !empty($itemListSummary) ? implode(', ', $itemListSummary) : 'Merchandise Items';
+                $purchasedDateStr = $reservation->created_at ? $reservation->created_at->format('M d, Y h:i A') : 'N/A';
+                $claimedDateStr = $reservation->claimed_at ? $reservation->claimed_at->format('M d, Y h:i A') : now()->format('M d, Y h:i A');
+
+                ActivityLog::record(
+                    'CLAIM',
+                    "CLAIMED/RELEASED [{$reservation->ref_code}] to {$reservation->student_name} ({$reservation->student_id}). Purchased: {$purchasedDateStr} | Claimed: {$claimedDateStr} | Items: {$itemsText} | Total: PHP " . number_format($reservation->total_amount, 2) . " | Released By: {$reservation->claimed_by}",
+                    $operatorCode,
+                    $operatorName,
+                    'Releases & Claiming'
+                );
+            } else {
+                ActivityLog::record(
+                    'UPDATE',
+                    "Updated reservation [{$reservation->ref_code}] status: '{$oldStatus}' -> '{$newStatus}'",
+                    $operatorCode,
+                    $operatorName,
+                    'Reservations'
+                );
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "Reservation status updated to {$newStatus}",
+                'reservation' => $reservation,
+            ]);
+        }, 3);
     }
-
     /**
      * ADMIN: Permanently Delete Reservation from database and UI
      */
     public function destroyReservation($id)
     {
+        $request = request();
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $reservation = is_numeric($id) ? Reservation::find($id) : Reservation::where('ref_code', $id)->first();
         if (!$reservation) {
             $reservation = Reservation::where('ref_code', $id)->first() ?? Reservation::findOrFail($id);
@@ -710,8 +739,8 @@ class MerchController extends Controller
         $reservation->delete();
 
         // Record in Audit Trail log
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
         ActivityLog::record(
             'DELETE',
             "Permanently deleted reservation [{$refCode}] ({$status}) from database records",
@@ -733,6 +762,7 @@ class MerchController extends Controller
      */
     public function bulkDeleteReservations(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $ids = $request->input('ids', []);
         if (empty($ids) || !is_array($ids)) {
             return response()->json([
@@ -781,8 +811,8 @@ class MerchController extends Controller
             $deletedRefs[] = $refCode;
         }
 
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
         ActivityLog::record(
             'DELETE',
             "Bulk deleted {$deletedCount} reservation(s) [" . implode(', ', array_slice($deletedRefs, 0, 5)) . ($deletedCount > 5 ? '...' : '') . "] from database records",
@@ -804,6 +834,7 @@ class MerchController extends Controller
      */
     public function deleteAllClaimedReservations(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $claimed = Reservation::where('status', 'Claimed')->get();
         $count = $claimed->count();
 
@@ -820,8 +851,8 @@ class MerchController extends Controller
             $r->delete();
         }
 
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
         ActivityLog::record(
             'DELETE',
             "Deleted all {$count} claimed reservation(s) from release ledger.",
@@ -843,6 +874,7 @@ class MerchController extends Controller
      */
     public function storeProduct(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $validated = $request->validate([
             'item_code'    => 'required|string|unique:products,item_code|max:50',
             'name'         => 'required|string|max:255',
@@ -900,8 +932,8 @@ class MerchController extends Controller
             'is_active'      => true,
         ]);
 
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
 
         ActivityLog::record(
             'CREATE',
@@ -923,6 +955,7 @@ class MerchController extends Controller
      */
     public function updateProduct(Request $request, $id)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
@@ -972,8 +1005,8 @@ class MerchController extends Controller
 
         $product->save();
 
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
 
         ActivityLog::record(
             'UPDATE',
@@ -995,13 +1028,15 @@ class MerchController extends Controller
      */
     public function deleteProduct($id)
     {
+        $request = request();
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $product = Product::findOrFail($id);
         $name = $product->name;
         $code = $product->item_code;
         $product->delete();
 
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
 
         ActivityLog::record(
             'DELETE',
@@ -1023,6 +1058,7 @@ class MerchController extends Controller
      */
     public function storeUser(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $validated = $request->validate([
             'user_code'  => 'required|string|unique:system_users,user_code|max:50',
             'name'       => 'nullable|string|max:255',
@@ -1057,7 +1093,7 @@ class MerchController extends Controller
         ]);
 
         $adminName = session('student_user.name') ?? 'Admin';
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
 
         ActivityLog::record(
             'CREATE',
@@ -1080,6 +1116,7 @@ class MerchController extends Controller
      */
     public function updateUser(Request $request, $id)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $user = SystemUser::findOrFail($id);
 
         $validated = $request->validate([
@@ -1109,7 +1146,7 @@ class MerchController extends Controller
         $user->update($validated);
 
         $adminName = session('student_user.name') ?? 'Admin';
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
 
         ActivityLog::record(
             'UPDATE',
@@ -1131,13 +1168,15 @@ class MerchController extends Controller
      */
     public function deleteUser($id)
     {
+        $request = request();
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $user = SystemUser::findOrFail($id);
         $name = $user->name;
         $code = $user->user_code;
         $user->delete();
 
         $adminName = session('student_user.name') ?? session('admin_user.name') ?? 'Admin';
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
 
         ActivityLog::record(
             'DELETE',
@@ -1217,10 +1256,11 @@ class MerchController extends Controller
      */
     public function exportReportCsv(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $productId = $request->query('product_id');
         $productIds = $request->query('product_ids');
 
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
         $adminName = session('student_user.name') ?? session('admin_user.name') ?? 'Admin';
 
         // 1. Single Product Export ("makikita don kung ilan bumili or ano")
@@ -1482,11 +1522,12 @@ class MerchController extends Controller
      */
     public function exportReportPdf(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $productId = $request->query('product_id');
         $productIds = $request->query('product_ids');
 
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
 
         // 1. Single Product View ("makikita don kung ilan bumili or ano")
         if (!empty($productId) && $productId !== 'all') {
@@ -1652,7 +1693,7 @@ class MerchController extends Controller
                     'purchased_display' => $r->created_at ? $r->created_at->format('M d, Y h:i A') : 'N/A',
                     'claimed_at'        => $r->claimed_at ? $r->claimed_at->format('Y-m-d H:i:s') : ($r->updated_at ? $r->updated_at->format('Y-m-d H:i:s') : null),
                     'claimed_display'   => $r->claimed_at ? $r->claimed_at->format('M d, Y h:i A') : ($r->updated_at ? $r->updated_at->format('M d, Y h:i A') : 'N/A'),
-                    'claimed_by'        => $r->claimed_by ?? 'J. Derramas (ICS Officer)',
+                    'claimed_by'        => $r->claimed_by ?? 'ICS Officer',
                 ];
             }),
         ]);
@@ -1664,6 +1705,8 @@ class MerchController extends Controller
      */
     public function exportClaimedLedgerCsv()
     {
+        $request = request();
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $claimed = Reservation::where('status', 'Claimed')
             ->orderBy('claimed_at', 'desc')
             ->orderBy('updated_at', 'desc')
@@ -1717,7 +1760,7 @@ class MerchController extends Controller
 
                 $purchasedAt = $r->created_at ? $r->created_at->format('Y-m-d h:i:s A') : 'N/A';
                 $claimedAt = $r->claimed_at ? $r->claimed_at->format('Y-m-d h:i:s A') : ($r->updated_at ? $r->updated_at->format('Y-m-d h:i:s A') : 'N/A');
-                $releasedBy = $r->claimed_by ?? 'J. Derramas (ICS Officer)';
+                $releasedBy = $r->claimed_by ?? 'ICS Officer';
 
                 fputcsv($handle, [
                     $r->student_id,
@@ -1739,7 +1782,7 @@ class MerchController extends Controller
             fclose($handle);
         };
 
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
         $adminName = session('student_user.name') ?? session('admin_user.name') ?? 'Admin Officer';
 
         ActivityLog::record(
@@ -1759,13 +1802,14 @@ class MerchController extends Controller
      */
     public function exportClaimedPdf(Request $request)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $claimed = Reservation::where('status', 'Claimed')
             ->orderBy('claimed_at', 'desc')
             ->orderBy('updated_at', 'desc')
             ->get();
 
-        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'J. Derramas';
-        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $operatorName = session('student_user.name') ?? session('admin_user.name') ?? 'ICS Officer';
+        $operatorCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
 
         ActivityLog::record(
             'READ',
@@ -1798,54 +1842,68 @@ class MerchController extends Controller
      */
     public function getSupportTickets(Request $request)
     {
-        $query = SupportTicket::with(['messages', 'reservation'])->orderBy('created_at', 'desc');
+        $isAdmin = $this->isAuthorizedAdmin($request);
+        $studentUser = $request->session()->get('student_user');
+        $wantsAdminScope = $request->query('scope') === 'admin' || $request->boolean('admin');
 
-        // Privacy check: If student_id is provided, isolate to that student only
-        if ($request->has('student_id') && !empty($request->student_id)) {
-            $query->where('student_id', $request->student_id);
+        if ($wantsAdminScope) {
+            abort_unless($isAdmin, 403, 'Administrator access required.');
+            $query = SupportTicket::with(['messages', 'reservation'])->orderBy('created_at', 'desc');
+        } else {
+            abort_unless($studentUser && !empty($studentUser['student_id']), 401, 'Please sign in to view your support tickets.');
+            $query = SupportTicket::with(['messages', 'reservation'])
+                ->where('student_id', (string) $studentUser['student_id'])
+                ->orderBy('created_at', 'desc');
         }
 
-        $tickets = $query->get();
         return response()->json([
             'success' => true,
-            'tickets' => $tickets,
+            'tickets' => $query->get(),
         ]);
     }
-
     /**
      * API: Create a new support ticket.
      * Prevents spam by checking for active duplicate tickets.
      */
     public function storeSupportTicket(Request $request)
     {
-        $request->validate([
-            'student_id'   => 'required|string',
-            'student_name' => 'required|string',
-            'reason'       => 'required|string',
-            'subject'      => 'required|string',
-            'message'      => 'required|string',
-        ]);
+        $studentUser = $request->session()->get('student_user');
+        abort_unless($studentUser && (($studentUser['onepass_authenticated'] ?? false) === true) && !empty($studentUser['student_id']), 401, 'Please sign in with OnePass before opening a ticket.');
 
-        // Moderation Check: Is student Banned or Snoozed?
-        $studentMod = \App\Models\Student::where('student_id', $request->student_id)->first();
-        if ($studentMod) {
-            if ($studentMod->isBanned()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Banned Account: Hindi ka pinapayagang mag-file ng support ticket dahil sa paglabag sa alituntunin.',
-                ], 403);
-            }
-            if ($studentMod->isSnoozed()) {
-                $untilStr = $studentMod->snoozed_until ? $studentMod->snoozed_until->diffForHumans() : 'pansamantala';
-                return response()->json([
-                    'success' => false,
-                    'message' => "Naka-snooze ang iyong account ({$untilStr}) dahil sa warning. Hindi ka muna makakapag-submit ng bagong ticket.",
-                ], 403);
-            }
+        $studentId = (string) $studentUser['student_id'];
+        $studentName = (string) ($studentUser['name'] ?? 'Student');
+        $studentRecord = \App\Models\Student::where('student_id', $studentId)->first();
+
+        if ($studentRecord && $studentRecord->isBanned()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Banned Account: Hindi ka pinapayagang mag-file ng support ticket dahil sa paglabag sa alituntunin.',
+            ], 403);
+        }
+        if ($studentRecord && $studentRecord->isSnoozed()) {
+            $untilStr = $studentRecord->snoozed_until ? $studentRecord->snoozed_until->diffForHumans() : 'pansamantala';
+            return response()->json([
+                'success' => false,
+                'message' => "Naka-snooze ang iyong account ({$untilStr}) dahil sa warning. Hindi ka muna makakapag-submit ng bagong ticket.",
+            ], 403);
+        }
+        if (!$studentRecord || $studentRecord->status !== 'Enrolled') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pending pa ang account mo. Kailangan munang i-approve ng ICS officer bago ka makapag-file ng ticket.',
+            ], 403);
         }
 
+        $request->validate([
+            'reason'       => 'required|string|max:100',
+            'subject'      => 'required|string|max:255',
+            'message'      => 'required|string|max:5000',
+            'department'   => 'nullable|string|max:100',
+            'reservation_ref' => 'nullable|string|max:100',
+        ]);
+
         // Daily Limit: Maximum 5 tickets per day per student
-        $todayTicketsCount = SupportTicket::where('student_id', $request->student_id)
+        $todayTicketsCount = SupportTicket::where('student_id', $studentId)
             ->whereDate('created_at', today())
             ->count();
 
@@ -1858,7 +1916,7 @@ class MerchController extends Controller
 
         // Anti-spam rule 1: If student already has an unresolved ticket for this specific reservation
         if ($request->filled('reservation_ref')) {
-            $existingActive = SupportTicket::where('student_id', $request->student_id)
+            $existingActive = SupportTicket::where('student_id', $studentId)
                 ->where('reservation_ref', $request->reservation_ref)
                 ->whereIn('status', ['Open', 'In Progress'])
                 ->first();
@@ -1873,7 +1931,7 @@ class MerchController extends Controller
         }
 
         // Anti-spam rule 2: Limit rapid ticket creation within 5 minutes
-        $recentTicket = SupportTicket::where('student_id', $request->student_id)
+        $recentTicket = SupportTicket::where('student_id', $studentId)
             ->where('created_at', '>=', now()->subMinutes(5))
             ->whereIn('status', ['Open', 'In Progress'])
             ->first();
@@ -1898,22 +1956,22 @@ class MerchController extends Controller
 
         $ticket = SupportTicket::create([
             'ticket_code'     => $ticketCode,
-            'student_id'      => $request->student_id,
-            'student_name'    => $request->student_name,
-            'department'      => $request->department ?? 'General',
+            'student_id'      => $studentId,
+            'student_name'    => $studentName,
+            'department'      => $studentRecord->department ?: ($request->department ?? 'General'),
             'reservation_ref' => $request->reservation_ref ?: null,
             'reason'          => $request->reason,
             'subject'         => $request->subject,
-            'status'          => 'Open',
             'priority'        => $priority,
+            'status'          => 'Open',
         ]);
 
         // Create initial opening message
-        $msg = SupportMessage::create([
+        SupportMessage::create([
             'ticket_id'   => $ticket->id,
             'sender_type' => 'student',
-            'sender_name' => $request->student_name,
-            'sender_id'   => $request->student_id,
+            'sender_name' => $studentName,
+            'sender_id'   => $studentId,
             'message'     => $request->message,
             'is_system'   => false,
         ]);
@@ -1921,9 +1979,9 @@ class MerchController extends Controller
         // Audit Trail Activity Log
         ActivityLog::record(
             'CREATE',
-            "Student {$request->student_name} ({$request->student_id}) opened support ticket {$ticketCode}: '{$request->reason}'",
-            $request->student_id,
-            $request->student_name,
+            "Student {$studentName} ({$studentId}) opened support ticket {$ticketCode}: '{$request->reason}'",
+            $studentId,
+            $studentName,
             'Support Helpdesk'
         );
 
@@ -1933,26 +1991,28 @@ class MerchController extends Controller
             'ticket'  => $ticket->load(['messages', 'reservation']),
         ]);
     }
-
     /**
      * API: Get messages for a ticket.
      * Enforces privacy: Verifies student ownership if student_id is sent.
      */
     public function getTicketMessages(Request $request, $id)
     {
+        $isAdmin = $this->isAuthorizedAdmin($request);
+        $studentUser = $request->session()->get('student_user');
         $isPolling = $request->filled('after_id');
         $ticket = $isPolling
             ? SupportTicket::select('id', 'student_id', 'status', 'subject', 'reason')->findOrFail($id)
             : SupportTicket::with('reservation')->findOrFail($id);
 
-        // Privacy check
-        if ($request->has('student_id') && !empty($request->student_id)) {
-            if ($ticket->student_id !== $request->student_id) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized: You do not have access to this conversation.',
-                ], 403);
-            }
+        if (!$isAdmin) {
+            abort_unless(
+                $studentUser
+                && (($studentUser['onepass_authenticated'] ?? false) === true)
+                && !empty($studentUser['student_id'])
+                && (string) $ticket->student_id === (string) $studentUser['student_id'],
+                403,
+                'Unauthorized: You do not have access to this conversation.'
+            );
         }
 
         $query = $ticket->messages()->orderBy('id', 'asc');
@@ -1972,33 +2032,40 @@ class MerchController extends Controller
             'last_id'       => $messages->last()?->id ?? (int)$request->query('after_id', 0),
         ]);
     }
-
     /**
      * API: Post a new message in ticket conversation.
      */
     public function storeTicketMessage(Request $request, $id)
     {
         $ticket = SupportTicket::findOrFail($id);
+        $isAdmin = $this->isAuthorizedAdmin($request);
+        $studentUser = $request->session()->get('student_user');
 
         $request->validate([
-            'sender_type' => 'required|in:student,admin,system',
-            'sender_name' => 'required|string',
-            'message'     => 'required|string',
+            'message' => 'required|string|max:5000',
         ]);
 
-        // Privacy check for student
-        if ($request->sender_type === 'student') {
-            if ($request->filled('sender_id') && $ticket->student_id !== $request->sender_id) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized.',
-                ], 403);
-            }
+        if ($isAdmin) {
+            $senderType = 'admin';
+            $senderName = (string) ($studentUser['name'] ?? 'ICS Admin Support');
+            $senderId = (string) ($studentUser['student_id'] ?? '');
+        } else {
+            abort_unless(
+                $studentUser
+                && (($studentUser['onepass_authenticated'] ?? false) === true)
+                && !empty($studentUser['student_id'])
+                && (string) $ticket->student_id === (string) $studentUser['student_id'],
+                403,
+                'Unauthorized.'
+            );
+            $senderType = 'student';
+            $senderName = (string) ($studentUser['name'] ?? 'Student');
+            $senderId = (string) $studentUser['student_id'];
         }
 
         // Anti-spam rule: Prevent student replies to resolved tickets, but auto-reopen if admin replies
         if ($ticket->status === 'Resolved') {
-            if ($request->sender_type === 'admin') {
+            if ($senderType === 'admin') {
                 $ticket->update([
                     'status'      => 'In Progress',
                     'resolved_by' => null,
@@ -2014,15 +2081,15 @@ class MerchController extends Controller
 
         $msg = SupportMessage::create([
             'ticket_id'   => $ticket->id,
-            'sender_type' => $request->sender_type,
-            'sender_name' => $request->sender_name,
-            'sender_id'   => $request->sender_id ?: null,
+            'sender_type' => $senderType,
+            'sender_name' => $senderName,
+            'sender_id'   => $senderId ?: null,
             'message'     => $request->message,
             'is_system'   => false,
         ]);
 
         // If admin replies and ticket was 'Open', mark as 'In Progress'; otherwise bump updated_at cleanly
-        if ($request->sender_type === 'admin' && $ticket->status === 'Open') {
+        if ($senderType === 'admin' && $ticket->status === 'Open') {
             $ticket->update(['status' => 'In Progress']);
         } else {
             $ticket->touch();
@@ -2035,12 +2102,12 @@ class MerchController extends Controller
             'ticket'         => $ticket,
         ]);
     }
-
     /**
      * API: Update ticket status (e.g. Mark as Resolved / Done or Reopen).
      */
     public function updateTicketStatus(Request $request, $id)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $ticket = SupportTicket::findOrFail($id);
 
         $request->validate([
@@ -2048,7 +2115,7 @@ class MerchController extends Controller
         ]);
 
         $newStatus = $request->status;
-        $adminName = $request->admin_name ?? 'ICS Admin Support';
+        $adminName = session('student_user.name') ?? 'ICS Admin Support';
 
         if ($newStatus === 'Resolved') {
             $ticket->update([
@@ -2066,7 +2133,7 @@ class MerchController extends Controller
                 'is_system'   => true,
             ]);
 
-            $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+            $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
             ActivityLog::record(
                 'UPDATE',
                 "Admin {$adminName} marked support ticket {$ticket->ticket_code} as Resolved",
@@ -2104,6 +2171,7 @@ class MerchController extends Controller
      */
     public function cancelReservationFromTicket(Request $request, $id)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $ticket = SupportTicket::findOrFail($id);
 
         if (!$ticket->reservation_ref) {
@@ -2156,7 +2224,7 @@ class MerchController extends Controller
         $reservation->status = 'Cancelled';
         $reservation->save();
 
-        $adminName = $request->admin_name ?? 'ICS Admin Support';
+        $adminName = session('student_user.name') ?? 'ICS Admin Support';
 
         // 3. Post system confirmation message in the chat
         SupportMessage::create([
@@ -2175,7 +2243,7 @@ class MerchController extends Controller
         ]);
 
         // 5. Activity Log
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
         ActivityLog::record(
             'UPDATE',
             "Admin approved cancellation for reservation {$reservation->ref_code} through Support Ticket {$ticket->ticket_code}",
@@ -2198,6 +2266,7 @@ class MerchController extends Controller
      */
     public function editReservationFromTicket(Request $request, $id)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $ticket = SupportTicket::findOrFail($id);
 
         if (!$ticket->reservation_ref) {
@@ -2230,7 +2299,7 @@ class MerchController extends Controller
 
         $newSize = trim($validated['new_size'] ?? '');
         $remarks = trim($validated['remarks'] ?? '');
-        $adminName = $validated['admin_name'] ?? (session('student_user.name') ?? session('admin_user.name') ?? 'ICS Support Officer');
+        $adminName = session('student_user.name') ?? 'ICS Support Officer';
 
         $items = is_string($reservation->items) ? json_decode($reservation->items, true) : $reservation->items;
         $oldSize = 'N/A';
@@ -2279,7 +2348,7 @@ class MerchController extends Controller
         ]);
 
         // Activity log
-        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = session('student_user.student_id') ?? session('admin_user.user_code') ?? 'ADMIN';
         ActivityLog::record(
             'UPDATE',
             "Admin edited items for reservation {$reservation->ref_code} through Support Ticket {$ticket->ticket_code}: {$auditDesc}",
@@ -2314,28 +2383,22 @@ class MerchController extends Controller
             ], 422);
         }
 
-        // Ownership validation for student
-        $studentId = $request->input('student_id');
-        $role = $request->input('role', 'student');
-        $isAdmin = ($role === 'admin') || $request->filled('admin_name');
+        $isAdmin = $this->isAuthorizedAdmin($request);
+        $studentUser = $request->session()->get('student_user');
+        $studentId = (string) ($studentUser['student_id'] ?? '');
 
         if (!$isAdmin) {
-            if (empty($studentId) || $ticket->student_id !== $studentId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized: You can only delete your own resolved support tickets.',
-                ], 403);
-            }
+            abort_unless($studentId && (string) $ticket->student_id === $studentId, 403, 'Unauthorized: You can only delete your own resolved support tickets.');
         }
 
         $code = $ticket->ticket_code;
-        $deleterName = $isAdmin ? ($request->input('admin_name') ?? 'ICS Admin Support') : ($ticket->student_name ?: 'Student');
+        $deleterName = $isAdmin ? (string) ($studentUser['name'] ?? 'ICS Admin Support') : ($ticket->student_name ?: 'Student');
 
         // Delete associated messages first
         $ticket->messages()->delete();
         $ticket->delete();
 
-        $operatorCode = $isAdmin ? (session('student_user.student_id') ?? session('admin_user.user_code') ?? '251505') : ($studentId ?: 'STUDENT');
+        $operatorCode = $isAdmin ? ($studentId ?: 'ADMIN') : $studentId;
 
         ActivityLog::record(
             'DELETE',
@@ -2350,7 +2413,6 @@ class MerchController extends Controller
             'message' => "Resolved support ticket [{$code}] has been successfully deleted.",
         ]);
     }
-
     /**
      * API: Retrieve single reservation record by ID or Ref Code
      */
@@ -2372,7 +2434,13 @@ class MerchController extends Controller
             ], 404);
         }
 
-        if ($this->isAuthorizedAdmin($request)) {
+        $isAdmin = $this->isAuthorizedAdmin($request);
+        $studentUser = $request->session()->get('student_user');
+
+        if (!$isAdmin) {
+            abort_unless($studentUser && (($studentUser['onepass_authenticated'] ?? false) === true) && !empty($studentUser['student_id']), 401, 'Please sign in to view this reservation.');
+            abort_unless((string) $reservation->student_id === (string) $studentUser['student_id'], 403, 'Unauthorized: This reservation is not yours.');
+        } else {
             $reservation->makeVisible('ip_address');
         }
 
@@ -2381,7 +2449,6 @@ class MerchController extends Controller
             'reservation' => $reservation,
         ]);
     }
-
     /**
      * ADMIN: Look up approximate public-IP location on demand.
      * This deliberately avoids querying providers for private/local addresses.
@@ -2463,6 +2530,7 @@ class MerchController extends Controller
      */
     public function messageBuyerFromReservation(Request $request, $id)
     {
+        abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $request->validate([
             'message' => 'required|string|min:2',
             'subject' => 'nullable|string',
@@ -2591,6 +2659,7 @@ class MerchController extends Controller
         // 2. Fetch latest reservations with privacy & role scoping
         $trackingCode = $request->query('tracking_code');
         $studentUser = session('student_user');
+        $isOnepassVerified = is_array($studentUser) && (($studentUser['onepass_authenticated'] ?? false) === true);
 
         if ($scope === 'admin') {
             $reservations = Reservation::with('activeTicket')
@@ -2602,20 +2671,13 @@ class MerchController extends Controller
                 ->get();
             $reservations->makeVisible('ip_address');
         } else {
-            // Student storefront scope: strictly filter by the currently logged-in student!
-            if ($studentUser) {
-                $userStuId = $studentUser['student_id'] ?? null;
-                $userEmail = $studentUser['email'] ?? null;
-                $userName  = $studentUser['name'] ?? null;
-
-                $reservations = Reservation::where(function ($q) use ($userStuId, $userEmail, $userName) {
-                    if ($userStuId) $q->where('student_id', $userStuId);
-                    if ($userEmail) $q->orWhere('student_id', $userEmail);
-                    if ($userName)  $q->orWhere('student_name', $userName);
-                })->where(function ($q) {
-                    $q->where('status', '!=', 'Cancelled')
-                      ->orWhere('updated_at', '>=', now()->subMinutes(10));
-                })->with('activeTicket')->orderBy('created_at', 'desc')->take(20)->get();
+            // Student storefront scope: strictly filter by the verified OnePass student_id only
+            if ($isOnepassVerified && !empty($studentUser['student_id'])) {
+                $reservations = Reservation::where('student_id', $studentUser['student_id'])
+                    ->where(function ($q) {
+                        $q->where('status', '!=', 'Cancelled')
+                          ->orWhere('updated_at', '>=', now()->subMinutes(10));
+                    })->with('activeTicket')->orderBy('created_at', 'desc')->take(20)->get();
             } else {
                 $reservations = collect([]);
             }
@@ -2623,19 +2685,12 @@ class MerchController extends Controller
 
         // Specific tracked reservation if student is tracking an order
         $trackedReservation = null;
-        if (!empty($trackingCode)) {
+        if (!empty($trackingCode) && ($scope === 'admin' || $isOnepassVerified)) {
             $trackedReservation = Reservation::where('ref_code', $trackingCode);
 
-            // If regular student, ensure they can only track their own order
-            if ($scope !== 'admin' && $studentUser) {
-                $userStuId = $studentUser['student_id'] ?? '';
-                $userEmail = $studentUser['email'] ?? '';
-                $userName  = $studentUser['name'] ?? '';
-                $trackedReservation = $trackedReservation->where(function ($q) use ($userStuId, $userEmail, $userName) {
-                    if ($userStuId) $q->where('student_id', $userStuId);
-                    if ($userEmail) $q->orWhere('student_id', $userEmail);
-                    if ($userName)  $q->orWhere('student_name', $userName);
-                });
+            // Students can only track their own order; guests get nothing.
+            if ($scope !== 'admin') {
+                $trackedReservation = $trackedReservation->where('student_id', $studentUser['student_id'] ?? '');
             }
             $trackedReservation = $trackedReservation->first();
         }
@@ -2644,7 +2699,13 @@ class MerchController extends Controller
         $activeTicketId = $request->query('ticket_id');
         $activeTicket = null;
         if (!empty($activeTicketId)) {
-            $activeTicket = SupportTicket::with('messages')->find($activeTicketId);
+            $candidate = SupportTicket::with('messages')->find($activeTicketId);
+            $isOwner = $isOnepassVerified
+                && $candidate
+                && (string) $candidate->student_id === (string) ($studentUser['student_id'] ?? '');
+            if ($candidate && ($scope === 'admin' || $isOwner)) {
+                $activeTicket = $candidate;
+            }
         }
 
         if ($scope === 'admin') {
@@ -2654,22 +2715,13 @@ class MerchController extends Controller
             $readyCount   = Reservation::where('status', 'Ready for Pickup')->count();
             $claimedCount = Reservation::where('status', 'Claimed')->count();
         } else {
-            // Student storefront scope: return student's own tickets in real-time
-            if ($studentUser) {
-                $userStuId = $studentUser['student_id'] ?? '';
-                $userName  = $studentUser['name'] ?? '';
-                $userEmail = $studentUser['email'] ?? '';
+            // Student storefront scope: return only the verified OnePass student's own tickets
+            if ($isOnepassVerified && !empty($studentUser['student_id'])) {
                 $supportTickets = SupportTicket::with(['messages', 'reservation'])
-                    ->where(function ($q) use ($userStuId, $userName, $userEmail) {
-                        if ($userStuId) $q->where('student_id', $userStuId);
-                        if ($userName)  $q->orWhere('student_name', $userName);
-                        if ($userEmail) $q->orWhere('student_id', $userEmail);
-                    })->orderBy('created_at', 'desc')->take(10)->get();
-                $openTicketsCount = SupportTicket::where(function ($q) use ($userStuId, $userName, $userEmail) {
-                    if ($userStuId) $q->where('student_id', $userStuId);
-                    if ($userName)  $q->orWhere('student_name', $userName);
-                    if ($userEmail) $q->orWhere('student_id', $userEmail);
-                })->whereIn('status', ['Open', 'In Progress'])->count();
+                    ->where('student_id', $studentUser['student_id'])
+                    ->orderBy('created_at', 'desc')->take(10)->get();
+                $openTicketsCount = SupportTicket::where('student_id', $studentUser['student_id'])
+                    ->whereIn('status', ['Open', 'In Progress'])->count();
             } else {
                 $supportTickets = collect([]);
                 $openTicketsCount = 0;
@@ -2733,13 +2785,13 @@ class MerchController extends Controller
                 'total_stock'      => $totalStockUnits,
                 'total_sold'       => $totalSoldUnits,
                 'total_reserved'   => $totalReservedUnits,
-                'total_revenue'    => $totalRevenue,
+                'total_revenue'    => $scope === 'admin' ? $totalRevenue : null,
                 'pending_count'    => $pendingCount,
                 'ready_count'      => $readyCount,
                 'claimed_count'    => $claimedCount,
                 'category_stats'   => $categoryStats,
             ]
-        ]);
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
 
     /**
@@ -2751,7 +2803,7 @@ class MerchController extends Controller
         $userEmail = strtolower(trim($studentUser['email'] ?? ''));
         $adminUser = $userEmail ? SystemUser::whereRaw('LOWER(TRIM(email)) = ?', [$userEmail])->first() : null;
 
-        $operatorCode = $adminUser->user_code ?? $studentUser['student_id'] ?? '251505';
+        $operatorCode = $adminUser->user_code ?? $studentUser['student_id'] ?? 'ADMIN';
         $operatorName = $adminUser->name ?? $studentUser['name'] ?? 'Administrator';
 
         try {
@@ -2792,7 +2844,7 @@ class MerchController extends Controller
 
         $studentUser = session('student_user');
         $adminName = $studentUser['name'] ?? 'ICS Admin';
-        $adminCode = $studentUser['student_id'] ?? session('admin_user.user_code') ?? '251505';
+        $adminCode = $studentUser['student_id'] ?? session('admin_user.user_code') ?? 'ADMIN';
 
         // Purge existing activity logs
         ActivityLog::truncate();
@@ -2835,6 +2887,9 @@ class MerchController extends Controller
      */
     public function snoozeStudent(Request $request, $id)
     {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
         $student = \App\Models\Student::findOrFail($id);
         $hours = intval($request->input('hours', 24));
         if ($hours <= 0) $hours = 24;
@@ -2869,6 +2924,9 @@ class MerchController extends Controller
      */
     public function banStudent(Request $request, $id)
     {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
         $student = \App\Models\Student::findOrFail($id);
         $reason = $request->input('reason', 'Policy violation / spamming');
 
@@ -2901,6 +2959,9 @@ class MerchController extends Controller
      */
     public function unbanStudent(Request $request, $id)
     {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
         $student = \App\Models\Student::findOrFail($id);
 
         $student->status = 'Enrolled';
@@ -2929,9 +2990,43 @@ class MerchController extends Controller
     }
 
     /**
+     * MODERATION: Approve a pending student so they can order
+     */
+    public function approveStudent(Request $request, $id)
+    {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
+
+        $student = \App\Models\Student::findOrFail($id);
+        $student->status = 'Enrolled';
+        $student->snoozed_until = null;
+        $student->ban_reason = null;
+        $student->save();
+
+        $adminUser = session('student_user');
+        $adminName = $adminUser['name'] ?? 'ICS Officer';
+        $adminCode = $adminUser['student_id'] ?? ($adminUser['email'] ?? 'ADMIN');
+
+        ActivityLog::record(
+            'UPDATE',
+            'Student [' . $student->name . ' (' . $student->student_id . ')] was APPROVED for ordering by ' . $adminName,
+            $adminCode,
+            $adminName,
+            'User Moderation'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student ' . $student->name . ' is now approved and can place orders.',
+            'student' => $student,
+        ]);
+    }
+
+    /**
      * Fetch avatar from Supabase Auth user metadata
      */
-    protected function fetchAvatarFromSupabase($email = null, $studentId = null, $name = null): ?string
+    protected function fetchAvatarFromSupabase($email = null, $studentId = null): ?string
     {
         $supabaseUrl = rtrim(config('services.supabase.url', ''), '/');
         $serviceKey = config('services.supabase.service_role_key');
@@ -2949,12 +3044,10 @@ class MerchController extends Controller
                     $uEmail = strtolower($u['email'] ?? '');
                     $meta = $u['user_metadata'] ?? [];
                     $mStuId = $meta['student_id'] ?? '';
-                    $mName = strtolower($meta['name'] ?? '');
 
                     $matched = false;
                     if ($email && strtolower($email) === $uEmail) $matched = true;
                     if ($studentId && (string)$studentId === (string)$mStuId) $matched = true;
-                    if ($name && $mName && (strtolower($name) === $mName || str_contains($mName, strtolower($name)))) $matched = true;
 
                     if ($matched && !empty($meta['avatar'])) {
                         return $meta['avatar'];

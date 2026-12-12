@@ -70,7 +70,6 @@ class Student extends Model
             $other = self::where(function ($q) {
                 if ($this->student_id) $q->where('student_id', $this->student_id);
                 if ($this->email) $q->orWhere('email', $this->email);
-                if ($this->name) $q->orWhere('name', $this->name);
             })->whereNotNull('avatar')->where('avatar', '!=', '')->first();
 
             if ($other && !empty($other->avatar)) {

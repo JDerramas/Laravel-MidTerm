@@ -64,9 +64,13 @@ class PaymentSandboxController extends Controller
     {
         $student = $request->session()->get('student_user');
         abort_unless(!empty($student['student_id']), 401, 'Please sign in before paying.');
+        abort_unless(($student['onepass_authenticated'] ?? false) === true, 401, 'Please sign in with OnePass before paying.');
         abort_unless(self::onlinePaymentAvailable(), 503, 'Online payments are currently unavailable. Please choose cash on pickup.');
         $studentRecord = \App\Models\Student::where('student_id', $student['student_id'])->first();
-        abort_if($studentRecord && $studentRecord->isBanned(), 403, 'This account cannot make reservations. Please contact the ICS council.');
+        abort_unless($studentRecord, 403, 'Student record not found. Please sign in again.');
+        abort_if($studentRecord->isBanned(), 403, 'This account cannot make reservations. Please contact the ICS council.');
+        abort_if($studentRecord->isSnoozed(), 403, 'Your account is temporarily snoozed. Ordering is locked for now.');
+        abort_unless($studentRecord->status === 'Enrolled', 403, 'Your account is pending admin approval. Ordering is locked for now.');
         $validated = $request->validate(['method' => 'required|in:GCash Online,Maya Online,Debit/Credit Card', 'items' => 'required|array|min:1|max:100']);
         $quote = $cart->quote($validated['items']);
         $token = 'pay_'.Str::random(32);

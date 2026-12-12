@@ -13,47 +13,62 @@ use Illuminate\Support\Facades\Log;
 class PersistentStudentDeviceSession
 {
     const COOKIE_NAME = 'ics_device_auth_token';
-    const INACTIVITY_TIMEOUT_MINUTES = 60; // 1-hour auto-logout rule for inactivity
+    const INACTIVITY_TIMEOUT_MINUTES = 60;
 
-    /**
-     * Handle an incoming request.
-     * Keeps student logged in seamlessly on the same device/browser across refreshes.
-     * Enforces automatic session expiration after 1 hour of inactivity.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $now = now()->timestamp;
 
-        // 1. Check if user already has an active session
         if ($request->session()->has('student_user')) {
             $lastActivity = $request->session()->get('student_last_activity', $now);
             $minutesInactive = ($now - $lastActivity) / 60;
+            $sessionStudent = $request->session()->get('student_user');
 
-            // Inactive for 60+ minutes: auto logout and wipe device remember token
+            // A restored session is valid only when it came from a verified OnePass login.
+            if (is_array($sessionStudent) && ($sessionStudent['onepass_authenticated'] ?? false) !== true) {
+                $request->session()->forget(['student_user', 'student_last_activity', 'admin_audit_logged']);
+                cookie()->queue(cookie()->forget(self::COOKIE_NAME));
+            }
+
             if ($minutesInactive >= self::INACTIVITY_TIMEOUT_MINUTES) {
                 $request->session()->forget(['student_user', 'student_last_activity', 'admin_audit_logged']);
                 cookie()->queue(cookie()->forget(self::COOKIE_NAME));
             } else {
-                // Update active timestamp and keep device token fresh
                 $request->session()->put('student_last_activity', $now);
                 $studentUser = $request->session()->get('student_user');
-                if ($studentUser && empty($studentUser['avatar'])) {
-                    $stuIdent = $studentUser['student_id'] ?? $studentUser['email'] ?? null;
-                    if ($stuIdent) {
-                        $matchedStu = Student::where(function($q) use ($stuIdent) {
-                            $q->where('student_id', $stuIdent)->orWhere('email', $stuIdent);
-                        })->whereNotNull('avatar')->where('avatar', '!=', '')->first();
-                        if ($matchedStu && !empty($matchedStu->avatar)) {
-                            $studentUser['avatar'] = $matchedStu->avatar;
+
+                // Re-check moderation on every request so a ban takes effect immediately.
+                if (is_array($studentUser) && ($studentUser['role'] ?? 'Student') !== 'Admin') {
+                    $identifier = $studentUser['student_id'] ?? null;
+                    if ($identifier) {
+                        $liveStudent = Student::where('student_id', $identifier)->first();
+
+                        if ($liveStudent) {
+                            if ($liveStudent->isBanned()) {
+                                $request->session()->forget(['student_user', 'student_last_activity', 'admin_audit_logged']);
+                                cookie()->queue(cookie()->forget(self::COOKIE_NAME));
+                                return $next($request);
+                            }
+
+                            $liveStatus = $liveStudent->status ?: 'Pending';
+                            if ($liveStatus === 'Snoozed' && !$liveStudent->isSnoozed()) {
+                                $liveStatus = 'Enrolled';
+                            }
+
+                            $studentUser['status'] = $liveStatus;
+                            $studentUser['snoozed_until'] = $liveStudent->snoozed_until
+                                ? $liveStudent->snoozed_until->toDateTimeString()
+                                : null;
                             $request->session()->put('student_user', $studentUser);
                         }
                     }
                 }
-                $this->queueDeviceCookie($studentUser, $now);
+
+                if (is_array($studentUser)) {
+                    $this->queueDeviceCookie($studentUser, $now);
+                }
             }
         } else {
-            // 2. User has no active session in PHP memory (e.g. browser refresh, cold restart, container spin-up)
-            // Restore from secure persistent device cookie if within 1 hour
             $deviceToken = $request->cookie(self::COOKIE_NAME);
             if ($deviceToken) {
                 try {
@@ -62,28 +77,33 @@ class PersistentStudentDeviceSession
                         $tokenTimestamp = $payload['timestamp'] ?? 0;
                         $minutesInactive = ($now - $tokenTimestamp) / 60;
 
-                        if ($minutesInactive < self::INACTIVITY_TIMEOUT_MINUTES) {
+                        $onepassVerified = ($payload['onepass_authenticated'] ?? false) === true;
+
+                        if (!$onepassVerified) {
+                            cookie()->queue(cookie()->forget(self::COOKIE_NAME));
+                        } elseif ($minutesInactive < self::INACTIVITY_TIMEOUT_MINUTES) {
                             $identifier = $payload['identifier'];
 
-                            // Attempt matching from Student model, prioritizing non-empty avatar
                             $student = Student::where('student_id', $identifier)
-                                ->orWhere('email', $identifier)
                                 ->orderByRaw("CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 0 ELSE 1 END")
                                 ->first();
 
                             if ($student) {
-                                $profile = $student->toProfileArray();
-                                if (($payload['onepass_authenticated'] ?? false) === true) {
-                                    $profile['onepass_authenticated'] = true;
+                                if ($student->isBanned()) {
+                                    cookie()->queue(cookie()->forget(self::COOKIE_NAME));
+                                    return $next($request);
                                 }
+
+                                $profile = $student->toProfileArray();
+                                if (($profile['status'] ?? '') === 'Snoozed' && !$student->isSnoozed()) {
+                                    $profile['status'] = 'Enrolled';
+                                }
+                                $profile['onepass_authenticated'] = true;
                                 $request->session()->put('student_user', $profile);
                                 $request->session()->put('student_last_activity', $now);
                                 $this->queueDeviceCookie($profile, $now);
                             } else {
-                                // Fallback: Check SystemUser (Admin accounts)
-                                $sysUser = SystemUser::where('user_code', $identifier)
-                                    ->orWhere('email', $identifier)
-                                    ->first();
+                                $sysUser = SystemUser::where('user_code', $identifier)->first();
 
                                 if ($sysUser && $sysUser->status === 'Active') {
                                     $profile = [
@@ -91,13 +111,14 @@ class PersistentStudentDeviceSession
                                         'student_id'   => $sysUser->user_code,
                                         'email'        => $sysUser->email,
                                         'role'         => $sysUser->role,
+                                        'status'       => 'Enrolled',
                                         'department'   => 'Integrated Computer Society (ICS)',
                                         'section'      => 'Faculty/Admin',
                                         'year_level'   => 'Admin',
                                         'initials'     => strtoupper(substr($sysUser->name, 0, 2)),
                                         'verified_at'  => now()->toDateTimeString(),
                                         'provider'     => 'ICS System Admin',
-                                        'onepass_authenticated' => (($payload['onepass_authenticated'] ?? false) === true),
+                                        'onepass_authenticated' => true,
                                     ];
                                     $request->session()->put('student_user', $profile);
                                     $request->session()->put('student_last_activity', $now);
@@ -105,7 +126,6 @@ class PersistentStudentDeviceSession
                                 }
                             }
                         } else {
-                            // Expired after 1 hour of inactivity
                             cookie()->queue(cookie()->forget(self::COOKIE_NAME));
                         }
                     }
@@ -118,9 +138,6 @@ class PersistentStudentDeviceSession
         return $next($request);
     }
 
-    /**
-     * Queues an encrypted persistent device cookie valid for 60 minutes
-     */
     protected function queueDeviceCookie($user, $timestamp)
     {
         if (empty($user)) return;
@@ -142,7 +159,7 @@ class PersistentStudentDeviceSession
             '/',
             null,
             request()->isSecure(),
-            true, // httpOnly
+            true,
             false,
             'lax'
         ));

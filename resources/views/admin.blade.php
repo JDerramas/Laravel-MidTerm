@@ -6,6 +6,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="ICS Integrated Computer Society Admin Console for inventory management, pickup queues, and live student support.">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script>
+    (function () {
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      const token = meta ? meta.getAttribute('content') : '';
+      if (!token || window.__icsCsrfWrapped) return;
+      window.__icsCsrfWrapped = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        init = init || {};
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const method = String(init.method || (input && input.method) || 'GET').toUpperCase();
+        const sameOrigin = !/^https?:\/\//i.test(url) || url.indexOf(window.location.origin) === 0;
+        if (sameOrigin && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+          const headers = new Headers(init.headers || {});
+          if (!headers.has('X-CSRF-TOKEN')) headers.set('X-CSRF-TOKEN', token);
+          init.headers = headers;
+          init.credentials = init.credentials || 'same-origin';
+        }
+        return origFetch(input, init);
+      };
+    })();
+  </script>
   <title>ICS Admin Console | Apparel & Merch Reservation System</title>
 
   <link rel="dns-prefetch" href="//fonts.googleapis.com">
@@ -1348,7 +1370,7 @@
                         <!-- Delete Button: Only appears when reservation is finished (Claimed or Cancelled) -->
                         <button
                           type="button"
-                          onclick="event.stopPropagation(); icsApp.deleteReservation('{{ $r->id }}', '{{ $r->ref_code }}')"
+                          onclick="event.stopPropagation(); icsApp.deleteReservation({{ (int) $r->id }})"
                           class="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 transition flex items-center gap-1 shadow-sm cursor-pointer"
                           title="Permanently delete finished reservation from database">
                           <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2182,6 +2204,12 @@
                           Warnings: <strong class="text-amber-200">{{ $s->warning_count ?? 1 }}</strong>
                           @if($s->snoozed_until) &bull; {{ $s->snoozed_until->diffForHumans() }} @endif
                         </span>
+                        @elseif($s->status === 'Pending')
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-950 text-blue-300 border border-blue-800 flex items-center gap-1.5 w-fit">
+                          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                          <span>Pending Approval</span>
+                        </span>
+                        <span class="block text-[10px] text-blue-300/80 mt-1">Verified by OnePass - waiting for officer approval</span>
                         @else
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1.5 w-fit">
                           <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
@@ -2194,7 +2222,16 @@
                       </td>
                       <td class="py-3.5 px-4 text-right whitespace-nowrap">
                         <div class="flex items-center justify-end gap-1.5">
-                          @if($s->status === 'Banned' || (method_exists($s, 'isBanned') && $s->isBanned()))
+                          @if($s->status === 'Pending')
+                          <button
+                            type="button"
+                            onclick="icsApp.approveStudent({{ $s->id }}, '{{ addslashes($s->name) }}')"
+                            class="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-bold transition border border-emerald-700 flex items-center gap-1.5 cursor-pointer shadow-sm"
+                            title="Approve this OnePass-verified account so the student can order">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span>Approve</span>
+                          </button>
+                          @elseif($s->status === 'Banned' || (method_exists($s, 'isBanned') && $s->isBanned()))
                           <!-- Unban Button: ONLY shown when student is BANNED -->
                           <button
                             type="button"
@@ -5249,11 +5286,11 @@
           const el = document.createElement('div');
           el.className = 'flex items-center gap-3 p-3 rounded-2xl bg-slate-950/80 border border-slate-800';
           el.innerHTML = `
-            <img src="{{ asset('') }}${item.imageSrc}" alt="${item.productName}" class="w-14 h-14 rounded-xl object-cover border border-slate-800 flex-shrink-0">
+            <img src="{{ asset('') }}${this.escapeHtml(item.imageSrc)}" alt="${this.escapeHtml(item.productName)}" class="w-14 h-14 rounded-xl object-cover border border-slate-800 flex-shrink-0">
             <div class="flex-1 min-w-0">
-              <h4 class="text-xs font-bold text-white truncate">${item.productName}</h4>
+              <h4 class="text-xs font-bold text-white truncate">${this.escapeHtml(item.productName)}</h4>
               <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono mt-0.5">
-                <span class="text-ics-gold font-bold">Size: ${item.size}</span>
+                <span class="text-ics-gold font-bold">Size: ${this.escapeHtml(item.size)}</span>
                 <span>₱${item.price.toFixed(2)}</span>
               </div>
               <div class="flex items-center justify-between mt-2">
@@ -6437,7 +6474,7 @@
         if (match) {
           if (feedbackEl) {
             feedbackEl.className = 'text-[10px] mt-1 text-emerald-400 font-bold flex items-center gap-1';
-            feedbackEl.innerHTML = `Verified Student in Database: <span class="text-white">${match.name}</span> (${match.student_id})`;
+            feedbackEl.innerHTML = `Verified Student in Database: <span class="text-white">${this.escapeHtml(match.name)}</span> (${this.escapeHtml(match.student_id)})`;
           }
           const codeInput = document.getElementById('crud-user-code');
           const nameInput = document.getElementById('crud-user-name');
@@ -6691,7 +6728,9 @@
         }
       }
 
-      async deleteReservation(id, refCode) {
+      async deleteReservation(id) {
+        const targetRecord = (this.reservations || []).find(r => String(r.id) === String(id)) || {};
+        const refCode = targetRecord.ref_code || id;
         if (!confirm(`Are you sure you want to permanently delete reservation [${refCode}]?\n\nThis will remove the reservation and related tickets permanently from the database and UI. This action cannot be undone.`)) {
           return;
         }
@@ -6716,7 +6755,7 @@
             this.reservations = (this.reservations || []).filter(r => r.id != id && r.ref_code !== refCode);
 
             // 2. Animate and remove card from DOM immediately
-            const card = document.querySelector(`[data-ref="${refCode}"]`);
+            const card = document.querySelector(`[data-id="${id}"]`);
             if (card) {
               card.style.transition = 'all 0.3s ease';
               card.style.opacity = '0';
@@ -7414,7 +7453,7 @@
 
         if (imgContainer) {
           if (productData.image_path) {
-            imgContainer.innerHTML = `<img src="${productData.image_path}" class="w-full h-full object-cover">`;
+            imgContainer.innerHTML = `<img src="${this.escapeHtml(productData.image_path)}" class="w-full h-full object-cover">`;
           } else {
             imgContainer.innerHTML = `<svg aria-hidden="true" class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>`;
           }
@@ -7449,6 +7488,7 @@
             `;
           } else {
             buyers.forEach((b) => {
+              const esc = this.escapeHtml.bind(this);
               const tr = document.createElement('tr');
               tr.className = 'hover:bg-slate-800/40 transition';
 
@@ -7457,18 +7497,18 @@
               else if (b.status === 'Ready for Pickup') statusBadge = 'bg-blue-950 text-blue-300 border border-blue-800';
 
               tr.innerHTML = `
-                <td class="py-2.5 px-3 font-mono font-bold text-cyan-300 whitespace-nowrap">${b.student_id || 'N/A'}</td>
-                <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">${b.student_name || 'N/A'}</td>
-                <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap text-[11px]">${b.department || 'ICS'} - ${b.year_level || ''}</td>
-                <td class="py-2.5 px-3 text-center font-mono font-bold text-white">${b.quantity || 1}</td>
-                <td class="py-2.5 px-3 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 text-[10px]">${b.size || 'Standard'}</span></td>
+                <td class="py-2.5 px-3 font-mono font-bold text-cyan-300 whitespace-nowrap">${esc(b.student_id || 'N/A')}</td>
+                <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">${esc(b.student_name || 'N/A')}</td>
+                <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap text-[11px]">${esc(b.department || 'ICS')} - ${esc(b.year_level || '')}</td>
+                <td class="py-2.5 px-3 text-center font-mono font-bold text-white">${esc(b.quantity || 1)}</td>
+                <td class="py-2.5 px-3 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 text-[10px]">${esc(b.size || 'Standard')}</span></td>
                 <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-bold">₱${Number(b.subtotal || b.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                <td class="py-2.5 px-3 font-mono text-slate-400 text-[10px] whitespace-nowrap">${b.created_at || b.ordered_display || 'N/A'}</td>
-                <td class="py-2.5 px-3 font-mono text-slate-300 text-[10px] whitespace-nowrap">${b.claimed_at || b.claimed_display || (b.status === 'Claimed' ? 'Claimed' : 'Pending')}</td>
+                <td class="py-2.5 px-3 font-mono text-slate-400 text-[10px] whitespace-nowrap">${esc(b.created_at || b.ordered_display || 'N/A')}</td>
+                <td class="py-2.5 px-3 font-mono text-slate-300 text-[10px] whitespace-nowrap">${esc(b.claimed_at || b.claimed_display || (b.status === 'Claimed' ? 'Claimed' : 'Pending'))}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-mono ${statusBadge}">${b.status || 'Pending'}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono ${statusBadge}">${esc(b.status || 'Pending')}</span>
                 </td>
-                <td class="py-2.5 px-3 font-mono text-[10px] text-slate-400 whitespace-nowrap">${b.ref_code || ''}</td>
+                <td class="py-2.5 px-3 font-mono text-[10px] text-slate-400 whitespace-nowrap">${esc(b.ref_code || '')}</td>
               `;
               tbody.appendChild(tr);
             });
@@ -7812,8 +7852,8 @@
               itemsHtml = c.items.map(it => {
                 const qty = it.quantity || 1;
                 const name = it.productName || it.name || it.productId || 'Item';
-                const size = it.size ? `<span class="text-ics-gold font-bold">(${it.size})</span>` : '';
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 text-[11px] text-slate-200 border border-slate-700"><strong class="text-white">${qty}x</strong> <span>${name}</span> ${size}</span>`;
+                const size = it.size ? `<span class="text-ics-gold font-bold">(${esc(it.size)})</span>` : '';
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 text-[11px] text-slate-200 border border-slate-700"><strong class="text-white">${esc(qty)}x</strong> <span>${esc(name)}</span> ${size}</span>`;
               }).join('');
             } else {
               itemsHtml = '<span class="text-slate-500">N/A</span>';
@@ -7830,30 +7870,31 @@
             }) : 'N/A');
 
             const officer = c.claimed_by || 'J. Derramas (ICS Officer)';
+            const esc = this.escapeHtml.bind(this);
 
             return `
               <tr class="hover:bg-slate-800/40 transition cursor-pointer claimed-ledger-row"
-                  data-id="${c.id}"
-                  data-ref="${(c.ref_code || '').toLowerCase()}"
-                  data-name="${(c.student_name || '').toLowerCase()}"
-                  data-stuid="${(c.student_id || '').toLowerCase()}"
-                  onclick="icsApp.toggleClaimedRowSelect(event, '${c.id}')">
+                  data-id="${esc(c.id)}"
+                  data-ref="${esc((c.ref_code || '').toLowerCase())}"
+                  data-name="${esc((c.student_name || '').toLowerCase())}"
+                  data-stuid="${esc((c.student_id || '').toLowerCase())}"
+                  onclick="icsApp.toggleClaimedRowSelect(event, '${esc(c.id)}')">
                 <td class="py-3 px-3 text-center" onclick="event.stopPropagation()">
                   <input type="checkbox" class="claimed-row-checkbox rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-0 cursor-pointer" value="${c.id}" onchange="icsApp.onClaimedRowCheckboxChange()">
                 </td>
-                <td class="py-3 px-3 font-mono font-bold text-cyan-300 whitespace-nowrap bg-cyan-950/20 border-r border-slate-800/60">${c.student_id || ''}</td>
-                <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${c.student_name || ''}</td>
+                <td class="py-3 px-3 font-mono font-bold text-cyan-300 whitespace-nowrap bg-cyan-950/20 border-r border-slate-800/60">${esc(c.student_id || '')}</td>
+                <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${esc(c.student_name || '')}</td>
                 <td class="py-3 px-3"><div class="flex flex-wrap gap-1 max-w-xs">${itemsHtml}</div></td>
                 <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap">₱${Number(c.total_amount || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 <td class="py-3 px-3 font-mono text-slate-400 text-[11px] whitespace-nowrap">${createdDate}</td>
                 <td class="py-3 px-3 font-mono text-emerald-400 font-bold text-[11px] whitespace-nowrap bg-emerald-950/20 border-l border-slate-800/60">${claimedDate}</td>
-                <td class="py-3 px-3 font-mono font-bold text-ics-gold whitespace-nowrap">${c.ref_code || ''}</td>
-                <td class="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">${c.department || 'ICS'} (${c.year_level || 'N/A'})</td>
+                <td class="py-3 px-3 font-mono font-bold text-ics-gold whitespace-nowrap">${esc(c.ref_code || '')}</td>
+                <td class="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">${esc(c.department || 'ICS')} (${esc(c.year_level || 'N/A')})</td>
                 <td class="py-3 px-3 whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">${c.payment_status || 'Paid'}</span>
-                  <div class="text-[9px] text-slate-400 font-mono mt-0.5">${c.payment_method || 'Cash on Pickup'}</div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">${esc(c.payment_status || 'Paid')}</span>
+                  <div class="text-[9px] text-slate-400 font-mono mt-0.5">${esc(c.payment_method || 'Cash on Pickup')}</div>
                 </td>
-                <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">${officer}</td>
+                <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">${esc(officer)}</td>
                 <td class="py-3 px-3">${this.renderBuyerIpBlock(c)}</td>
               </tr>
             `;
@@ -7863,13 +7904,14 @@
         // 2. Render Reports Card 2 Table
         if (tbodyReports) {
           tbodyReports.innerHTML = list.map(c => {
+            const esc = this.escapeHtml.bind(this);
             let itemsHtml = '';
             if (Array.isArray(c.items)) {
               itemsHtml = c.items.map(it => {
                 const qty = it.quantity || 1;
                 const name = it.productName || it.name || it.productId || 'Item';
-                const size = it.size ? `<span class="text-ics-gold font-bold">(${it.size})</span>` : '';
-                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200 border border-slate-700"><strong>${qty}x</strong> <span>${name}</span> ${size}</span>`;
+                const size = it.size ? `<span class="text-ics-gold font-bold">(${esc(it.size)})</span>` : '';
+                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200 border border-slate-700"><strong>${esc(qty)}x</strong> <span>${esc(name)}</span> ${size}</span>`;
               }).join('');
             } else {
               itemsHtml = '<span class="text-slate-500">N/A</span>';
@@ -7886,25 +7928,26 @@
             }) : 'N/A');
 
             const officer = c.claimed_by || 'J. Derramas (ICS Officer)';
+            const esc = this.escapeHtml.bind(this);
 
             return `
               <tr class="hover:bg-slate-800/40 transition claimed-ledger-row"
-                  data-ref="${(c.ref_code || '').toLowerCase()}"
-                  data-name="${(c.student_name || '').toLowerCase()}"
-                  data-stuid="${(c.student_id || '').toLowerCase()}">
-                <td class="py-3 px-3 font-mono font-bold text-ics-gold">${c.ref_code || ''}</td>
-                <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${c.student_name || ''}</td>
-                <td class="py-3 px-3 font-mono text-slate-300 whitespace-nowrap">${c.student_id || ''}</td>
-                <td class="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">${c.department || 'ICS'} (${c.year_level || 'N/A'})</td>
+                  data-ref="${esc((c.ref_code || '').toLowerCase())}"
+                  data-name="${esc((c.student_name || '').toLowerCase())}"
+                  data-stuid="${esc((c.student_id || '').toLowerCase())}">
+                <td class="py-3 px-3 font-mono font-bold text-ics-gold">${esc(c.ref_code || '')}</td>
+                <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${esc(c.student_name || '')}</td>
+                <td class="py-3 px-3 font-mono text-slate-300 whitespace-nowrap">${esc(c.student_id || '')}</td>
+                <td class="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">${esc(c.department || 'ICS')} (${esc(c.year_level || 'N/A')})</td>
                 <td class="py-3 px-3 font-mono text-slate-400 text-[11px] whitespace-nowrap">${createdDate}</td>
                 <td class="py-3 px-3 font-mono text-emerald-400 font-semibold text-[11px] whitespace-nowrap">${claimedDate}</td>
                 <td class="py-3 px-3"><div class="flex flex-wrap gap-1 max-w-xs">${itemsHtml}</div></td>
                 <td class="py-3 px-3 text-right font-mono font-bold text-white whitespace-nowrap">₱${Number(c.total_amount || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 <td class="py-3 px-3 whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">${c.payment_status || 'Paid'}</span>
-                  <div class="text-[9px] text-slate-400 font-mono mt-0.5">${c.payment_method || 'Cash on Pickup'}</div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">${esc(c.payment_status || 'Paid')}</span>
+                  <div class="text-[9px] text-slate-400 font-mono mt-0.5">${esc(c.payment_method || 'Cash on Pickup')}</div>
                 </td>
-                <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">${officer}</td>
+                <td class="py-3 px-3 text-slate-300 text-[11px] font-mono whitespace-nowrap">${esc(officer)}</td>
                 <td class="py-3 px-3">${this.renderBuyerIpBlock(c)}</td>
               </tr>
             `;
@@ -7974,11 +8017,11 @@
           }) : 'Recently';
 
           tr.innerHTML = `
-            <td class="py-2 px-3 font-mono text-ics-gold font-bold">${log.user_code || '251505'}</td>
+            <td class="py-2 px-3 font-mono text-ics-gold font-bold">${this.escapeHtml(log.user_code || '251505')}</td>
             <td class="py-2 px-3">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono ${badgeClass}">${act}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono ${badgeClass}">${this.escapeHtml(act)}</span>
             </td>
-            <td class="py-2 px-3">${log.activity || ''}</td>
+            <td class="py-2 px-3">${this.escapeHtml(log.activity || '')}</td>
             <td class="py-2 px-3 font-mono text-slate-400 text-[11px]">${createdDate}</td>
           `;
           tbody.appendChild(tr);
@@ -8137,7 +8180,7 @@
         toast.innerHTML = `
           <div class="flex items-center gap-2.5">
             ${icons[type] || icons.info}
-            <span class="leading-snug">${message}</span>
+            <span class="leading-snug">${this.escapeHtml(message)}</span>
           </div>
           <button type="button" onclick="event.stopPropagation(); this.closest('div').remove()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition flex-shrink-0" title="Dismiss">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -8212,6 +8255,7 @@
         }
 
         filtered.forEach(t => {
+          const esc = this.escapeHtml.bind(this);
           const isActive = this.activeAdminTicketId === t.id;
           const card = document.createElement('div');
           card.onclick = () => this.selectAdminTicket(t.id);
@@ -8231,18 +8275,18 @@
 
           card.innerHTML = `
             <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-mono font-bold text-ics-gold text-[11px]">${t.ticket_code}</span>
-              <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${statusBadgeBg} border">${t.status}</span>
+              <span class="font-mono font-bold text-ics-gold text-[11px]">${esc(t.ticket_code)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${statusBadgeBg} border">${esc(t.status)}</span>
             </div>
-            <p class="font-bold text-white text-xs leading-tight">${t.student_name}</p>
-            <p class="text-[10px] text-slate-400 font-mono mt-0.5">${t.student_id} ${t.reservation_ref ? `<span class="text-blue-400 font-bold ml-1">Ref: ${t.reservation_ref}</span>` : ''}</p>
+            <p class="font-bold text-white text-xs leading-tight">${esc(t.student_name)}</p>
+            <p class="text-[10px] text-slate-400 font-mono mt-0.5">${esc(t.student_id)} ${t.reservation_ref ? `<span class="text-blue-400 font-bold ml-1">Ref: ${esc(t.reservation_ref)}</span>` : ''}</p>
             <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800/60 text-[10px]">
-              <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${reasonBadgeBg} border">${t.reason}</span>
+              <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${reasonBadgeBg} border">${esc(t.reason)}</span>
               <div class="flex items-center gap-2">
                 ${t.status === 'Resolved' ? `
                   <button 
                     type="button"
-                    onclick="event.stopPropagation(); icsApp.adminDeleteTicket(${t.id}, '${t.ticket_code}')"
+                    onclick="event.stopPropagation(); icsApp.adminDeleteTicket(${t.id})"
                     class="p-1 rounded hover:bg-rose-950 text-rose-400/80 hover:text-rose-300 transition"
                     title="Delete resolved ticket">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -8476,7 +8520,7 @@
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>System Event Log</span>
             </div>
-            <p class="text-xs text-amber-100">${msg.message}</p>
+            <p class="text-xs text-amber-100">${this.escapeHtml(msg.message)}</p>
             <span class="text-[10px] text-amber-400/80 block mt-1">${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
           `;
         } else if (isAdmin) {
@@ -8484,10 +8528,10 @@
           div.innerHTML = `
             <div class="max-w-[75%] bg-emerald-800 text-white rounded-2xl rounded-tr-sm p-3 shadow-md space-y-1">
               <div class="flex items-center justify-between gap-4 text-[10px] text-emerald-200">
-                <span class="font-bold">ICS Officer (${msg.sender_name || 'Admin'})</span>
+                <span class="font-bold">ICS Officer (${this.escapeHtml(msg.sender_name || 'Admin')})</span>
                 <span>${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
               </div>
-              <p class="text-xs leading-relaxed whitespace-pre-wrap">${msg.message}</p>
+              <p class="text-xs leading-relaxed whitespace-pre-wrap">${this.escapeHtml(msg.message)}</p>
             </div>
           `;
         } else {
@@ -8495,10 +8539,10 @@
           div.innerHTML = `
             <div class="max-w-[75%] bg-slate-900 border border-slate-700 text-slate-100 rounded-2xl rounded-tl-sm p-3 shadow-md space-y-1">
               <div class="flex items-center justify-between gap-4 text-[10px] text-slate-400">
-                <span class="font-bold text-white">${msg.sender_name || 'Student'} (Student)</span>
+                <span class="font-bold text-white">${this.escapeHtml(msg.sender_name || 'Student')} (Student)</span>
                 <span class="font-mono">${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
               </div>
-              <p class="text-xs leading-relaxed whitespace-pre-wrap text-slate-200">${msg.message}</p>
+              <p class="text-xs leading-relaxed whitespace-pre-wrap text-slate-200">${this.escapeHtml(msg.message)}</p>
             </div>
           `;
         }
@@ -8660,7 +8704,7 @@
                 <span class="font-bold">ICS Officer</span>
                 <span>Just now</span>
               </div>
-              <p class="text-xs leading-relaxed whitespace-pre-wrap">${text}</p>
+              <p class="text-xs leading-relaxed whitespace-pre-wrap">${this.escapeHtml(text)}</p>
             </div>
           `;
           container.appendChild(div);
@@ -8949,6 +8993,10 @@
 
 
       async adminDeleteTicket(ticketId, ticketCode) {
+        if (!ticketCode) {
+          const match = (this.supportTickets || []).find(x => x.id === ticketId);
+          ticketCode = match ? match.ticket_code : '';
+        }
         if (!confirm(`Are you sure you want to delete resolved ticket [${ticketCode}]?\n\nAll ticket records and chat messages will be permanently deleted from the database.`)) {
           return;
         }
@@ -8993,6 +9041,25 @@
         const ticket = (this.supportTickets || []).find(t => t.id === this.activeAdminTicketId);
         if (!ticket) return;
         this.adminDeleteTicket(ticket.id, ticket.ticket_code);
+      }
+
+      async approveStudent(id, name) {
+        if (!confirm(`Approve ${name} for ordering?`)) return;
+        try {
+          const res = await fetch(`{{ url('api/students') }}/${id}/approve`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            this.showToast(data.message || 'Student approved', 'success');
+            setTimeout(() => window.location.reload(), 900);
+          } else {
+            this.showToast(data.message || 'Failed to approve student', 'error');
+          }
+        } catch (e) {
+          this.showToast('Failed to approve student', 'error');
+        }
       }
 
       escapeHtml(str) {
@@ -9298,7 +9365,7 @@
         const firstPendingIdx = this.reservations.findIndex(r => r.status === 'Pending');
 
         this.reservations.forEach((r, idx) => {
-          let card = container.querySelector(`[data-ref="${r.ref_code}"]`);
+          let card = container.querySelector(`[data-id="${r.id}"]`);
 
           // Auto-hide cancelled orders in code after 10 minutes (600,000 ms) without showing timer UI
           if (r.status === 'Cancelled') {
@@ -9460,7 +9527,7 @@
               actionsHtml += `
                 <button
                   type="button"
-                  onclick="event.stopPropagation(); icsApp.deleteReservation('${r.id}', '${r.ref_code}')"
+                  onclick="event.stopPropagation(); icsApp.deleteReservation(${Number(r.id)})"
                   class="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 transition flex items-center gap-1 shadow-sm cursor-pointer"
                   title="Permanently delete finished reservation from database">
                   <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>

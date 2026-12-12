@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\ActivityLog;
+use App\Models\Student;
+use App\Models\SystemUser;
 
 class OAuthController extends Controller
 {
@@ -15,37 +17,29 @@ class OAuthController extends Controller
      */
     public function redirect(Request $request)
     {
-        // If accessed from XAMPP Apache on localhost (not port 8000), redirect to port 8000
-        // because OnePass OAuth client registered http://127.0.0.1:8000/oauth/callback exclusively
-        if ($request->getHost() === 'localhost' && $request->getPort() != 8000) {
-            return redirect('http://127.0.0.1:8000/oauth/login');
-        }
-
         $clientId = config('services.onepass.client_id');
         $redirectUri = env('ONEPASS_REDIRECT_URI') ?: url('/oauth/callback');
         $issuerUrl = rtrim(config('services.onepass.issuer_url'), '/');
 
         $state = Str::random(40);
         session(['oauth_state' => $state]);
-        cookie()->queue('oauth_state', $state, 15);
 
         // RFC 7636 PKCE Code Verifier & S256 Challenge
         $codeVerifier = Str::random(64);
         session(['oauth_code_verifier' => $codeVerifier]);
-        cookie()->queue('oauth_code_verifier', $codeVerifier, 15);
         $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
 
         $query = http_build_query([
             'client_id'             => $clientId,
             'redirect_uri'          => $redirectUri,
             'response_type'         => 'code',
-            'scope'                 => 'openid profile email student_id avatar',
+            'scope'                 => 'openid profile email student_id',
             'state'                 => $state,
             'code_challenge'        => $codeChallenge,
             'code_challenge_method' => 'S256',
         ]);
 
-        return redirect("{$issuerUrl}/oauth/authorize?{$query}");
+        return redirect($issuerUrl . '/oauth/authorize?' . $query);
     }
 
     /**
@@ -55,7 +49,14 @@ class OAuthController extends Controller
     {
         if ($request->has('error')) {
             $errorDesc = $request->get('error_description', $request->get('error', 'Authorization was cancelled or denied.'));
-            return redirect()->route('home')->with('error', "OnePass Sign-in cancelled: {$errorDesc}");
+            return redirect()->route('home')->with('error', 'OnePass Sign-in cancelled: ' . $errorDesc);
+        }
+
+        $expectedState = (string) session('oauth_state');
+        $returnedState = (string) $request->get('state');
+        session()->forget('oauth_state');
+        if ($expectedState === '' || $returnedState === '' || !hash_equals($expectedState, $returnedState)) {
+            return redirect()->route('home')->with('error', 'Invalid or expired OnePass sign-in state. Please try again.');
         }
 
         $code = $request->get('code');
@@ -67,7 +68,15 @@ class OAuthController extends Controller
         $clientSecret = config('services.onepass.client_secret');
         $redirectUri = env('ONEPASS_REDIRECT_URI') ?: url('/oauth/callback');
         $issuerUrl = rtrim(config('services.onepass.issuer_url'), '/');
-        $codeVerifier = session('oauth_code_verifier') ?? $request->cookie('oauth_code_verifier');
+        $codeVerifier = (string) session('oauth_code_verifier');
+        session()->forget('oauth_code_verifier');
+        if ($codeVerifier === '') {
+            return redirect()->route('home')->with('error', 'OnePass sign-in session expired. Please try again.');
+        }
+        if (empty($clientId) || empty($clientSecret)) {
+            Log::error('OnePass OAuth client credentials are not configured.');
+            return redirect()->route('home')->with('error', 'OnePass sign-in is not configured. Please contact the ICS council.');
+        }
 
         try {
             // 1. Exchange authorization code for tokens (RFC 6749)
@@ -77,29 +86,24 @@ class OAuthController extends Controller
                 'redirect_uri'  => $redirectUri,
                 'client_id'     => $clientId,
                 'client_secret' => $clientSecret,
+                'code_verifier' => $codeVerifier,
             ];
 
-            if ($codeVerifier) {
-                $tokenPayload['code_verifier'] = $codeVerifier;
-            }
-
             // CRITICAL: Call ONLY the official API token endpoint (/api/oauth/token).
-            // NEVER call /oauth/token because that is a Laravel web route requiring CSRF token (causes 419 Page Expired).
+            // NEVER call /oauth/token because that is a Laravel web route requiring a CSRF token.
             // Timeout is set to 25s to accommodate Render free-tier cold boot.
-            $tokenEndpoint = "{$issuerUrl}/api/oauth/token";
+            $tokenEndpoint = $issuerUrl . '/api/oauth/token';
             $tokenResponse = null;
 
             try {
-                // Try as Form first (RFC 6749 standard)
                 $tokenResponse = Http::withHeaders(['Accept' => 'application/json'])
                     ->asForm()
                     ->timeout(25)
                     ->post($tokenEndpoint, $tokenPayload);
             } catch (\Throwable $te) {
-                Log::warning("Token request (asForm) to {$tokenEndpoint} failed: " . $te->getMessage());
+                Log::warning('Token request (asForm) to ' . $tokenEndpoint . ' failed: ' . $te->getMessage());
             }
 
-            // If not successful and wasn't a 401 client error, attempt asJson
             if (!$tokenResponse || (!$tokenResponse->successful() && $tokenResponse->status() !== 401)) {
                 try {
                     $tokenResponse = Http::withHeaders(['Accept' => 'application/json'])
@@ -107,7 +111,7 @@ class OAuthController extends Controller
                         ->timeout(25)
                         ->post($tokenEndpoint, $tokenPayload);
                 } catch (\Throwable $te) {
-                    Log::warning("Token request (asJson) to {$tokenEndpoint} failed: " . $te->getMessage());
+                    Log::warning('Token request (asJson) to ' . $tokenEndpoint . ' failed: ' . $te->getMessage());
                 }
             }
 
@@ -142,38 +146,28 @@ class OAuthController extends Controller
                 return redirect()->route('home')->with('error', 'No access token or identity token received from OnePass.');
             }
 
-            // 2. High-Performance Instant Claims Resolution (0ms local decoding of id_token JWT)
+            // 2. Resolve identity only from a trusted source.
+            //    Primary: userinfo endpoint using the access token from the token exchange.
+            //    Fallback: id_token with a verified HS256 signature plus iss/aud/exp checks.
             $userData = [];
-
-            if ($idToken && str_contains($idToken, '.')) {
-                $jwtParts = explode('.', $idToken);
-                if (isset($jwtParts[1])) {
-                    $decodedJwt = base64_decode(strtr($jwtParts[1], '-_', '+/'));
-                    $jwtClaims = json_decode($decodedJwt, true);
-                    if (is_array($jwtClaims) && (!empty($jwtClaims['email']) || !empty($jwtClaims['sub']))) {
-                        $userData = $jwtClaims;
-                    }
-                }
-            }
-
-            // Also merge any direct user claims returned in root token response
             if (!empty($tokenData['user']) && is_array($tokenData['user'])) {
-                $userData = array_merge($userData, $tokenData['user']);
+                $userData = $tokenData['user'];
             }
 
-            // 3. Userinfo Endpoint: Fetch live user profile & avatar from OnePass
+            $userinfoClaimed = false;
             if ($accessToken) {
                 $userinfoEndpoints = [
-                    "{$issuerUrl}/api/oauth/userinfo",
-                    "{$issuerUrl}/api/user",
-                    "{$issuerUrl}/api/me",
+                    $issuerUrl . '/api/oauth/userinfo',
+                    $issuerUrl . '/oauth/userinfo',
+                    $issuerUrl . '/api/user',
+                    $issuerUrl . '/api/me',
                 ];
 
                 foreach ($userinfoEndpoints as $uEp) {
                     try {
                         $userResponse = Http::withToken($accessToken)
                             ->withHeaders(['Accept' => 'application/json'])
-                            ->timeout(6)
+                            ->timeout(8)
                             ->get($uEp);
 
                         if ($userResponse->successful()) {
@@ -185,24 +179,39 @@ class OAuthController extends Controller
                                     $fetchedUser = array_merge($fetchedUser, $fetchedUser['data']);
                                 }
                                 $userData = array_merge($userData, $fetchedUser);
+                                $userinfoClaimed = true;
                                 break;
                             }
                         }
                     } catch (\Throwable $ue) {
-                        // Quick try next endpoint
+                        // Try the next documented userinfo path.
                     }
                 }
             }
 
+            if (!$userinfoClaimed) {
+                $verifiedClaims = $this->verifyIdToken($idToken, $clientId, $clientSecret, $issuerUrl);
+                if ($verifiedClaims === null) {
+                    Log::error('OnePass identity could not be verified from userinfo or id_token.');
+                    return redirect()->route('home')->with('error', 'OnePass sign-in could not be verified. Please try again.');
+                }
+                $userData = array_merge($userData, $verifiedClaims);
+            }
+
             // Extract a usable identity from verified OnePass claims; never mint a fallback admin identity.
             $studentId = trim((string) ($userData['student_id'] ?? $userData['sub'] ?? ''));
-            $email = trim((string) ($userData['email'] ?? ''));
-            if ($studentId === '' && $email === '') {
+            $email = strtolower(trim((string) ($userData['email'] ?? '')));
+            if ($studentId === '') {
                 return redirect()->route('home')->with('error', 'OnePass did not return a usable student identity.');
             }
-            $studentId = $studentId !== '' ? $studentId : $email;
-            $email = $email !== '' ? $email : 'student_' . Str::slug($studentId, '_') . '@student.edu.ph';
-            $name = $userData['name'] ?? 'Verified Student';
+            if (!preg_match('/^[A-Za-z0-9._-]{4,64}$/', $studentId)) {
+                return redirect()->route('home')->with('error', 'OnePass returned an unsupported student identifier.');
+            }
+            if ($email === '') {
+                $email = strtolower(preg_replace('/[^A-Za-z0-9._-]/', '', $studentId)) . '@onepass.local';
+            }
+
+            $name = trim((string) ($userData['name'] ?? 'Verified Student')) ?: 'Verified Student';
             $course = $userData['course'] ?? $userData['department'] ?? 'Associate in Information Systems (AIS)';
             $yearLevel = $userData['year_level'] ?? '2nd Year';
             $section = $userData['section'] ?? 'AIS 2A';
@@ -234,10 +243,10 @@ class OAuthController extends Controller
                 }
             }
 
-            // Fallback 1: Match existing local student avatar by student_id, email, or name
+            // Fallback: match an existing local student avatar
             if (empty($avatar)) {
                 try {
-                    $matchedStu = \App\Models\Student::where(function ($q) use ($studentId, $email, $name) {
+                    $matchedStu = Student::where(function ($q) use ($studentId, $email, $name) {
                         if ($studentId) $q->where('student_id', $studentId);
                         if ($email) $q->orWhere('email', $email);
                         if ($name) $q->orWhere('name', $name);
@@ -248,12 +257,86 @@ class OAuthController extends Controller
                 } catch (\Throwable $e) {}
             }
 
-            // Fallback 2: Fetch avatar from Supabase Auth user metadata
-            if (empty($avatar)) {
-                $avatar = $this->fetchAvatarFromSupabase($email, $studentId, $name);
+            // 3. Resolve the local moderation record. OnePass proves identity, not approval.
+            $isAdmin = SystemUser::where(function ($q) use ($email, $studentId) {
+                    $q->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
+                    if ($studentId !== '') {
+                        $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [strtolower($studentId)]);
+                    }
+                })
+                ->where('status', 'Active')
+                ->first();
+
+            $existingStudent = Student::where('email', $email)
+                ->orWhere('student_id', $studentId)
+                ->first();
+
+            $accountStatus = 'Enrolled';
+            if ($isAdmin) {
+                $accountStatus = 'Enrolled';
+            } elseif ($existingStudent) {
+                $accountStatus = $existingStudent->status ?: 'Pending';
+                // An expired snooze is no longer an active restriction.
+                if ($accountStatus === 'Snoozed' && !$existingStudent->isSnoozed()) {
+                    $accountStatus = 'Enrolled';
+                    $existingStudent->status = 'Enrolled';
+                    $existingStudent->snoozed_until = null;
+                    $existingStudent->save();
+                }
+            } else {
+                $accountStatus = 'Pending';
+            }
+
+            if ($accountStatus === 'Banned') {
+                try {
+                    ActivityLog::record('LOGIN_BLOCKED', 'Banned student [' . $name . ' (' . $studentId . ')] attempted OnePass sign-in.', $studentId, $name, 'Student Store');
+                } catch (\Throwable $logEx) {}
+                return redirect()->route('home')->with('error', 'Your student account is currently banned. Please contact the ICS council.');
+            }
+
+            // 4. Update or create the local student record WITHOUT overriding moderation status.
+            if (!$isAdmin) {
+                try {
+                    if ($existingStudent) {
+                        $updateFields = [
+                            'name'       => $name ?: $existingStudent->name,
+                            'email'      => $email,
+                            'department' => $course ?: $existingStudent->department,
+                            'section'    => $section ?: $existingStudent->section,
+                            'year_level' => $yearLevel ?: $existingStudent->year_level,
+                        ];
+                        if (!empty($contact)) $updateFields['contact'] = $contact;
+                        if (!empty($avatar)) $updateFields['avatar'] = $avatar;
+                        if ($studentId !== '' && $studentId !== $existingStudent->student_id) {
+                            $idTaken = Student::where('student_id', $studentId)
+                                ->where('id', '!=', $existingStudent->id)
+                                ->exists();
+                            if (!$idTaken) {
+                                $updateFields['student_id'] = $studentId;
+                            }
+                        }
+                        $existingStudent->update($updateFields);
+                    } else {
+                        $existingStudent = Student::create([
+                            'student_id' => $studentId,
+                            'name'       => $name,
+                            'email'      => $email,
+                            'department' => $course,
+                            'section'    => $section,
+                            'year_level' => $yearLevel,
+                            'contact'    => $contact,
+                            'avatar'     => $avatar,
+                            'status'     => 'Pending',
+                        ]);
+                        $accountStatus = 'Pending';
+                    }
+                } catch (\Throwable $studentDbEx) {
+                    Log::warning('Non-blocking student model sync warning: ' . $studentDbEx->getMessage());
+                }
             }
 
             $studentProfile = [
+                'id'           => $existingStudent->id ?? null,
                 'name'         => $name,
                 'student_id'   => $studentId,
                 'department'   => $course,
@@ -264,6 +347,9 @@ class OAuthController extends Controller
                 'contact'      => $contact,
                 'avatar'       => $avatar,
                 'initials'     => strtoupper(substr($name, 0, 2)),
+                'status'       => $accountStatus,
+                'role'         => $isAdmin ? ($isAdmin->role ?? 'Admin') : 'Student',
+                'snoozed_until'=> $existingStudent && $existingStudent->snoozed_until ? $existingStudent->snoozed_until->toDateTimeString() : null,
                 'verified_at'  => now()->toDateTimeString(),
                 'provider'     => 'OnePass (Sign in with ICS)',
                 'onepass_authenticated' => true,
@@ -271,57 +357,15 @@ class OAuthController extends Controller
                 'qr_payload'   => $userData['qr_payload'] ?? null,
             ];
 
-            // 3. Save student profile into active session
+            // 5. Save the profile only after identity and status checks pass.
+            $request->session()->regenerate();
             session(['student_user' => $studentProfile]);
+            session(['student_last_activity' => now()->timestamp]);
 
-            // 4. Update / Cache local student model safely (match by email or student_id)
-            try {
-                $existingStudent = \App\Models\Student::where('email', $email)
-                    ->orWhere('student_id', $studentId)
-                    ->first();
-
-                if ($existingStudent) {
-                    $updateFields = [
-                        'name'       => $name ?: $existingStudent->name,
-                        'email'      => $email,
-                        'department' => $course ?: $existingStudent->department,
-                        'section'    => $section ?: $existingStudent->section,
-                        'year_level' => $yearLevel ?: $existingStudent->year_level,
-                        'status'     => 'Enrolled',
-                    ];
-                    if (!empty($avatar)) {
-                        $updateFields['avatar'] = $avatar;
-                    }
-                    if (!empty($studentId) && $studentId !== $existingStudent->student_id) {
-                        $idTaken = \App\Models\Student::where('student_id', $studentId)
-                            ->where('id', '!=', $existingStudent->id)
-                            ->exists();
-                        if (!$idTaken) {
-                            $updateFields['student_id'] = $studentId;
-                        }
-                    }
-                    $existingStudent->update($updateFields);
-                } else {
-                    \App\Models\Student::create([
-                        'student_id' => $studentId,
-                        'name'       => $name,
-                        'email'      => $email,
-                        'department' => $course,
-                        'section'    => $section,
-                        'year_level' => $yearLevel,
-                        'avatar'     => $avatar,
-                        'status'     => 'Enrolled',
-                    ]);
-                }
-            } catch (\Throwable $studentDbEx) {
-                Log::warning('Non-blocking student model sync warning: ' . $studentDbEx->getMessage());
-            }
-
-            // 5. Record entry in Audit Trail
             try {
                 ActivityLog::record(
                     'LOGIN',
-                    "Student [{$name} ({$studentId})] authenticated successfully via OnePass OIDC SSO.",
+                    'Student [' . $name . ' (' . $studentId . ')] authenticated via OnePass OIDC SSO. Local status: ' . $accountStatus . '.',
                     $studentId,
                     $name,
                     'Student Store'
@@ -330,19 +374,71 @@ class OAuthController extends Controller
                 Log::warning('Non-blocking ActivityLog record warning: ' . $logEx->getMessage());
             }
 
-            // 6. Sync to Supabase Auth cloud database
-            try {
-                $this->syncToSupabase($studentProfile);
-            } catch (\Throwable $supaEx) {
-                Log::warning('Non-blocking Supabase sync warning: ' . $supaEx->getMessage());
+            if ($accountStatus === 'Pending') {
+                return redirect()->route('home')->with('info', 'OnePass verified. Your account is pending admin approval, so ordering is locked for now.');
+            }
+            if ($accountStatus === 'Snoozed') {
+                return redirect()->route('home')->with('info', 'You are signed in, but your account is temporarily snoozed. Ordering is locked for now.');
             }
 
-            return redirect()->route('home')->with('success', "Welcome, {$name}! You are now signed in with your verified ICS OnePass identity.");
+            return redirect()->route('home')->with('success', 'Welcome, ' . $name . '! You are now signed in with your verified ICS OnePass identity.');
 
         } catch (\Throwable $e) {
             Log::error('OAuth Callback Exception: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return redirect()->route('home')->with('error', 'Authentication process encountered an unexpected network error: ' . $e->getMessage());
+            return redirect()->route('home')->with('error', 'Authentication process encountered an unexpected network error. Please try again.');
         }
+    }
+
+    /**
+     * Verify an HS256 id_token against the configured client secret.
+     * Returns validated claims, or null when the token is not trustworthy.
+     */
+    private function verifyIdToken($idToken, $clientId, $clientSecret, $issuerUrl): ?array
+    {
+        if (!is_string($idToken) || substr_count($idToken, '.') !== 2 || $clientSecret === '') {
+            return null;
+        }
+
+        [$headerB64, $payloadB64, $signatureB64] = explode('.', $idToken);
+        $decode = static function ($part) {
+            $remainder = strlen($part) % 4;
+            if ($remainder) {
+                $part .= str_repeat('=', 4 - $remainder);
+            }
+            return base64_decode(strtr($part, '-_', '+/'), true);
+        };
+
+        $header = json_decode((string) $decode($headerB64), true);
+        $claims = json_decode((string) $decode($payloadB64), true);
+        if (!is_array($header) || !is_array($claims)) {
+            return null;
+        }
+        if (($header['alg'] ?? '') !== 'HS256') {
+            return null;
+        }
+
+        $expectedSignature = rtrim(strtr(base64_encode(hash_hmac('sha256', $headerB64 . '.' . $payloadB64, $clientSecret, true)), '+/', '-_'), '=');
+        if (!hash_equals($expectedSignature, (string) $signatureB64)) {
+            return null;
+        }
+
+        if (rtrim((string) ($claims['iss'] ?? ''), '/') !== rtrim($issuerUrl, '/')) {
+            return null;
+        }
+
+        $audience = $claims['aud'] ?? null;
+        $audienceOk = is_array($audience)
+            ? in_array($clientId, $audience, true)
+            : ((string) $audience === (string) $clientId);
+        if (!$audienceOk) {
+            return null;
+        }
+
+        if (!isset($claims['exp']) || (int) $claims['exp'] < time()) {
+            return null;
+        }
+
+        return $claims;
     }
 
     /**
@@ -355,9 +451,9 @@ class OAuthController extends Controller
             try {
                 ActivityLog::record(
                     'LOGOUT',
-                    "Student [{$user['name']} ({$user['student_id']})] signed out of session.",
-                    $user['student_id'],
-                    $user['name'],
+                    'Student [' . ($user['name'] ?? 'Unknown') . ' (' . ($user['student_id'] ?? 'Unknown') . ')] signed out of session.',
+                    $user['student_id'] ?? null,
+                    $user['name'] ?? null,
                     'Student Store'
                 );
             } catch (\Throwable $logEx) {
@@ -365,8 +461,9 @@ class OAuthController extends Controller
             }
         }
 
-        session()->forget(['student_user', 'admin_audit_logged', 'student_last_activity']);
         cookie()->queue(cookie()->forget(\App\Http\Middleware\PersistentStudentDeviceSession::COOKIE_NAME));
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -376,79 +473,5 @@ class OAuthController extends Controller
         }
 
         return redirect()->route('home')->with('info', 'You have been signed out of your OnePass student session.');
-    }
-
-    /**
-     * Sync authenticated profile to Supabase Auth
-     */
-    protected function syncToSupabase(array $profile)
-    {
-        $supabaseUrl = rtrim(config('services.supabase.url', ''), '/');
-        $serviceKey = config('services.supabase.service_role_key');
-
-        if (!$supabaseUrl || !$serviceKey) {
-            return;
-        }
-
-        try {
-            Http::withHeaders([
-                'apikey'        => $serviceKey,
-                'Authorization' => "Bearer {$serviceKey}",
-                'Content-Type'  => 'application/json',
-            ])->timeout(2)->post("{$supabaseUrl}/auth/v1/admin/users", [
-                'email'         => strtolower($profile['email']),
-                'password'      => '123456',
-                'email_confirm' => true,
-                'user_metadata' => [
-                    'name'       => $profile['name'],
-                    'student_id' => $profile['student_id'],
-                    'department' => $profile['department'],
-                    'section'    => $profile['section'],
-                    'year_level' => $profile['year_level'],
-                    'avatar'     => $profile['avatar'] ?? null,
-                ],
-            ]);
-        } catch (\Throwable $t) {
-            // Non-blocking sync
-        }
-    }
-
-    /**
-     * Fetch avatar from Supabase Auth user metadata
-     */
-    protected function fetchAvatarFromSupabase($email = null, $studentId = null, $name = null): ?string
-    {
-        $supabaseUrl = rtrim(config('services.supabase.url', ''), '/');
-        $serviceKey = config('services.supabase.service_role_key');
-        if (!$supabaseUrl || !$serviceKey) return null;
-
-        try {
-            $res = Http::withHeaders([
-                'apikey'        => $serviceKey,
-                'Authorization' => "Bearer {$serviceKey}",
-            ])->timeout(3)->get("{$supabaseUrl}/auth/v1/admin/users");
-
-            if ($res->successful()) {
-                $users = $res->json()['users'] ?? [];
-                foreach ($users as $u) {
-                    $uEmail = strtolower($u['email'] ?? '');
-                    $meta = $u['user_metadata'] ?? [];
-                    $mStuId = $meta['student_id'] ?? '';
-                    $mName = strtolower($meta['name'] ?? '');
-
-                    $matched = false;
-                    if ($email && strtolower($email) === $uEmail) $matched = true;
-                    if ($studentId && (string)$studentId === (string)$mStuId) $matched = true;
-                    if ($name && $mName && (strtolower($name) === $mName || str_contains($mName, strtolower($name)))) $matched = true;
-
-                    if ($matched && !empty($meta['avatar'])) {
-                        return $meta['avatar'];
-                    }
-                }
-            }
-        } catch (\Throwable $t) {
-            Log::warning('Non-blocking Supabase avatar fetch warning: ' . $t->getMessage());
-        }
-        return null;
     }
 }

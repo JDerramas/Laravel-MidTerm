@@ -6,6 +6,7 @@ use App\Models\PaymentSession;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\SystemUser;
+use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +17,7 @@ class PaymentFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    private array $student = ['name' => 'ICS Checkout Tester', 'student_id' => 'TEST-ICS-26', 'email' => 'checkout@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'avatar' => 'images/ics-logo.png'];
+    private array $student = ['name' => 'ICS Checkout Tester', 'student_id' => 'TEST-ICS-26', 'email' => 'checkout@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'avatar' => 'images/ics-logo.png', 'onepass_authenticated' => true];
 
     protected function setUp(): void
     {
@@ -24,6 +25,7 @@ class PaymentFlowTest extends TestCase
         config(['services.paymongo.sandbox_enabled' => true, 'services.paymongo.secret_key' => 'sk_test_mock']);
         Http::preventStrayRequests();
         Product::create(['item_code' => 'TEST-POLO', 'name' => 'ICS test polo', 'category' => 'general', 'price' => 150.25, 'current_stock' => 8, 'initial_stock' => 8, 'sizes' => ['M' => 5, 'L' => 3], 'is_active' => true]);
+        Student::create(['student_id' => 'TEST-ICS-26', 'name' => 'ICS Checkout Tester', 'email' => 'checkout@example.test', 'department' => 'AIS', 'year_level' => '2nd Year', 'status' => 'Enrolled']);
     }
 
     private function items(int $quantity = 1): array
@@ -280,7 +282,7 @@ class PaymentFlowTest extends TestCase
         $id = $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation(['payment_method' => 'GCash Online', 'payment_reference' => 'MANUAL-123']))->assertOk()->json('reservation.id');
         $this->patchJson("/api/reservations/$id/status", ['status' => 'Ready for Pickup', 'payment_status' => 'Verified'])->assertForbidden();
         SystemUser::create(['name' => 'ICS Test Officer', 'email' => 'officer@example.test', 'user_code' => 'TEST-OFFICER', 'status' => 'Active', 'role' => 'Officer']);
-        $this->withSession(['student_user' => ['name' => 'ICS Test Officer', 'email' => 'officer@example.test', 'student_id' => 'TEST-OFFICER', 'avatar' => 'images/ics-logo.png']]);
+        $this->withSession(['student_user' => ['name' => 'ICS Test Officer', 'email' => 'officer@example.test', 'student_id' => 'TEST-OFFICER', 'avatar' => 'images/ics-logo.png', 'onepass_authenticated' => true]]);
         $this->patchJson("/api/reservations/$id/status", ['status' => 'Claimed'])->assertUnprocessable();
         $this->patchJson("/api/reservations/$id/status", ['status' => 'Ready for Pickup', 'payment_status' => 'Verified'])->assertOk();
         $this->assertDatabaseHas('reservations', ['id' => $id, 'status' => 'Ready for Pickup', 'payment_status' => 'Verified']);

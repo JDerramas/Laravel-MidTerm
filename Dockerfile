@@ -73,9 +73,9 @@ ENV APP_NAME="ICS Merch Store" \
     SESSION_DRIVER=file \
     SESSION_LIFETIME=60 \
     CACHE_STORE=file \
-    ONEPASS_CLIENT_ID=cp3_client_ksPuSaN7bL7lAF9W8Enk \
-    ONEPASS_CLIENT_SECRET=cp3_sec_nQxEeSfQXyRHdfecwA0yb6JPF5OZAOs5yXpl \
-    ONEPASS_ISSUER_URL=https://onepass-gdbe.onrender.com
+    APP_URL=https://laravel-midterm-8n2y.onrender.com \
+    ONEPASS_ISSUER_URL=https://onepass-gdbe.onrender.com \
+    ONEPASS_REDIRECT_URI=https://laravel-midterm-8n2y.onrender.com/oauth/callback
 
 # Setup directory structure and permissions for storage, database, uploads, and bootstrap/cache
 RUN mkdir -p /var/www/html/storage/framework/sessions \

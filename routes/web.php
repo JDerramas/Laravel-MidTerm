@@ -14,15 +14,12 @@ use App\Http\Controllers\PaymentSandboxController;
 |--------------------------------------------------------------------------
 */
 
-// Local ICS Student Portal Identity & Direct Login (No External Redirects)
-Route::post('/student/login', [StudentAuthController::class, 'login'])->name('student.login');
-Route::post('/student/quick-login/{id}', [StudentAuthController::class, 'quickLogin'])->name('student.quick_login');
+// Student session endpoints. Identity is handled only by OnePass OAuth.
 Route::match(['get', 'post'], '/student/logout', [StudentAuthController::class, 'logout'])->name('student.logout');
-Route::get('/api/students', [StudentAuthController::class, 'list'])->name('api.students.list');
 Route::get('/api/student/current', [StudentAuthController::class, 'current'])->name('api.student.current');
 
 // OnePass OAuth Routes (RFC 6749 & RFC 7636 PKCE S256 SSO)
-Route::get('/oauth/login', [OAuthController::class, 'redirect'])->name('oauth.login');
+Route::get('/oauth/login', [OAuthController::class, 'redirect'])->middleware('throttle:5,1')->name('oauth.login');
 Route::get('/oauth/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 Route::match(['get', 'post'], '/oauth/logout', [OAuthController::class, 'logout'])->name('oauth.logout');
 
@@ -95,6 +92,7 @@ Route::post('/api/activity-logs/clear', [MerchController::class, 'clearActivityL
 Route::post('/api/students/{id}/snooze', [MerchController::class, 'snoozeStudent'])->name('api.students.snooze');
 Route::post('/api/students/{id}/ban', [MerchController::class, 'banStudent'])->name('api.students.ban');
 Route::post('/api/students/{id}/unban', [MerchController::class, 'unbanStudent'])->name('api.students.unban');
+Route::post('/api/students/{id}/approve', [MerchController::class, 'approveStudent'])->name('api.students.approve');
 
 // Admin Message Buyer from Reservation Queue & Fetch Single Reservation Record
 Route::get('/api/reservations/{id}', [MerchController::class, 'getReservation'])->name('api.reservations.show');
