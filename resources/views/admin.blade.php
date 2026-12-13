@@ -7844,6 +7844,8 @@
           return;
         }
 
+        const esc = this.escapeHtml.bind(this);
+
         // 1. Render Dedicated Claimed Tab Table with Checkbox, Row Select, and Sort Support
         if (tbodyTab) {
           tbodyTab.innerHTML = list.map(c => {
@@ -7870,7 +7872,6 @@
             }) : 'N/A');
 
             const officer = c.claimed_by || 'J. Derramas (ICS Officer)';
-            const esc = this.escapeHtml.bind(this);
 
             return `
               <tr class="hover:bg-slate-800/40 transition cursor-pointer claimed-ledger-row"
@@ -7904,7 +7905,6 @@
         // 2. Render Reports Card 2 Table
         if (tbodyReports) {
           tbodyReports.innerHTML = list.map(c => {
-            const esc = this.escapeHtml.bind(this);
             let itemsHtml = '';
             if (Array.isArray(c.items)) {
               itemsHtml = c.items.map(it => {
@@ -7928,7 +7928,6 @@
             }) : 'N/A');
 
             const officer = c.claimed_by || 'J. Derramas (ICS Officer)';
-            const esc = this.escapeHtml.bind(this);
 
             return `
               <tr class="hover:bg-slate-800/40 transition claimed-ledger-row"
