@@ -79,6 +79,8 @@ class ReservationIpTest extends TestCase
             'Render ingress ignores forged prefix' => [['REMOTE_ADDR'], '10.1.2.3', '1.1.1.1, 8.8.8.8', '8.8.8.8'],
             'Render ingress skips internal hops' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '1.1.1.1, 8.8.8.8, 10.25.83.64', '8.8.8.8'],
             'Render ingress uses Cloudflare client IP' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '8.8.8.8, 104.22.17.40, 10.25.83.64', '8.8.8.8', true, '8.8.8.8'],
+            'Render ingress unwraps Cloudflare XFF hop without CF header' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '1.1.1.1, 8.8.8.8, 104.23.243.204, 10.25.83.64', '8.8.8.8', true, null],
+            'Render ingress drops lone Cloudflare edge IP' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '104.22.188.139, 10.25.83.64', null, true, null],
             'direct access ignores Cloudflare client header' => [[], '9.9.9.9', '8.8.8.8', '9.9.9.9', false, '8.8.8.8'],
             'missing public IP' => [['REMOTE_ADDR', '10.0.0.0/8'], '10.1.2.3', '10.25.83.64', null],
             'untrusted peer cannot impersonate proxy' => [['10.1.2.3'], '9.9.9.9', '8.8.8.8', '9.9.9.9'],
@@ -106,6 +108,7 @@ class ReservationIpTest extends TestCase
             ->postJson('/api/reservations', $payload)->assertOk()->json('reservation.id');
 
         $this->assertDatabaseHas('reservations', ['id' => $id, 'ip_address' => $expected]);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'CREATE', 'ip_address' => $expected]);
         Http::assertNothingSent();
     }
 

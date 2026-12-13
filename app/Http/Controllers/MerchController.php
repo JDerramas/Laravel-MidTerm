@@ -472,12 +472,7 @@ class MerchController extends Controller
             if (!$payment && $recent && $recent->payment_method === $method && $recent->items === $quote['items'] && $recent->payment_reference === ($reference ?: null)) {
                 return response()->json(['success' => true, 'reservation' => $recent, 'is_duplicate' => true, 'message' => 'Your reservation is already recorded.']);
             }
-            $buyerIp = $request->ip();
-            if (config('trustedproxy.render') && $request->isFromTrustedProxy()) {
-                // Render's Cloudflare edge address can appear in the forwarded chain.
-                $clientIp = $request->header('CF-Connecting-IP') ?? $request->header('True-Client-IP');
-                $buyerIp = filter_var($clientIp, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) ?: $buyerIp;
-            }
+            $buyerIp = ActivityLog::resolveClientIp($request);
             try {
                 $reservation = Reservation::create([
                     'ref_code' => 'ICS-'.date('Y').'-'.strtoupper(Str::random(8)),
@@ -3035,7 +3030,8 @@ class MerchController extends Controller
         try {
             $today = now('Asia/Manila')->toDateString();
             $now = now();
-            $visitorHash = hash('sha256', (string) config('app.key') . '|' . ($request->ip() ?? '0.0.0.0') . '|' . substr((string) $request->userAgent(), 0, 120));
+            $clientIp = ActivityLog::resolveClientIp($request) ?? '0.0.0.0';
+            $visitorHash = hash('sha256', (string) config('app.key') . '|' . $clientIp . '|' . substr((string) $request->userAgent(), 0, 120));
 
             $updated = DB::table('site_visits')
                 ->where('visit_date', $today)
