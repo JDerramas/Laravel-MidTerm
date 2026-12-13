@@ -333,6 +333,8 @@ class MerchController extends Controller
             ->get();
         $claimedReservations->makeVisible('ip_address');
 
+        $visitorStats = $this->getVisitorStats();
+
         // 8. Return dedicated admin blade view
         return view('admin', compact(
             'products',
@@ -356,7 +358,8 @@ class MerchController extends Controller
             'readyReservationsCount',
             'claimedReservationsCount',
             'salesVsStock',
-            'categoryStats'
+            'categoryStats',
+            'visitorStats'
         ));
     }
 

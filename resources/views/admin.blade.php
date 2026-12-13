@@ -2884,47 +2884,109 @@
           </section>
 
           <!-- ======================================================== -->
-          <!-- MODULE 8: ABOUT SYSTEM (Architecture, Credits & Compliance) -->
+          <!-- MODULE 8: ABOUT SYSTEM (Architecture, Credits & Live Visitors) -->
           <!-- ======================================================== -->
+          @php
+            $vStats = $visitorStats ?? [
+              'today' => 0, 'week' => 0, 'month' => 0, 'year' => 0,
+              'total' => 0, 'views_today' => 0, 'total_views' => 0, 'online_now' => 0,
+            ];
+            $odometerDigits = str_split(str_pad((string) ((int) ($vStats['total'] ?? 0)), 6, '0', STR_PAD_LEFT));
+          @endphp
           <section id="admin-sec-about" class="admin-tab-section hidden space-y-6">
-            <div class="bg-gradient-to-br from-slate-900 via-slate-950 to-[#210d13] rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-xl">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
-                <div class="flex items-center gap-4">
-                  <div class="w-14 h-14 rounded-2xl bg-ics-800 border border-ics-600/80 flex items-center justify-center p-2 shrink-0 shadow-lg">
-                    <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Logo" class="w-full h-full object-contain">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+              <div class="xl:col-span-7 bg-gradient-to-br from-slate-900 via-slate-950 to-[#210d13] rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-xl flex flex-col justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                  <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-ics-800 border border-ics-600/80 flex items-center justify-center p-2 shrink-0 shadow-lg">
+                      <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Logo" class="w-full h-full object-contain">
+                    </div>
+                    <div>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-400/30">Official Campus Platform</span>
+                      <h2 class="text-xl sm:text-2xl font-black text-white font-display mt-1">ICS Apparel &amp; Merch Reservation System</h2>
+                      <p class="text-xs sm:text-sm text-slate-400">Integrated Computer Society &bull; Inventory, Reservations &amp; Pickup Logistics Console</p>
+                    </div>
                   </div>
-                  <div>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-400/30">Official Campus Platform</span>
-                    <h2 class="text-xl sm:text-2xl font-black text-white font-display mt-1">ICS Apparel &amp; Merch Reservation System</h2>
-                    <p class="text-xs sm:text-sm text-slate-400">Integrated Computer Society &bull; Inventory, Reservations &amp; Pickup Logistics Console</p>
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold">Version 2.0</span>
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 uppercase">{{ app()->environment() }}</span>
                   </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
-                  <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold">Version 2.0</span>
-                  <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 uppercase">{{ app()->environment() }}</span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                  <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Framework &amp; Runtime</p>
+                    <p class="text-sm font-bold text-white font-mono mt-1">Laravel {{ app()->version() }}</p>
+                    <p class="text-xs text-slate-400 font-mono mt-0.5">PHP {{ PHP_VERSION }}</p>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Authentication (SSO)</p>
+                    <p class="text-sm font-bold text-emerald-300 mt-1">OnePass OIDC v2</p>
+                    <p class="text-xs text-slate-400 mt-0.5">OAuth 2.0 + PKCE (S256)</p>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Database &amp; Hosting</p>
+                    <p class="text-sm font-bold text-cyan-300 mt-1">{{ strtoupper(config('database.default')) }} / TiDB Cloud</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Deployed on Render Cloud</p>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payments &amp; Receipts</p>
+                    <p class="text-sm font-bold text-amber-300 mt-1">PayMongo Test / QR</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Proof-of-payment verification</p>
+                  </div>
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
-                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Framework &amp; Runtime</p>
-                  <p class="text-sm font-bold text-white font-mono mt-1">Laravel {{ app()->version() }}</p>
-                  <p class="text-xs text-slate-400 font-mono mt-0.5">PHP {{ PHP_VERSION }}</p>
+              <!-- Real-Time Visitor Counter Card -->
+              <div class="xl:col-span-5 bg-gradient-to-br from-slate-900 via-[#0d1018] to-[#1a0b10] rounded-3xl border border-slate-800/90 p-6 sm:p-7 shadow-2xl flex flex-col justify-between space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">Live Traffic Telemetry</p>
+                    <h3 class="text-lg font-black text-white font-display mt-0.5">Visitor Counter</h3>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-700/60 text-[11px] font-mono font-bold text-emerald-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="visitor-stat-online">{{ number_format($vStats['online_now'] ?? 0) }}</span> Online
+                  </span>
                 </div>
-                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Authentication (SSO)</p>
-                  <p class="text-sm font-bold text-emerald-300 mt-1">OnePass OIDC v2</p>
-                  <p class="text-xs text-slate-400 mt-0.5">OAuth 2.0 + PKCE (S256)</p>
+
+                <!-- Digital Odometer Counter Display -->
+                <div class="p-4 rounded-2xl bg-[#07090e] border border-slate-800/90 text-center space-y-2 shadow-inner">
+                  <div id="visitor-odometer-digits" class="inline-flex items-center justify-center gap-1.5" aria-label="Total unique visitors">
+                    @foreach($odometerDigits as $digit)
+                    <span class="w-9 h-12 sm:w-10 sm:h-13 rounded-lg bg-gradient-to-b from-slate-800 via-slate-950 to-slate-900 border border-slate-700/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center font-mono text-2xl sm:text-3xl font-black text-white tracking-tight">{{ $digit }}</span>
+                    @endforeach
+                  </div>
+                  <p class="text-[11px] font-mono uppercase tracking-widest text-slate-400">Total Unique Visitors</p>
+                  <p class="text-[10px] font-mono text-slate-500">Real devices only &bull; 1 count per device every 24h</p>
                 </div>
-                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Database &amp; Hosting</p>
-                  <p class="text-sm font-bold text-cyan-300 mt-1">{{ strtoupper(config('database.default')) }} / TiDB Cloud</p>
-                  <p class="text-xs text-slate-400 mt-0.5">Deployed on Render Cloud</p>
+
+                <div class="grid grid-cols-2 gap-2.5 font-mono">
+                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
+                    <p class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Today</p>
+                    <p id="visitor-stat-today" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['today'] ?? 0) }}</p>
+                  </div>
+                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
+                    <p class="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">This Week</p>
+                    <p id="visitor-stat-week" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['week'] ?? 0) }}</p>
+                  </div>
+                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
+                    <p class="text-[10px] uppercase tracking-wider text-blue-400 font-bold">This Month</p>
+                    <p id="visitor-stat-month" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['month'] ?? 0) }}</p>
+                  </div>
+                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
+                    <p class="text-[10px] uppercase tracking-wider text-purple-400 font-bold">This Year</p>
+                    <p id="visitor-stat-year" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['year'] ?? 0) }}</p>
+                  </div>
+                  <div class="p-3 rounded-2xl bg-ics-950/50 border border-ics-800/70 col-span-2">
+                    <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Total Visitors</p>
+                    <p id="visitor-stat-total" class="text-xl font-black text-amber-300 mt-0.5">{{ number_format($vStats['total'] ?? 0) }}</p>
+                  </div>
                 </div>
-                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payments &amp; Receipts</p>
-                  <p class="text-sm font-bold text-amber-300 mt-1">PayMongo Test / QR</p>
-                  <p class="text-xs text-slate-400 mt-0.5">Proof-of-payment verification</p>
+
+                <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3 text-xs font-mono text-slate-400">
+                  <span>Views Today: <strong id="visitor-stat-views-today" class="text-white">{{ number_format($vStats['views_today'] ?? 0) }}</strong></span>
+                  <span>Total Views: <strong id="visitor-stat-total-views" class="text-emerald-300">{{ number_format($vStats['total_views'] ?? 0) }}</strong></span>
                 </div>
               </div>
             </div>
@@ -4376,6 +4438,30 @@
         });
       }
 
+      updateVisitorCounterUI(stats) {
+        if (!stats || typeof stats !== 'object') return;
+        const setNum = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = Number(val || 0).toLocaleString();
+        };
+        setNum('visitor-stat-today', stats.today);
+        setNum('visitor-stat-week', stats.week);
+        setNum('visitor-stat-month', stats.month);
+        setNum('visitor-stat-year', stats.year);
+        setNum('visitor-stat-total', stats.total);
+        setNum('visitor-stat-views-today', stats.views_today);
+        setNum('visitor-stat-total-views', stats.total_views);
+        setNum('visitor-stat-online', stats.online_now);
+
+        const odo = document.getElementById('visitor-odometer-digits');
+        if (odo) {
+          const digits = String(Math.max(0, Number(stats.total || 0))).padStart(6, '0').split('');
+          odo.innerHTML = digits.map(d =>
+            `<span class="w-9 h-12 sm:w-10 sm:h-13 rounded-lg bg-gradient-to-b from-slate-800 via-slate-950 to-slate-900 border border-slate-700/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center font-mono text-2xl sm:text-3xl font-black text-white tracking-tight">${d}</span>`
+          ).join('');
+        }
+      }
+
       async runAdminRealtimeSyncNow() {
         if (document.hidden || this._adminSyncInProgress) return;
         this._adminSyncInProgress = true;
@@ -4435,6 +4521,7 @@
             }
           }
           if (data.support_tickets) this.supportTickets = data.support_tickets;
+          if (data.visitor_stats) this.updateVisitorCounterUI(data.visitor_stats);
 
           if (data.metrics) {
             const m = data.metrics;
