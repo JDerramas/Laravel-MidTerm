@@ -3067,6 +3067,42 @@ class MerchController extends Controller
     }
 
     /**
+     * MODERATION: Bulk delete selected student accounts from the Student Directory
+     */
+    public function bulkDeleteStudents(Request $request)
+    {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
+
+        $validated = $request->validate([
+            'ids'   => 'required|array|min:1|max:500',
+            'ids.*' => 'integer',
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
+        $deletedCount = \App\Models\Student::whereIn('id', $ids)->delete();
+
+        $adminUser = session('student_user');
+        $adminName = $adminUser['name'] ?? 'ICS Officer';
+        $adminCode = $adminUser['student_id'] ?? ($adminUser['email'] ?? 'ADMIN');
+
+        ActivityLog::record(
+            'DELETE',
+            'Bulk deleted ' . $deletedCount . ' student account(s) from User Management by ' . $adminName,
+            $adminCode,
+            $adminName,
+            'User Moderation'
+        );
+
+        return response()->json([
+            'success' => true,
+            'deleted_count' => $deletedCount,
+            'message' => 'Deleted ' . $deletedCount . ' selected student account(s).',
+        ]);
+    }
+
+    /**
      * MODERATION: Reset Student Directory (deletes all non-admin student records; keeps System Staff & Admins intact)
      */
     public function resetStudents(Request $request)

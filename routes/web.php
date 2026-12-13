@@ -88,8 +88,9 @@ Route::get('/api/activity-logs', [MerchController::class, 'getActivityLogs'])->n
 Route::delete('/api/activity-logs', [MerchController::class, 'clearActivityLogs'])->name('api.activity.logs.clear');
 Route::post('/api/activity-logs/clear', [MerchController::class, 'clearActivityLogs']);
 
-// Student Directory & Moderation API (Snooze, Ban, Unban, Delete, Reset)
+// Student Directory & Moderation API (Snooze, Ban, Unban, Delete, Bulk Delete, Reset)
 Route::post('/api/students/reset', [MerchController::class, 'resetStudents'])->name('api.students.reset');
+Route::post('/api/students/bulk-delete', [MerchController::class, 'bulkDeleteStudents'])->name('api.students.bulk_delete');
 Route::post('/api/students/{id}/snooze', [MerchController::class, 'snoozeStudent'])->name('api.students.snooze');
 Route::post('/api/students/{id}/ban', [MerchController::class, 'banStudent'])->name('api.students.ban');
 Route::post('/api/students/{id}/unban', [MerchController::class, 'unbanStudent'])->name('api.students.unban');

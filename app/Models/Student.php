@@ -45,18 +45,34 @@ class Student extends Model
     }
 
     /**
+     * Strip leading YYYY- year prefix from OnePass student IDs (e.g. "2024-24603" -> "24603").
+     */
+    public static function normalizeStudentNumber(string $raw): string
+    {
+        $trimmed = trim($raw);
+        if (preg_match('/^\d{4}-([A-Za-z0-9._-]+)$/', $trimmed, $m)) {
+            return $m[1];
+        }
+
+        return $trimmed;
+    }
+
+    /**
      * Resolve the authoritative checkout record for an authenticated OnePass session.
      * Matches by student_id or email, and permits Active ICS Admin/Council accounts
      * (system_users) that intentionally skip creating a students row on OAuth login.
      */
     public static function resolveForCheckout(array $sessionStudent): ?self
     {
-        $studentId = trim((string) ($sessionStudent['student_id'] ?? ''));
+        $rawStudentId = trim((string) ($sessionStudent['student_id'] ?? ''));
+        $studentId = self::normalizeStudentNumber($rawStudentId);
         $email = strtolower(trim((string) ($sessionStudent['email'] ?? '')));
 
         $student = null;
         if ($studentId !== '') {
-            $student = self::where('student_id', $studentId)->first();
+            $student = self::where('student_id', $studentId)
+                ->when($rawStudentId !== $studentId, fn ($q) => $q->orWhere('student_id', $rawStudentId))
+                ->first();
         }
         if (!$student && $email !== '') {
             $student = self::whereRaw('LOWER(TRIM(email)) = ?', [$email])->first();

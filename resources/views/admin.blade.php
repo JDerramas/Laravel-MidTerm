@@ -2258,11 +2258,37 @@
                 />
               </div>
 
+              <!-- Bulk Selection Action Bar (Desktop & Mobile) -->
+              <div id="student-bulk-bar" class="hidden flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-xs">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+                  <span id="student-bulk-count" class="font-bold text-rose-200">0 selected</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="icsApp.bulkDeleteSelectedStudents()"
+                    class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>Delete Selected</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="icsApp.toggleAllStudentCheckboxes(false)"
+                    class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer">
+                    Clear
+                  </button>
+                </div>
+              </div>
+
               <!-- Students Table -->
               <div class="overflow-x-auto rounded-2xl border border-slate-800/80">
                 <table class="w-full text-left text-xs sm:text-sm">
                   <thead class="text-slate-300 bg-slate-950 uppercase text-xs font-mono font-bold border-b border-slate-800">
                     <tr>
+                      <th class="py-3.5 px-3 text-center w-10">
+                        <input type="checkbox" id="student-select-all" onchange="icsApp.toggleAllStudentCheckboxes(this.checked)" class="rounded bg-slate-950 border-slate-700 text-rose-500 focus:ring-0 cursor-pointer" title="Select all visible students">
+                      </th>
                       <th class="py-3.5 px-4">STUDENT ID</th>
                       <th class="py-3.5 px-4">STUDENT NAME</th>
                       <th class="py-3.5 px-4">EMAIL ADDRESS</th>
@@ -2274,6 +2300,9 @@
                   <tbody id="students-tbody" class="divide-y divide-slate-800 text-slate-300">
                     @forelse(($studentUsers ?? []) as $s)
                     <tr class="hover:bg-slate-800/40 transition student-row" data-search="{{ strtolower($s->student_id . ' ' . $s->name . ' ' . $s->email . ' ' . $s->department . ' ' . $s->year_level . ' ' . $s->status) }}">
+                      <td class="py-3.5 px-3 text-center" onclick="event.stopPropagation()">
+                        <input type="checkbox" class="student-row-checkbox rounded bg-slate-950 border-slate-700 text-rose-500 focus:ring-0 cursor-pointer" value="{{ $s->id }}" onchange="icsApp.onStudentCheckboxChange()">
+                      </td>
                       <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="font-mono text-cyan-300 font-bold bg-cyan-950/60 px-2.5 py-1 rounded-lg border border-cyan-800/60 inline-block">{{ $s->student_id }}</span>
                       </td>
@@ -2371,7 +2400,7 @@
                     </tr>
                     @empty
                     <tr>
-                      <td colspan="6" class="p-8 text-center text-slate-400 text-xs">
+                      <td colspan="7" class="p-8 text-center text-slate-400 text-xs">
                         No student accounts found.
                       </td>
                     </tr>
@@ -9236,6 +9265,57 @@
           }
         } catch (e) {
           this.showToast('Failed to reset student directory', 'error');
+        }
+      }
+
+      toggleAllStudentCheckboxes(checked) {
+        document.querySelectorAll('.student-row').forEach((row) => {
+          if (row.classList.contains('hidden')) return;
+          const cb = row.querySelector('.student-row-checkbox');
+          if (cb) cb.checked = !!checked;
+        });
+        const selectAll = document.getElementById('student-select-all');
+        if (selectAll) selectAll.checked = !!checked;
+        this.onStudentCheckboxChange();
+      }
+
+      onStudentCheckboxChange() {
+        const checkedBoxes = Array.from(document.querySelectorAll('.student-row-checkbox:checked'));
+        const allVisibleBoxes = Array.from(document.querySelectorAll('.student-row:not(.hidden) .student-row-checkbox'));
+        const bar = document.getElementById('student-bulk-bar');
+        const countEl = document.getElementById('student-bulk-count');
+        const selectAll = document.getElementById('student-select-all');
+
+        if (countEl) countEl.textContent = `${checkedBoxes.length} student account(s) selected`;
+        if (bar) bar.classList.toggle('hidden', checkedBoxes.length === 0);
+        if (selectAll) {
+          selectAll.checked = allVisibleBoxes.length > 0 && checkedBoxes.length === allVisibleBoxes.length;
+        }
+      }
+
+      async bulkDeleteSelectedStudents() {
+        const ids = Array.from(document.querySelectorAll('.student-row-checkbox:checked'))
+          .map((cb) => Number(cb.value))
+          .filter((id) => Number.isInteger(id) && id > 0);
+        if (ids.length === 0) return;
+
+        if (!confirm(`Delete ${ids.length} selected student account(s) from User Management?\n\nThey can re-register anytime by signing in with OnePass.`)) return;
+
+        try {
+          const res = await fetch(`{{ route('api.students.bulk_delete') }}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ ids })
+          });
+          const data = await res.json();
+          if (data.success) {
+            this.showToast(data.message || `Deleted ${ids.length} student(s)`, 'success');
+            setTimeout(() => window.location.reload(), 700);
+          } else {
+            this.showToast(data.message || 'Failed to bulk delete students', 'error');
+          }
+        } catch (e) {
+          this.showToast('Failed to bulk delete students', 'error');
         }
       }
 

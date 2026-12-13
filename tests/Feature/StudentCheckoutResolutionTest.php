@@ -239,5 +239,28 @@ class StudentCheckoutResolutionTest extends TestCase
             ->assertJsonPath('deleted_count', 1);
         $this->assertDatabaseMissing('students', ['id' => $s2->id]);
         $this->assertDatabaseHas('system_users', ['id' => $master->id]);
+
+        // Bulk delete selected student IDs while preserving unselected students.
+        $b1 = Student::create(['student_id' => 'BULK-01', 'name' => 'Bulk One', 'email' => 'bulk1@npc.edu.ph', 'status' => 'Pending']);
+        $b2 = Student::create(['student_id' => 'BULK-02', 'name' => 'Bulk Two', 'email' => 'bulk2@npc.edu.ph', 'status' => 'Pending']);
+        $keep = Student::create(['student_id' => 'KEEP-01', 'name' => 'Keep Me', 'email' => 'keep@npc.edu.ph', 'status' => 'Enrolled']);
+
+        $this->withSession($adminSession)
+            ->postJson('/api/students/bulk-delete', ['ids' => [$b1->id, $b2->id]])
+            ->assertOk()
+            ->assertJsonPath('deleted_count', 2);
+
+        $this->assertDatabaseMissing('students', ['id' => $b1->id]);
+        $this->assertDatabaseMissing('students', ['id' => $b2->id]);
+        $this->assertDatabaseHas('students', ['id' => $keep->id]);
+    }
+
+    public function test_student_number_normalization_strips_year_prefix(): void
+    {
+        $this->assertSame('24603', Student::normalizeStudentNumber('2024-24603'));
+        $this->assertSame('241603', Student::normalizeStudentNumber('2024-241603'));
+        $this->assertSame('251505', Student::normalizeStudentNumber('2025-251505'));
+        $this->assertSame('251505', Student::normalizeStudentNumber('251505'));
+        $this->assertSame('ADM-001', Student::normalizeStudentNumber('ADM-001'));
     }
 }

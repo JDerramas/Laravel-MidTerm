@@ -207,7 +207,9 @@ class OAuthController extends Controller
             }
 
             // Extract a usable identity from verified OnePass claims; never mint a fallback admin identity.
-            $studentId = trim((string) ($userData['student_id'] ?? $userData['sub'] ?? ''));
+            // Strip leading YYYY- prefix (e.g. "2024-24603" -> "24603") so only the student number is stored.
+            $rawStudentId = trim((string) ($userData['student_id'] ?? $userData['sub'] ?? ''));
+            $studentId = Student::normalizeStudentNumber($rawStudentId);
             $email = strtolower(trim((string) ($userData['email'] ?? '')));
             if ($studentId === '') {
                 return redirect()->route('home')->with('error', 'OnePass did not return a usable student identity.');
