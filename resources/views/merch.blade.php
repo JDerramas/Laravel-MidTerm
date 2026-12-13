@@ -420,7 +420,7 @@
       @if(session('student_user'))
       @php $mStu = session('student_user'); @endphp
       <div id="mob-user-profile-card" class="p-3 rounded-2xl bg-ics-950/90 border border-ics-900 flex items-center justify-between shadow">
-        <a href="https://onepass-gdbe.onrender.com/profile" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 hover:opacity-90 transition group" title="Open OnePass Profile">
+        <a href="https://onepass-gdbe.onrender.com/profile" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 hover:opacity-90 transition group w-full" title="Open OnePass Profile">
           @if(!empty($mStu['avatar']))
           <img src="{{ $mStu['avatar'] }}" alt="{{ $mStu['name'] }}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" class="w-9 h-9 rounded-xl object-cover border border-ics-700 shadow group-hover:border-ics-crimson transition">
           <div class="hidden w-9 h-9 rounded-xl bg-gradient-to-tr from-ics-800 to-ics-crimson border border-ics-700 flex items-center justify-center text-white font-bold text-xs shadow group-hover:scale-105 transition-transform">
@@ -441,12 +441,6 @@
             <p class="text-[10px] text-ics-gold font-mono" id="mob-user-id">{{ $mStu['student_id'] }} &bull; {{ $mStu['section'] ?? 'Student' }}</p>
           </div>
         </a>
-        <button
-          type="button"
-          onclick="icsApp.studentLogout(); icsApp.closeMobileDrawer();"
-          class="px-2.5 py-1 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-[10px] font-bold border border-rose-800 transition">
-          Sign Out
-        </button>
       </div>
       @else
       <div id="mob-user-profile-card" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2.5">
@@ -576,6 +570,18 @@
           <button onclick="icsApp.setCategoryFilter('general'); icsApp.closeMobileDrawer();" class="text-left p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 text-[11px] font-medium truncate">Collegiate</button>
           <button onclick="icsApp.setCategoryFilter('pe'); icsApp.closeMobileDrawer();" class="text-left p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 text-[11px] font-medium truncate">Athletics & PE</button>
           <button onclick="icsApp.setCategoryFilter('department'); icsApp.closeMobileDrawer();" class="text-left p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 text-[11px] font-medium truncate">Dept & Varsity</button>
+        </div>
+
+        <div id="mob-drawer-logout-wrap" class="{{ session('student_user') ? '' : 'hidden ' }}pt-3 border-t border-slate-800">
+          <button
+            type="button"
+            onclick="icsApp.studentLogout(); icsApp.closeMobileDrawer();"
+            class="w-full p-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-800/80 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Log Out</span>
+          </button>
         </div>
       </div>
 
@@ -2997,7 +3003,7 @@
 
           mobCard.className = 'p-3 rounded-2xl bg-ics-950/90 border border-ics-900 flex items-center justify-between shadow';
           mobCard.innerHTML = `
-            <a href="https://onepass-gdbe.onrender.com/profile" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 hover:opacity-90 transition group" title="Open OnePass Profile">
+            <a href="https://onepass-gdbe.onrender.com/profile" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 hover:opacity-90 transition group w-full" title="Open OnePass Profile">
               ${mobAvatarHtml}
               <div>
                 <p class="text-xs font-bold text-white leading-tight flex items-center gap-1" id="mob-user-name">
@@ -3007,14 +3013,9 @@
                 <p class="text-[10px] text-ics-gold font-mono" id="mob-user-id">${this.escapeHtml(user.student_id)} &bull; ${this.escapeHtml(user.section || 'Student')}</p>
               </div>
             </a>
-            <button
-              type="button"
-              onclick="icsApp.studentLogout(); icsApp.closeMobileDrawer();"
-              class="px-2.5 py-1 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-[10px] font-bold border border-rose-800 transition">
-              Sign Out
-            </button>
           `;
         }
+        document.getElementById('mob-drawer-logout-wrap')?.classList.remove('hidden');
       }
 
       renderLoggedOutStudentUi() {
@@ -3086,6 +3087,7 @@
             </div>
           `;
         }
+        document.getElementById('mob-drawer-logout-wrap')?.classList.add('hidden');
       }
 
       // ==========================================
