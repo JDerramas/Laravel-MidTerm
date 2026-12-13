@@ -9041,6 +9041,50 @@
             : 'Updated reservation item per support inquiry';
         }
 
+        const modal = document.getElementById('admin-edit-reservation-modal');
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      closeAdminEditReservationModal() {
+        const modal = document.getElementById('admin-edit-reservation-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      async submitAdminEditReservation(e) {
+        e.preventDefault();
+        if (!this.activeAdminTicketId) return;
+        const ticket = (this.supportTickets || []).find(t => t.id === this.activeAdminTicketId);
+        if (!ticket || !ticket.reservation_ref) return;
+
+        const newSize = document.getElementById('edit-res-new-size')?.value;
+        const remarks = document.getElementById('edit-res-remarks')?.value;
+        const submitBtn = document.getElementById('edit-res-submit-btn');
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = `<span>Saving Changes...</span>`;
+        }
+
+        try {
+          const res = await fetch(`{{ url('api/support-tickets') }}/${ticket.id}/edit-reservation`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({
+              new_size: newSize,
+              remarks: remarks,
+              admin_name: 'ICS Support Officer'
+            })
+          });
+
+          const data = await res.json();
+          if (data.success) {
+            this.showToast(data.message || 'Reservation item updated successfully!', 'success');
+            this.closeAdminEditReservationModal();
+
+            // Update local reservation item state
             const foundRes = (this.reservations || []).find(r => r.ref_code === ticket.reservation_ref);
             if (foundRes && data.reservation) {
               foundRes.items = data.reservation.items;
