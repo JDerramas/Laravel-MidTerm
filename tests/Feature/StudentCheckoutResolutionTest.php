@@ -263,4 +263,47 @@ class StudentCheckoutResolutionTest extends TestCase
         $this->assertSame('251505', Student::normalizeStudentNumber('251505'));
         $this->assertSame('ADM-001', Student::normalizeStudentNumber('ADM-001'));
     }
+
+    public function test_demoting_admin_to_student_member_revokes_admin_access_and_redirects_home(): void
+    {
+        $member = SystemUser::create([
+            'user_code' => '24603',
+            'name' => 'Demoted Member',
+            'email' => 'demoted@npc.edu.ph',
+            'role' => 'Admin',
+            'status' => 'Active',
+        ]);
+
+        Student::create([
+            'student_id' => '24603',
+            'name' => 'Demoted Member',
+            'email' => 'demoted@npc.edu.ph',
+            'status' => 'Enrolled',
+        ]);
+
+        $memberSession = [
+            'student_user' => [
+                'student_id' => '24603',
+                'name' => $member->name,
+                'email' => $member->email,
+                'onepass_authenticated' => true,
+            ],
+            'admin_authorized' => true,
+            'is_admin_session' => true,
+        ];
+
+        // While role is Admin, /admin and admin realtime sync succeed.
+        $this->withSession($memberSession)->get('/admin')->assertOk();
+        $this->withSession($memberSession)->getJson('/api/realtime/sync?scope=admin')->assertOk();
+
+        // Demote role to "Student Member" (still Active in system_users).
+        $member->update(['role' => 'Student Member']);
+
+        // Immediately blocked from /admin (redirected to homepage) and 403 on admin realtime sync (triggers auto-redirect).
+        $this->withSession($memberSession)->get('/admin')->assertRedirect(route('home'));
+        $this->withSession($memberSession)->getJson('/api/realtime/sync?scope=admin')->assertForbidden();
+
+        // Storefront no longer treats them as Admin (no Admin-Only summary strip).
+        $this->withSession($memberSession)->get('/')->assertOk()->assertDontSee('store-admin-only-summary', false);
+    }
 }

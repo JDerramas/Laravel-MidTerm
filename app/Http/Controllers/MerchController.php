@@ -88,21 +88,13 @@ class MerchController extends Controller
         // 5. Verified student roster (empty collection for storefront to optimize database query speed)
         $studentsList = collect([]);
 
-        // 6. Check if current student has active admin privileges strictly in system_users database table
+        // 6. Check if current student has active non-student admin privileges in system_users
         $isAdminUser = false;
         if ($isOnepassVerified && $studentUser) {
-            $userEmailLower = strtolower(trim($studentUser['email'] ?? ''));
-            $userCodeLower  = strtolower(trim($studentUser['student_id'] ?? ''));
-            $isAdminUser = SystemUser::where(function ($q) use ($userEmailLower, $userCodeLower) {
-                    if ($userEmailLower) {
-                        $q->whereRaw('LOWER(TRIM(email)) = ?', [$userEmailLower]);
-                    }
-                    if ($userCodeLower) {
-                        $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [$userCodeLower]);
-                    }
-                })
-                ->where('status', 'Active')
-                ->exists();
+            $isAdminUser = SystemUser::findActiveAdmin(
+                $studentUser['email'] ?? '',
+                $studentUser['student_id'] ?? ''
+            ) !== null;
         }
 
         $visitorStats = $this->getVisitorStats();
@@ -179,19 +171,20 @@ class MerchController extends Controller
         $userEmail = strtolower(trim($studentUser['email'] ?? ''));
         $userCode  = strtolower(trim($studentUser['student_id'] ?? ''));
 
-        // Check if user's email or user_code exists in User Management (system_users) and is Active
-        $adminUser = SystemUser::where(function ($q) use ($userEmail, $userCode) {
-                if ($userEmail) {
-                    $q->whereRaw('LOWER(TRIM(email)) = ?', [$userEmail]);
-                }
-                if ($userCode) {
-                    $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [$userCode]);
-                }
-            })
-            ->where('status', 'Active')
-            ->first();
+        // Check if user's email or user_code is an Active Administrator/Officer (never Student/Student Member)
+        $adminUser = SystemUser::findActiveAdmin($userEmail, $userCode);
 
         if ((!$userEmail && !$userCode) || !$adminUser) {
+            $request->session()->forget([
+                'admin_authorized',
+                'admin_authorized_id',
+                'admin_user_code',
+                'admin_user_name',
+                'admin_user_email',
+                'is_admin_session',
+                'admin_user',
+                'admin_audit_logged',
+            ]);
             return redirect()->route('home')->with('error', "Access Denied: Your account ({$userEmail}) is not authorized as an Administrator in User Management.");
         }
 
@@ -311,11 +304,14 @@ class MerchController extends Controller
             $categoryStats[$cat]['sold'] += intval($p->units_sold);
         }
 
-        // 6. Fetch verified students for Student Directory (Excluding Admins)
-        $adminEmails = SystemUser::where('role', 'like', '%Admin%')
+        // 6. Fetch verified students for Student Directory (Excluding Active Admins/Officers)
+        $adminEmails = SystemUser::where('status', 'Active')
+            ->get()
+            ->filter(fn ($u) => $u->isAdminRole())
             ->pluck('email')
-            ->map(fn($e) => strtolower(trim($e)))
+            ->map(fn ($e) => strtolower(trim((string) $e)))
             ->filter()
+            ->values()
             ->toArray();
 
         if ($adminUser && !empty($adminUser->email)) {
@@ -2523,15 +2519,30 @@ class MerchController extends Controller
     private function isAuthorizedAdmin(Request $request): bool
     {
         $student = $request->session()->get('student_user', []);
-        if (($student['onepass_authenticated'] ?? false) !== true) return false;
-        $email = strtolower(trim($student['email'] ?? ''));
-        $code = strtolower(trim($student['student_id'] ?? ''));
-        if (!$email && !$code) return false;
+        if (($student['onepass_authenticated'] ?? false) !== true) {
+            return false;
+        }
 
-        return SystemUser::where(function ($query) use ($email, $code) {
-            if ($email) $query->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
-            if ($code) $query->orWhereRaw('LOWER(TRIM(user_code)) = ?', [$code]);
-        })->where('status', 'Active')->exists();
+        $activeAdmin = SystemUser::findActiveAdmin(
+            $student['email'] ?? '',
+            $student['student_id'] ?? ''
+        );
+
+        if (!$activeAdmin) {
+            $request->session()->forget([
+                'admin_authorized',
+                'admin_authorized_id',
+                'admin_user_code',
+                'admin_user_name',
+                'admin_user_email',
+                'is_admin_session',
+                'admin_user',
+                'admin_audit_logged',
+            ]);
+            return false;
+        }
+
+        return true;
     }
 
     /**

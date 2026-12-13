@@ -103,9 +103,9 @@ class PersistentStudentDeviceSession
                                 $request->session()->put('student_last_activity', $now);
                                 $this->queueDeviceCookie($profile, $now);
                             } else {
-                                $sysUser = SystemUser::where('user_code', $identifier)->first();
+                                $sysUser = SystemUser::findActiveAdmin(null, $identifier);
 
-                                if ($sysUser && $sysUser->status === 'Active') {
+                                if ($sysUser) {
                                     $profile = [
                                         'name'         => $sysUser->name,
                                         'student_id'   => $sysUser->user_code,

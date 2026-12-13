@@ -268,14 +268,7 @@ class OAuthController extends Controller
             }
 
             // 3. Resolve the local moderation record. OnePass proves identity, not approval.
-            $isAdmin = SystemUser::where(function ($q) use ($email, $studentId) {
-                    $q->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
-                    if ($studentId !== '') {
-                        $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [strtolower($studentId)]);
-                    }
-                })
-                ->where('status', 'Active')
-                ->first();
+            $isAdmin = SystemUser::findActiveAdmin($email, $studentId);
 
             $existingStudent = Student::whereRaw('LOWER(TRIM(email)) = ?', [$email])
                 ->orWhere('student_id', $studentId)

@@ -82,16 +82,7 @@ class Student extends Model
             return $student;
         }
 
-        $activeAdmin = ($email !== '' || $studentId !== '')
-            ? SystemUser::where(function ($q) use ($email, $studentId) {
-                if ($email !== '') {
-                    $q->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
-                }
-                if ($studentId !== '') {
-                    $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [strtolower($studentId)]);
-                }
-            })->where('status', 'Active')->first()
-            : null;
+        $activeAdmin = SystemUser::findActiveAdmin($email, $studentId);
 
         if ($activeAdmin) {
             return new self([

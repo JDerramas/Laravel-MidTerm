@@ -4247,6 +4247,17 @@
               'Accept': 'application/json'
             }
           });
+          if (res.status === 401 || res.status === 403) {
+            if (this._adminSyncInterval) clearInterval(this._adminSyncInterval);
+            if (!this._adminRevokedRedirecting) {
+              this._adminRevokedRedirecting = true;
+              this.showToast('Your administrator access has been revoked. Redirecting to homepage...', 'error');
+              setTimeout(() => {
+                window.location.replace('{{ route("home") }}');
+              }, 600);
+            }
+            return;
+          }
           if (!res.ok) return;
           const data = await res.json();
           if (!data || !data.success) return;
