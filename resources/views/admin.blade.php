@@ -249,12 +249,24 @@
         padding-bottom: env(safe-area-inset-bottom);
         overscroll-behavior: contain;
       }
-      #admin-mobile-bottom-nav { padding-bottom: max(.25rem, env(safe-area-inset-bottom)); }
-      #admin-mobile-bottom-nav .admin-bottom-tab { flex: 1 0 52px; min-height: 48px; }
-      #admin-mobile-bottom-nav .admin-bottom-tab svg { width: 18px; height: 18px; }
-      #admin-mobile-bottom-nav .admin-bottom-tab > span:not(.absolute) { font-size: 10px; line-height: 1.2; }
+      #admin-mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        gap: 2px;
+        padding: 4px 4px max(.25rem, env(safe-area-inset-bottom));
+        overflow-x: hidden;
+      }
+      #admin-mobile-bottom-nav .admin-bottom-tab { flex: initial; min-width: 0; width: 100%; min-height: 44px; padding: 4px 1px; }
+      #admin-mobile-bottom-nav .admin-bottom-tab svg { width: 15px; height: 15px; }
+      #admin-mobile-bottom-nav .admin-bottom-tab > span:not(.absolute) { font-size: 8.5px; line-height: 1.15; }
       .admin-tab-section .overflow-x-auto > table,
-      #admin-item-buyers-modal table { min-width: 640px; }
+      #admin-item-buyers-modal table { width: 100%; min-width: 0; }
+      .admin-tab-section .overflow-x-auto > table :is(th, td) {
+        white-space: normal;
+        word-break: break-word;
+        padding: 0.45rem 0.4rem;
+        font-size: 11px;
+      }
       .admin-console > [id$="-modal"] {
         align-items: flex-start;
         padding-top: max(1rem, env(safe-area-inset-top));
@@ -288,7 +300,7 @@
   <!-- TOP APP BAR & HEADER (ICS ADMIN CONSOLE) -->
   <!-- ======================================================== -->
   <header class="sticky top-0 z-40 bg-ics-dark/95 backdrop-blur-md border-b border-ics-900/80 shadow-2xl">
-    <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
+    <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-6">
       <div class="flex items-center justify-between h-18 py-2.5 gap-2 sm:gap-4">
 
         <!-- ICS Brand Identity & Emblem -->
@@ -498,17 +510,17 @@
   </div>
 
   <main id="admin-view-container" class="flex-1 pb-28 lg:pb-16 transition-opacity duration-300">
-    <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6">
+    <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-6 mt-5">
 
 
-      <!-- Admin Layout Grid: Sidebar Navigation + Main Panel -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Admin Layout Grid: Full-Screen Fluid Sidebar + Main Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
 
         <!-- ======================================================== -->
         <!-- SIDEBAR NAVIGATION (Matching Whiteboard wireframe) -->
         <!-- Dashboard | INFO MGMT | REPORTS | USER MGMT | ACT LOGS -->
         <!-- ======================================================== -->
-        <aside id="admin-desktop-sidebar" class="hidden lg:block lg:col-span-3 bg-slate-900/95 rounded-3xl border border-slate-800/90 p-4 shadow-2xl sticky top-24">
+        <aside id="admin-desktop-sidebar" class="hidden lg:block w-full bg-slate-900/95 rounded-3xl border border-slate-800/90 p-3.5 shadow-2xl sticky top-24">
           <div class="p-3 mb-3 bg-gradient-to-br from-ics-900/90 to-slate-950 rounded-2xl border border-ics-800/80">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-ics-800 border border-ics-600 flex items-center justify-center p-1 flex-shrink-0 shadow-md">
@@ -661,7 +673,7 @@
         <!-- ======================================================== -->
         <!-- MAIN ADMIN CONTENT AREA -->
         <!-- ======================================================== -->
-        <div class="col-span-1 lg:col-span-9 space-y-6 w-full min-w-0">
+        <div class="space-y-6 w-full min-w-0">
 
           <!-- ======================================================== -->
           <!-- MODULE 1: DASHBOARD (Sales vs Stock Analytics) -->

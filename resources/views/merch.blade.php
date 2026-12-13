@@ -999,7 +999,7 @@
       <div class="bg-slate-900/90 rounded-3xl border border-slate-800/90 shadow-xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between min-w-0 w-full">
 
         <!-- Category & Department Filters (Wrap cleanly on desktop so no labels clip) -->
-        <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto flex-1 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1 lg:pb-0 no-scrollbar min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto flex-1 pb-1 lg:pb-0 min-w-0">
           <button
             data-cat="all"
             onclick="icsApp.setCategoryFilter('all')"

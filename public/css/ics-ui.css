@@ -116,7 +116,7 @@ body {
 
 .storefront [class*="max-w-[1780px]"],
 .admin-console [class*="max-w-[1780px]"] {
-  max-width: 1440px;
+  max-width: 100%;
 }
 
 .storefront button,
