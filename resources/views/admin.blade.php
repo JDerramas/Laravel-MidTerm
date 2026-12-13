@@ -479,6 +479,10 @@
             <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
             <span>Support &amp; Student Chat</span>
           </button>
+          <button type="button" onclick="icsApp.setAdminTab('about'); icsApp.closeMobileDrawer();" class="w-full text-left px-3 py-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-200 hover:text-white flex items-center gap-2.5 transition border border-slate-800">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>About System</span>
+          </button>
         </div>
       </div>
 
@@ -504,15 +508,15 @@
         <!-- SIDEBAR NAVIGATION (Matching Whiteboard wireframe) -->
         <!-- Dashboard | INFO MGMT | REPORTS | USER MGMT | ACT LOGS -->
         <!-- ======================================================== -->
-        <aside id="admin-desktop-sidebar" class="hidden lg:block lg:col-span-3 xl:col-span-2 2xl:col-span-2 bg-slate-900/95 rounded-3xl border border-slate-800/90 p-4 shadow-2xl sticky top-24">
+        <aside id="admin-desktop-sidebar" class="hidden lg:block lg:col-span-3 bg-slate-900/95 rounded-3xl border border-slate-800/90 p-4 shadow-2xl sticky top-24">
           <div class="p-3 mb-3 bg-gradient-to-br from-ics-900/90 to-slate-950 rounded-2xl border border-ics-800/80">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-ics-800 border border-ics-600 flex items-center justify-center p-1 flex-shrink-0 shadow-md">
                 <img src="{{ asset('images/ics-logo.png') }}" alt="ICS" class="w-full h-full object-contain">
               </div>
-              <div class="overflow-hidden">
-                <h4 class="text-xs font-black uppercase text-white tracking-wide">ICS Admin Console</h4>
-                <p class="text-[10px] text-ics-gold font-mono font-semibold">Staff &amp; Logistics</p>
+              <div class="overflow-hidden min-w-0">
+                <h4 class="text-xs font-black uppercase text-white tracking-wide truncate">ICS Admin Console</h4>
+                <p class="text-[10px] text-ics-gold font-mono font-semibold truncate">Staff &amp; Logistics</p>
               </div>
             </div>
           </div>
@@ -524,56 +528,56 @@
             <button
               id="admin-tab-btn-dashboard"
               onclick="icsApp.setAdminTab('dashboard')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between bg-ics-800 text-white shadow-md border border-ics-600/70">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 bg-ics-800 text-white shadow-md border border-ics-600/70">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-ics-gold flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
                 </svg>
-                <span>Dashboard (Read)</span>
+                <span class="truncate">Dashboard</span>
               </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-ics-950 font-mono text-ics-300 font-bold">Sales/Stock</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-ics-950 font-mono text-ics-300 font-bold shrink-0 whitespace-nowrap">Sales/Stock</span>
             </button>
 
             <!-- 2. Information Management (CRUD + Image Upload/Edit) -->
             <button
               id="admin-tab-btn-infomgmt"
               onclick="icsApp.setAdminTab('infomgmt')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
-                <span>INFO MGMT (CRUD)</span>
+                <span class="truncate">Products (CRUD)</span>
               </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-300 font-bold">{{ $totalProducts }} items</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-300 font-bold shrink-0 whitespace-nowrap">{{ $totalProducts }} items</span>
             </button>
 
             <!-- 3. Reservation Queue Logistics -->
             <button
               id="admin-tab-btn-reservations"
               onclick="icsApp.setAdminTab('reservations')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                 </svg>
-                <span>Reservation Queue</span>
+                <span class="truncate">Reservations</span>
               </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-800 font-mono text-amber-300 font-bold">{{ $pendingReservationsCount }} pending</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-800 font-mono text-amber-300 font-bold shrink-0 whitespace-nowrap">{{ $pendingReservationsCount }} pending</span>
             </button>
 
             <!-- Dedicated Claimed Releases / Items Tab -->
             <button
               id="admin-tab-btn-claimed"
               onclick="icsApp.setAdminTab('claimed')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>Claimed Items (Releases)</span>
+                <span class="truncate">Claimed Items</span>
               </div>
-              <span id="admin-nav-claimed-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-800 font-mono text-cyan-300 font-bold">
+              <span id="admin-nav-claimed-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-800 font-mono text-cyan-300 font-bold shrink-0 whitespace-nowrap">
                 {{ count($claimedReservations ?? []) }} Claimed
               </span>
             </button>
@@ -582,58 +586,72 @@
             <button
               id="admin-tab-btn-reports"
               onclick="icsApp.setAdminTab('reports')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <span>REPORTS (Read)</span>
+                <span class="truncate">Reports</span>
               </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-300 font-bold">Master CSV</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-300 font-bold shrink-0 whitespace-nowrap">CSV / PDF</span>
             </button>
 
             <!-- 5. User Management (CRUD) -->
             <button
               id="admin-tab-btn-usermgmt"
               onclick="icsApp.setAdminTab('usermgmt')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-purple-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
-                <span>USER MGMT (CRUD)</span>
+                <span class="truncate">User Mgmt</span>
               </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-300 font-bold">{{ $users->count() }}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-300 font-bold shrink-0 whitespace-nowrap">{{ $users->count() }}</span>
             </button>
 
             <!-- 6. Activity Logs (Audit Trail) -->
             <button
               id="admin-tab-btn-actlogs"
               onclick="icsApp.setAdminTab('actlogs')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>ACT LOGS (Audit Trail)</span>
+                <span class="truncate">Activity Logs</span>
               </div>
-              <span id="admin-nav-actlogs-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-800 font-mono text-cyan-300 font-bold">{{ count($activityLogs) }}</span>
+              <span id="admin-nav-actlogs-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-800 font-mono text-cyan-300 font-bold shrink-0 whitespace-nowrap">{{ count($activityLogs) }}</span>
             </button>
 
             <!-- 7. Support Tickets & Chat Helpdesk -->
             <button
               id="admin-tab-btn-support"
               onclick="icsApp.setAdminTab('support')"
-              class="admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5">
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
-                <span>SUPPORT CHAT</span>
+                <span class="truncate">Support Chat</span>
               </div>
-              <span id="admin-nav-ticket-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 font-mono text-emerald-300 font-bold">
+              <span id="admin-nav-ticket-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 font-mono text-emerald-300 font-bold shrink-0 whitespace-nowrap">
                 {{ $openTicketsCount ?? 0 }} Open
               </span>
+            </button>
+
+            <!-- 8. About System -->
+            <button
+              id="admin-tab-btn-about"
+              onclick="icsApp.setAdminTab('about')"
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="truncate">About System</span>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-amber-300 font-bold shrink-0 whitespace-nowrap">v2.0</span>
             </button>
 
           </nav>
@@ -643,7 +661,7 @@
         <!-- ======================================================== -->
         <!-- MAIN ADMIN CONTENT AREA -->
         <!-- ======================================================== -->
-        <div class="col-span-1 lg:col-span-9 xl:col-span-10 2xl:col-span-10 space-y-6 w-full min-w-0">
+        <div class="col-span-1 lg:col-span-9 space-y-6 w-full min-w-0">
 
           <!-- ======================================================== -->
           <!-- MODULE 1: DASHBOARD (Sales vs Stock Analytics) -->
@@ -2701,6 +2719,85 @@
 
           </section>
 
+          <!-- ======================================================== -->
+          <!-- MODULE 8: ABOUT SYSTEM (Architecture, Credits & Compliance) -->
+          <!-- ======================================================== -->
+          <section id="admin-sec-about" class="admin-tab-section hidden space-y-6">
+            <div class="bg-gradient-to-br from-slate-900 via-slate-950 to-[#210d13] rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-xl">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                <div class="flex items-center gap-4">
+                  <div class="w-14 h-14 rounded-2xl bg-ics-800 border border-ics-600/80 flex items-center justify-center p-2 shrink-0 shadow-lg">
+                    <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Logo" class="w-full h-full object-contain">
+                  </div>
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-400/30">Official Campus Platform</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white font-display mt-1">ICS Apparel &amp; Merch Reservation System</h2>
+                    <p class="text-xs sm:text-sm text-slate-400">Integrated Computer Society &bull; Inventory, Reservations &amp; Pickup Logistics Console</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                  <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold">Version 2.0</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 uppercase">{{ app()->environment() }}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Framework &amp; Runtime</p>
+                  <p class="text-sm font-bold text-white font-mono mt-1">Laravel {{ app()->version() }}</p>
+                  <p class="text-xs text-slate-400 font-mono mt-0.5">PHP {{ PHP_VERSION }}</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Authentication (SSO)</p>
+                  <p class="text-sm font-bold text-emerald-300 mt-1">OnePass OIDC v2</p>
+                  <p class="text-xs text-slate-400 mt-0.5">OAuth 2.0 + PKCE (S256)</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Database &amp; Hosting</p>
+                  <p class="text-sm font-bold text-cyan-300 mt-1">{{ strtoupper(config('database.default')) }} / TiDB Cloud</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Deployed on Render Cloud</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payments &amp; Receipts</p>
+                  <p class="text-sm font-bold text-amber-300 mt-1">PayMongo Test / QR</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Proof-of-payment verification</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Core Modules -->
+              <div class="bg-slate-900/95 rounded-3xl border border-slate-800 p-6 shadow-xl space-y-4">
+                <h3 class="text-sm font-black uppercase tracking-wider text-white">Core System Modules</h3>
+                <ul class="space-y-3 text-xs sm:text-sm text-slate-300">
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-ics-gold shrink-0"></span><span><strong class="text-white">Dashboard &amp; Top 5 Best Sellers:</strong> Real-time KPIs, hourly-ranked claimed merchandise carousel, Donut stock health chart, and category bar analytics.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span><strong class="text-white">Product &amp; Inventory CRUD:</strong> Manage uniforms, sizes, pricing, active status, and product media with live storefront sync.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span><strong class="text-white">Reservation Queue &amp; Claimed Ledger:</strong> Verify payment references/receipts, mark orders Ready for Pickup or Claimed, and export CSV/PDF reports.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span><span><strong class="text-white">User Moderation, Audit Trail &amp; Helpdesk:</strong> Role-based admin access, student approval/snooze/ban controls, activity logs, and real-time support chat.</span></li>
+                </ul>
+              </div>
+
+              <!-- Privacy, Security & Legal -->
+              <div class="bg-slate-900/95 rounded-3xl border border-slate-800 p-6 shadow-xl flex flex-col justify-between space-y-5">
+                <div class="space-y-3">
+                  <h3 class="text-sm font-black uppercase tracking-wider text-white">Security, Privacy &amp; RA 10173</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Student identity is verified exclusively through OnePass SSO (<code class="text-amber-300">openid</code>, <code class="text-amber-300">profile</code>, <code class="text-amber-300">email</code>, <code class="text-amber-300">student_id</code>). No local student passwords are stored, and data processing follows Republic Act No. 10173 (Data Privacy Act of 2012) solely for ICS merchandise reservation and pickup operations.
+                  </p>
+                  <div class="flex flex-wrap gap-2.5 pt-2">
+                    <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition">Privacy Policy &nearr;</a>
+                    <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition">Terms of Service &nearr;</a>
+                    <a href="{{ route('home') }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-ics-900/80 hover:bg-ics-800 border border-ics-700 text-xs font-bold text-white transition">Open Student Storefront &nearr;</a>
+                  </div>
+                </div>
+                <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                  <span>Maintained by <strong class="text-white">Integrated Computer Society (ICS)</strong></span>
+                  <span class="font-mono text-slate-500">Logged in as {{ $adminUser->name ?? 'Admin' }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
         </div>
 
       </div>
@@ -2794,6 +2891,16 @@
       @if(($openTicketsCount ?? 0) > 0)
       <span class="absolute top-0.5 right-1 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
       @endif
+    </button>
+
+    <!-- About System -->
+    <button
+      onclick="icsApp.setAdminTab('about')"
+      id="admin-bottom-tab-about"
+      class="admin-bottom-tab flex-1 min-w-0 py-1 px-0.5 rounded-lg flex flex-col items-center justify-center text-slate-400 hover:text-white transition cursor-pointer"
+      title="About System">
+      <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span class="text-[7.5px] font-bold mt-0.5 leading-none truncate max-w-full">About</span>
     </button>
   </nav>
 
@@ -3748,7 +3855,7 @@
         try {
           const hashTab = (window.location.hash || '').replace('#', '').trim();
           const localTab = localStorage.getItem('ics_admin_active_tab');
-          const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'helpdesk'];
+          const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'helpdesk', 'about'];
           if (validTabs.includes(hashTab)) {
             initialTab = hashTab === 'helpdesk' ? 'support' : hashTab;
           } else if (validTabs.includes(localTab)) {
@@ -4089,8 +4196,14 @@
           if (!data || !data.success) return;
 
           if (data.products) {
+            const prevTopKey = this.getTopSellerProducts().map(p => `${p.id}:${p.units_sold}`).join(',');
             this.catalog = data.products;
-            this.renderTopSellerCarousel();
+            const nextTopKey = this.calculateTopSellerProducts().map(p => `${p.id}:${p.units_sold}`).join(',');
+            if (prevTopKey !== nextTopKey) {
+              this.refreshTopSellerRanking();
+            } else {
+              this.renderTopSellerCarousel();
+            }
           }
           if (data.reservations) {
             const prevRefs = this._knownReservationRefs || new Set();
@@ -4549,7 +4662,7 @@
       // Admin Tab Navigation (Whiteboard wireframe tabs + Mobile quick tabs)
       setAdminTab(tabName, updateHash = true) {
         if (tabName === 'helpdesk') tabName = 'support';
-        const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support'];
+        const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about'];
         if (!validTabs.includes(tabName)) tabName = 'dashboard';
 
         this.adminTab = tabName;
@@ -4565,7 +4678,7 @@
           } catch (e) {}
         }
 
-        const tabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support'];
+        const tabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about'];
 
         tabs.forEach(t => {
           const sec = document.getElementById(`admin-sec-${t}`);
@@ -4576,9 +4689,9 @@
           }
           if (btn) {
             if (t === tabName) {
-              btn.className = 'admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between bg-ics-800 text-white shadow-md border border-ics-600/70';
+              btn.className = 'admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 bg-ics-800 text-white shadow-md border border-ics-600/70';
             } else {
-              btn.className = 'admin-nav-btn w-full text-left px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent';
+              btn.className = 'admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent';
             }
           }
 

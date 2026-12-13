@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
+const assert = require('node:assert/strict');
 
 const keepLines = (match, replacement) => replacement + '\n'.repeat((match.match(/\n/g) || []).length);
 
@@ -27,4 +28,12 @@ for (const filePath of [
   }
 }
 
-console.log('Blade inline script syntax checks passed.');
+const adminHtml = fs.readFileSync('resources/views/admin.blade.php', 'utf8');
+const uiCss = fs.readFileSync('public/css/ics-ui.css', 'utf8');
+
+assert(uiCss.includes('#admin-desktop-sidebar .admin-nav-btn > span:last-child'), 'Sidebar badge selector must target direct child badge only.');
+assert(adminHtml.includes('id="admin-tab-btn-about"'), 'Admin sidebar must include About System button.');
+assert(adminHtml.includes('id="admin-sec-about"'), 'Admin view must include About System section.');
+assert(adminHtml.includes("['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about']"), 'setAdminTab must register the about tab.');
+
+console.log('Blade inline script and admin layout checks passed.');

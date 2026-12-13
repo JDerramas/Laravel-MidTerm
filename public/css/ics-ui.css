@@ -778,8 +778,21 @@ h1, h2, h3, h4 {
   gap: 8px;
 }
 
-#admin-desktop-sidebar .admin-nav-btn span:last-child {
+#admin-desktop-sidebar .admin-nav-btn > div {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+#admin-desktop-sidebar .admin-nav-btn > div > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#admin-desktop-sidebar .admin-nav-btn > span:last-child {
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 #admin-sec-dashboard > .grid:first-of-type > div {
