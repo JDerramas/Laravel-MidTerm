@@ -18,8 +18,16 @@ class OAuthController extends Controller
     public function redirect(Request $request)
     {
         $clientId = config('services.onepass.client_id');
+        $clientSecret = config('services.onepass.client_secret');
         $redirectUri = env('ONEPASS_REDIRECT_URI') ?: url('/oauth/callback');
         $issuerUrl = rtrim(config('services.onepass.issuer_url'), '/');
+
+        // Fail closed with a clear local message instead of sending a request
+        // with an empty client_id, which OnePass renders as a raw invalid_client page.
+        if (empty($clientId) || empty($clientSecret)) {
+            Log::error('OnePass OAuth client is not configured on this server. Set ONEPASS_CLIENT_ID and ONEPASS_CLIENT_SECRET.');
+            return redirect()->route('home')->with('error', 'OnePass sign-in is not configured on this server. Please contact the ICS council.');
+        }
 
         $state = Str::random(40);
         session(['oauth_state' => $state]);
