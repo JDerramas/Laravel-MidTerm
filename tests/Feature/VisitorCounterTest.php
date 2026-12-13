@@ -98,10 +98,30 @@ class VisitorCounterTest extends TestCase
             ->assertJsonPath('visitor_stats.total_views', 6)
             ->assertJsonPath('visitor_stats.online_now', 2);
 
-        // Storefront sync does not expose admin visitor_stats.
+        // Public storefront sync exposes visitor_stats but keeps total_revenue strictly hidden.
+        $this->flushSession();
         $this->getJson('/api/realtime/sync')
             ->assertOk()
-            ->assertJsonPath('visitor_stats', null);
+            ->assertJsonPath('visitor_stats.total', 3)
+            ->assertJsonPath('metrics.total_revenue', null);
+
+        // Guest/student storefront HTML shows public footer + visitor counter, NEVER admin-only sales summary.
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('storefront-about-footer', false)
+            ->assertDontSee('store-admin-only-summary', false);
+
+        // Verified OnePass admin sees the Admin-Only sales summary on the storefront footer.
+        $this->withSession([
+            'student_user' => [
+                'student_id' => $admin->user_code,
+                'email' => $admin->email,
+                'name' => $admin->name,
+                'onepass_authenticated' => true,
+            ],
+        ])->get('/')
+            ->assertOk()
+            ->assertSee('store-admin-only-summary', false);
     }
 
     public function test_same_device_is_counted_again_after_24_hours(): void

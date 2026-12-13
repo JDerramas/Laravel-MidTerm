@@ -251,7 +251,7 @@
       }
       #admin-mobile-bottom-nav {
         display: grid;
-        grid-template-columns: repeat(9, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
         gap: 2px;
         padding: 4px 4px max(.25rem, env(safe-area-inset-bottom));
         overflow-x: hidden;
@@ -564,10 +564,6 @@
             <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
             <span>Support &amp; Student Chat</span>
           </button>
-          <button type="button" onclick="icsApp.setAdminTab('about'); icsApp.closeMobileDrawer();" class="w-full text-left px-3 py-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-200 hover:text-white flex items-center gap-2.5 transition border border-slate-800">
-            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>About System</span>
-          </button>
         </div>
       </div>
 
@@ -723,20 +719,6 @@
               <span id="admin-nav-ticket-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 font-mono text-emerald-300 font-bold shrink-0 whitespace-nowrap">
                 {{ $openTicketsCount ?? 0 }} Open
               </span>
-            </button>
-
-            <!-- 8. About System -->
-            <button
-              id="admin-tab-btn-about"
-              onclick="icsApp.setAdminTab('about')"
-              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span class="truncate">About System</span>
-              </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-amber-300 font-bold shrink-0 whitespace-nowrap">v2.0</span>
             </button>
 
           </nav>
@@ -2806,249 +2788,6 @@
 
           </section>
 
-          <!-- ======================================================== -->
-          <!-- MODULE 8: ABOUT SYSTEM (Partnerships, Legal & Live Visitors) -->
-          <!-- ======================================================== -->
-          @php
-            $vStats = $visitorStats ?? [
-              'today' => 0, 'week' => 0, 'month' => 0, 'year' => 0,
-              'total' => 0, 'views_today' => 0, 'total_views' => 0, 'online_now' => 0,
-            ];
-            $odometerDigits = str_split(str_pad((string) ((int) ($vStats['total'] ?? 0)), 6, '0', STR_PAD_LEFT));
-          @endphp
-          <section id="admin-sec-about" class="admin-tab-section hidden space-y-6">
-
-            <!-- Top Row: Institutional Identity + Live Real-Time Visitor Counter -->
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-
-              <!-- Left: Institutional Overview & Official Partnerships -->
-              <div class="xl:col-span-7 bg-[#090b10] rounded-3xl border border-slate-800/90 p-6 sm:p-8 shadow-2xl flex flex-col justify-between space-y-6">
-                <div class="space-y-4">
-                  <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-ics-700 to-ics-950 border border-ics-600/70 flex items-center justify-center p-1.5 shadow-lg">
-                        <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Logo" class="w-full h-full object-contain">
-                      </div>
-                      <div>
-                        <h2 class="text-xl sm:text-2xl font-black text-white font-display tracking-tight leading-none">ICS Merch Store<span class="text-ics-gold">.</span></h2>
-                        <p class="text-[11px] font-mono text-slate-400 mt-1">Integrated Computer Society &bull; Navotas Polytechnic College</p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-2 text-[11px] font-mono">
-                      <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-emerald-300 font-bold">v2.0</span>
-                      <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 uppercase">{{ app()->environment() }}</span>
-                    </div>
-                  </div>
-
-                  <p class="text-sm text-slate-300 leading-relaxed max-w-2xl">
-                    The official apparel &amp; merchandise reservation platform for the <strong class="text-white">Integrated Computer Society</strong> at <strong class="text-white">Navotas Polytechnic College</strong>. Built with <strong class="text-white">OnePass OIDC Single Sign-On</strong>, real-time inventory analytics, and <strong class="text-white">RA 10173</strong> Data Privacy Act compliance.
-                  </p>
-                </div>
-
-                <!-- Partnerships & Official Affiliations -->
-                <div class="pt-5 border-t border-slate-800/80 space-y-3">
-                  <p class="text-[10px] font-black uppercase tracking-[0.2em] text-rose-400">Official Partnerships &amp; Integrations</p>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-950/90 border border-slate-800/90">
-                      <div class="w-9 h-9 rounded-xl bg-emerald-950/80 border border-emerald-700/60 flex items-center justify-center text-xs font-black text-emerald-300 shrink-0">NPC</div>
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold text-white truncate">Navotas Polytechnic College</p>
-                        <p class="text-[11px] text-slate-400 truncate">Host Academic Institution</p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-950/90 border border-slate-800/90">
-                      <div class="w-9 h-9 rounded-xl bg-ics-950/90 border border-ics-700/70 flex items-center justify-center p-1.5 shrink-0">
-                        <img src="{{ asset('images/ics-logo.png') }}" alt="ICS" class="w-full h-full object-contain">
-                      </div>
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold text-white truncate">Integrated Computer Society</p>
-                        <p class="text-[11px] text-slate-400 truncate">Official Student Organization</p>
-                      </div>
-                    </div>
-                    <a href="https://onepass-gdbe.onrender.com/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-2xl bg-slate-950/90 border border-slate-800/90 hover:border-rose-500/50 transition group">
-                      <div class="w-9 h-9 rounded-xl bg-rose-950/80 border border-rose-700/60 flex items-center justify-center text-xs font-black text-rose-300 shrink-0">OP</div>
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold text-white group-hover:text-rose-300 transition truncate">OnePass Digital Identity &nearr;</p>
-                        <p class="text-[11px] text-slate-400 truncate">OAuth 2.0 + PKCE (S256) SSO</p>
-                      </div>
-                    </a>
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-950/90 border border-slate-800/90">
-                      <div class="w-9 h-9 rounded-xl bg-amber-950/80 border border-amber-700/60 flex items-center justify-center text-xs font-black text-amber-300 shrink-0">PM</div>
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold text-white truncate">PayMongo Sandbox &amp; TiDB</p>
-                        <p class="text-[11px] text-slate-400 truncate">Payments, Cloud DB &amp; Render</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Right: Real-Time Visitor Counter (Odometer + Today / Week / Month / Year / Total) -->
-              <div class="xl:col-span-5 bg-gradient-to-br from-slate-900 via-[#0d1018] to-[#1a0b10] rounded-3xl border border-slate-800/90 p-6 sm:p-7 shadow-2xl flex flex-col justify-between space-y-5">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <p class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">Live Traffic Telemetry</p>
-                    <h3 class="text-lg font-black text-white font-display mt-0.5">Visitor Counter</h3>
-                  </div>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-700/60 text-[11px] font-mono font-bold text-emerald-300">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="visitor-stat-online">{{ number_format($vStats['online_now'] ?? 0) }}</span> Online
-                  </span>
-                </div>
-
-                <!-- Digital Odometer Counter Display -->
-                <div class="p-4 rounded-2xl bg-[#07090e] border border-slate-800/90 text-center space-y-2 shadow-inner">
-                  <div id="visitor-odometer-digits" class="inline-flex items-center justify-center gap-1.5" aria-label="Total unique visitors">
-                    @foreach($odometerDigits as $digit)
-                    <span class="w-9 h-12 sm:w-10 sm:h-13 rounded-lg bg-gradient-to-b from-slate-800 via-slate-950 to-slate-900 border border-slate-700/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center font-mono text-2xl sm:text-3xl font-black text-white tracking-tight">{{ $digit }}</span>
-                    @endforeach
-                  </div>
-                  <p class="text-[11px] font-mono uppercase tracking-widest text-slate-400">Total Unique Visitors</p>
-                  <p class="text-[10px] font-mono text-slate-500">Real devices only &bull; 1 count per device every 24h</p>
-                </div>
-
-                <!-- Today / Week / Month / Year / Total Breakdown -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono">
-                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
-                    <p class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Today</p>
-                    <p id="visitor-stat-today" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['today'] ?? 0) }}</p>
-                  </div>
-                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
-                    <p class="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">This Week</p>
-                    <p id="visitor-stat-week" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['week'] ?? 0) }}</p>
-                  </div>
-                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
-                    <p class="text-[10px] uppercase tracking-wider text-blue-400 font-bold">This Month</p>
-                    <p id="visitor-stat-month" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['month'] ?? 0) }}</p>
-                  </div>
-                  <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
-                    <p class="text-[10px] uppercase tracking-wider text-purple-400 font-bold">This Year</p>
-                    <p id="visitor-stat-year" class="text-xl font-black text-white mt-0.5">{{ number_format($vStats['year'] ?? 0) }}</p>
-                  </div>
-                  <div class="p-3 rounded-2xl bg-ics-950/50 border border-ics-800/70 col-span-2 sm:col-span-2">
-                    <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Total Visitors</p>
-                    <p id="visitor-stat-total" class="text-xl font-black text-amber-300 mt-0.5">{{ number_format($vStats['total'] ?? 0) }}</p>
-                  </div>
-                </div>
-
-                <!-- Page Views Sub-bar -->
-                <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3 text-xs font-mono text-slate-400">
-                  <span>Views Today: <strong id="visitor-stat-views-today" class="text-white">{{ number_format($vStats['views_today'] ?? 0) }}</strong></span>
-                  <span>Total Views: <strong id="visitor-stat-total-views" class="text-emerald-300">{{ number_format($vStats['total_views'] ?? 0) }}</strong></span>
-                </div>
-              </div>
-            </div>
-
-            @if(!empty($adminUser) && session('admin_authorized'))
-            <!-- Admin-Only Executive Sales & Inventory Telemetry (Visible exclusively to verified Admin accounts) -->
-            <div id="about-admin-only-telemetry" class="bg-gradient-to-br from-[#120b10] via-slate-950 to-slate-900 rounded-3xl border border-ics-800/70 p-6 sm:p-7 shadow-2xl space-y-5">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800/90">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl bg-rose-950/90 border border-rose-700/70 flex items-center justify-center text-rose-300 shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                  </div>
-                  <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <h3 class="text-base sm:text-lg font-black text-white font-display">Executive Sales &amp; Inventory Summary</h3>
-                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-950 text-rose-300 border border-rose-700/70">Admin Only</span>
-                    </div>
-                    <p class="text-xs text-slate-400">Restricted operational metrics visible exclusively to authorized ICS Administrator accounts.</p>
-                  </div>
-                </div>
-                <span class="text-[11px] font-mono text-amber-300 bg-amber-950/50 border border-amber-800/60 px-3 py-1.5 rounded-xl w-fit">
-                  Verified Admin: {{ $adminUser->name }} ({{ $adminUser->role ?? 'Admin' }})
-                </span>
-              </div>
-
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 font-mono">
-                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-                  <p class="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">Total Sold</p>
-                  <p id="about-admin-total-sold" class="text-2xl font-black text-white mt-1">{{ number_format($totalSoldUnits) }}</p>
-                  <p class="text-[10px] text-slate-500 mt-0.5">Claimed units</p>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-                  <p class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Total Revenue</p>
-                  <p id="about-admin-total-revenue" class="text-lg sm:text-xl font-black text-emerald-300 mt-1 break-all">₱{{ number_format($totalRevenue, 2) }}</p>
-                  <p class="text-[10px] text-slate-500 mt-0.5">Verified sales</p>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-                  <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">On-Hand Stock</p>
-                  <p id="about-admin-total-stock" class="text-2xl font-black text-white mt-1">{{ number_format($totalStockUnits) }}</p>
-                  <p class="text-[10px] text-slate-500 mt-0.5">Available units</p>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-                  <p class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Reserved Units</p>
-                  <p id="about-admin-total-reserved" class="text-2xl font-black text-amber-300 mt-1">{{ number_format($totalReservedUnits) }}</p>
-                  <p class="text-[10px] text-slate-500 mt-0.5">Held for pickup</p>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-                  <p class="text-[10px] uppercase tracking-wider text-blue-400 font-bold">Active Catalog</p>
-                  <p id="about-admin-products" class="text-2xl font-black text-white mt-1">{{ number_format($totalProducts) }}</p>
-                  <p class="text-[10px] text-slate-500 mt-0.5">Merch SKUs</p>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-                  <p class="text-[10px] uppercase tracking-wider text-purple-400 font-bold">Orders Status</p>
-                  <p class="text-xs text-slate-300 mt-1.5 space-y-0.5">
-                    <span class="block">Pending: <strong id="about-admin-pending" class="text-amber-300">{{ $pendingReservationsCount }}</strong></span>
-                    <span class="block">Ready: <strong id="about-admin-ready" class="text-emerald-300">{{ $readyReservationsCount }}</strong></span>
-                    <span class="block">Claimed: <strong id="about-admin-claimed" class="text-cyan-300">{{ $claimedReservationsCount }}</strong></span>
-                  </p>
-                </div>
-              </div>
-            </div>
-            @endif
-
-            <!-- Institutional Directory & Legal Footer Panel (OnePass-inspired dark minimal columns) -->
-            <div class="bg-[#090b10] rounded-3xl border border-slate-800/90 p-6 sm:p-8 shadow-2xl">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <!-- Column 1: Documentation & Legal -->
-                <div class="space-y-3">
-                  <h4 class="text-[11px] font-black uppercase tracking-[0.2em] text-rose-400">Documentation &amp; Legal</h4>
-                  <ul class="space-y-2.5 text-sm text-slate-300">
-                    <li><a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition flex items-center justify-between"><span>Privacy Policy (RA 10173)</span><span class="text-slate-500 text-xs">&nearr;</span></a></li>
-                    <li><a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition flex items-center justify-between"><span>Terms of Service</span><span class="text-slate-500 text-xs">&nearr;</span></a></li>
-                    <li class="text-slate-400 text-xs pt-1">Zero local student passwords &bull; Privacy-safe hashed visitor metrics (no raw PII stored).</li>
-                  </ul>
-                </div>
-
-                <!-- Column 2: Institutional -->
-                <div class="space-y-3">
-                  <h4 class="text-[11px] font-black uppercase tracking-[0.2em] text-rose-400">Institutional</h4>
-                  <ul class="space-y-2.5 text-sm text-slate-300">
-                    <li><a href="{{ route('home') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition flex items-center justify-between"><span>Student Merch Storefront</span><span class="text-slate-500 text-xs">&nearr;</span></a></li>
-                    <li><a href="https://onepass-gdbe.onrender.com/onepass/login" target="_blank" rel="noopener noreferrer" class="hover:text-white transition flex items-center justify-between"><span>OnePass Member Login</span><span class="text-slate-500 text-xs">&nearr;</span></a></li>
-                    <li><a href="https://onepass-gdbe.onrender.com/profile" target="_blank" rel="noopener noreferrer" class="hover:text-white transition flex items-center justify-between"><span>OnePass Profile Portal</span><span class="text-slate-500 text-xs">&nearr;</span></a></li>
-                    <li class="text-slate-400 text-xs pt-1">Executive Administration &bull; Signed in as <strong class="text-slate-200">{{ $adminUser->name ?? 'Admin' }}</strong></li>
-                  </ul>
-                </div>
-
-                <!-- Column 3: Platform Stack -->
-                <div class="space-y-3">
-                  <h4 class="text-[11px] font-black uppercase tracking-[0.2em] text-rose-400">Platform Architecture</h4>
-                  <ul class="space-y-2 text-xs font-mono text-slate-300">
-                    <li class="flex items-center justify-between py-1 border-b border-slate-800/70"><span class="text-slate-400">Framework</span><span class="text-white font-bold">Laravel {{ app()->version() }}</span></li>
-                    <li class="flex items-center justify-between py-1 border-b border-slate-800/70"><span class="text-slate-400">Runtime</span><span class="text-white font-bold">PHP {{ PHP_VERSION }}</span></li>
-                    <li class="flex items-center justify-between py-1 border-b border-slate-800/70"><span class="text-slate-400">Identity SSO</span><span class="text-emerald-300 font-bold">OnePass OIDC v2</span></li>
-                    <li class="flex items-center justify-between py-1"><span class="text-slate-400">Database</span><span class="text-cyan-300 font-bold">{{ strtoupper(config('database.default')) }} / TiDB</span></li>
-                  </ul>
-                </div>
-              </div>
-
-              <!-- Bottom Status Bar -->
-              <div class="mt-8 pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
-                <div class="flex items-center gap-3">
-                  <img src="{{ asset('images/ics-logo.png') }}" alt="ICS" class="w-5 h-5 object-contain opacity-90">
-                  <span>&copy; {{ date('Y') }} ICS Merch Store &middot; Integrated Computer Society &middot; Navotas Polytechnic College</span>
-                </div>
-                <span class="inline-flex items-center gap-2 font-mono text-emerald-400 font-semibold">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Public service status &middot; Live synced
-                </span>
-              </div>
-            </div>
-
-          </section>
-
         </div>
 
       </div>
@@ -3142,16 +2881,6 @@
       @if(($openTicketsCount ?? 0) > 0)
       <span class="absolute top-0.5 right-1 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
       @endif
-    </button>
-
-    <!-- About System -->
-    <button
-      onclick="icsApp.setAdminTab('about')"
-      id="admin-bottom-tab-about"
-      class="admin-bottom-tab flex-1 min-w-0 py-1 px-0.5 rounded-lg flex flex-col items-center justify-center text-slate-400 hover:text-white transition cursor-pointer"
-      title="About System">
-      <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <span class="text-[7.5px] font-bold mt-0.5 leading-none truncate max-w-full">About</span>
     </button>
   </nav>
 
@@ -4106,7 +3835,7 @@
         try {
           const hashTab = (window.location.hash || '').replace('#', '').trim();
           const localTab = localStorage.getItem('ics_admin_active_tab');
-          const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'helpdesk', 'about'];
+          const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'helpdesk'];
           if (validTabs.includes(hashTab)) {
             initialTab = hashTab === 'helpdesk' ? 'support' : hashTab;
           } else if (validTabs.includes(localTab)) {
@@ -4463,33 +4192,6 @@
         });
       }
 
-      updateVisitorCounterUI(stats) {
-        if (!stats || typeof stats !== 'object') return;
-        const setNum = (id, val) => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = Number(val || 0).toLocaleString();
-        };
-        setNum('visitor-stat-today', stats.today);
-        setNum('visitor-stat-week', stats.week);
-        setNum('visitor-stat-month', stats.month);
-        setNum('visitor-stat-year', stats.year);
-        setNum('visitor-stat-total', stats.total);
-        setNum('visitor-stat-views-today', stats.views_today);
-        setNum('visitor-stat-total-views', stats.total_views);
-        setNum('visitor-stat-online', stats.online_now);
-
-        const odo = document.getElementById('visitor-odometer-digits');
-        if (odo) {
-          const digits = String(Math.max(0, Number(stats.total || 0))).padStart(6, '0').split('');
-          odo.replaceChildren(...digits.map((d) => {
-            const tile = document.createElement('span');
-            tile.className = 'w-9 h-12 sm:w-10 sm:h-13 rounded-lg bg-gradient-to-b from-slate-800 via-slate-950 to-slate-900 border border-slate-700/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center font-mono text-2xl sm:text-3xl font-black text-white tracking-tight';
-            tile.textContent = d;
-            return tile;
-          }));
-        }
-      }
-
       async runAdminRealtimeSyncNow() {
         if (document.hidden || this._adminSyncInProgress) return;
         this._adminSyncInProgress = true;
@@ -4538,7 +4240,6 @@
             }
           }
           if (data.support_tickets) this.supportTickets = data.support_tickets;
-          if (data.visitor_stats) this.updateVisitorCounterUI(data.visitor_stats);
 
           if (data.metrics) {
             const m = data.metrics;
@@ -4565,24 +4266,6 @@
 
             const readyEl = document.getElementById('kpi-ready-count');
             if (readyEl) readyEl.textContent = m.ready_count;
-
-            const setAboutText = (id, text) => {
-              const el = document.getElementById(id);
-              if (el) el.textContent = text;
-            };
-            setAboutText('about-admin-total-sold', Number(m.total_sold || 0).toLocaleString());
-            if (m.total_revenue !== null && m.total_revenue !== undefined) {
-              setAboutText('about-admin-total-revenue', '₱' + Number(m.total_revenue).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-              }));
-            }
-            setAboutText('about-admin-total-stock', Number(m.total_stock || 0).toLocaleString());
-            setAboutText('about-admin-total-reserved', Number(m.total_reserved || 0).toLocaleString());
-            setAboutText('about-admin-products', Number(m.total_products || 0).toLocaleString());
-            setAboutText('about-admin-pending', Number(m.pending_count || 0).toLocaleString());
-            setAboutText('about-admin-ready', Number(m.ready_count || 0).toLocaleString());
-            setAboutText('about-admin-claimed', Number(m.claimed_count || 0).toLocaleString());
 
             if (this.adminTab === 'dashboard') {
               this.updateChartsRealtime(m, data.products);
@@ -4989,7 +4672,7 @@
       // Admin Tab Navigation (Whiteboard wireframe tabs + Mobile quick tabs)
       setAdminTab(tabName, updateHash = true) {
         if (tabName === 'helpdesk') tabName = 'support';
-        const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about'];
+        const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support'];
         if (!validTabs.includes(tabName)) tabName = 'dashboard';
 
         this.adminTab = tabName;
@@ -5005,7 +4688,7 @@
           } catch (e) {}
         }
 
-        const tabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about'];
+        const tabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support'];
 
         tabs.forEach(t => {
           const sec = document.getElementById(`admin-sec-${t}`);

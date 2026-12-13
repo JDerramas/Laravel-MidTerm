@@ -90,7 +90,7 @@ class MerchController extends Controller
 
         // 6. Check if current student has active admin privileges strictly in system_users database table
         $isAdminUser = false;
-        if ($studentUser) {
+        if ($isOnepassVerified && $studentUser) {
             $userEmailLower = strtolower(trim($studentUser['email'] ?? ''));
             $userCodeLower  = strtolower(trim($studentUser['student_id'] ?? ''));
             $isAdminUser = SystemUser::where(function ($q) use ($userEmailLower, $userCodeLower) {
@@ -105,6 +105,22 @@ class MerchController extends Controller
                 ->exists();
         }
 
+        $visitorStats = $this->getVisitorStats();
+        $adminFooterStats = null;
+        if ($isAdminUser) {
+            $totalRevenue = 0;
+            foreach ($products as $p) {
+                $totalRevenue += ($p->units_sold * $p->price);
+            }
+            $adminFooterStats = [
+                'total_products' => $products->count(),
+                'total_stock'    => (int) $products->sum('current_stock'),
+                'total_sold'     => (int) $products->sum('units_sold'),
+                'total_reserved' => (int) $products->sum('units_reserved'),
+                'total_revenue'  => $totalRevenue,
+            ];
+        }
+
         // 7. Return the student view
         return view('merch', compact(
             'products',
@@ -113,7 +129,9 @@ class MerchController extends Controller
             'openTicketsCount',
             'studentUser',
             'studentsList',
-            'isAdminUser'
+            'isAdminUser',
+            'visitorStats',
+            'adminFooterStats'
         ));
     }
 
@@ -341,9 +359,6 @@ class MerchController extends Controller
             ->get();
         $claimedReservations->makeVisible('ip_address');
 
-        $this->recordSiteVisit($request);
-        $visitorStats = $this->getVisitorStats();
-
         // 8. Return dedicated admin blade view
         return view('admin', compact(
             'products',
@@ -367,8 +382,7 @@ class MerchController extends Controller
             'readyReservationsCount',
             'claimedReservationsCount',
             'salesVsStock',
-            'categoryStats',
-            'visitorStats'
+            'categoryStats'
         ));
     }
 
@@ -2781,7 +2795,7 @@ class MerchController extends Controller
             'active_ticket'        => $activeTicket,
             'open_tickets_count'   => $openTicketsCount,
             'activity_logs'        => $activityLogs,
-            'visitor_stats'        => $scope === 'admin' ? $this->getVisitorStats() : null,
+            'visitor_stats'        => $this->getVisitorStats(),
             'metrics'              => [
                 'total_products'   => $products->count(),
                 'total_stock'      => $totalStockUnits,

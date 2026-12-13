@@ -1159,6 +1159,185 @@
 
   </main>
 
+  <!-- ======================================================== -->
+  <!-- INSTITUTIONAL FOOTER & LIVE VISITOR TELEMETRY (STOREFRONT) -->
+  <!-- ======================================================== -->
+  @php
+    $storeVisitorStats = $visitorStats ?? [
+      'today' => 0, 'week' => 0, 'month' => 0, 'year' => 0,
+      'total' => 0, 'views_today' => 0, 'total_views' => 0, 'online_now' => 0,
+    ];
+    $storeOdometerDigits = str_split(str_pad((string) ((int) ($storeVisitorStats['total'] ?? 0)), 6, '0', STR_PAD_LEFT));
+  @endphp
+  <footer id="storefront-about-footer" class="mt-14 border-t border-slate-800/90 bg-[#080a0f] text-slate-300">
+    <!-- Pre-Footer CTA Band -->
+    <div class="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-b from-[#17090e] via-[#0f080c] to-[#080a0f]">
+      <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center space-y-4">
+        <p class="text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-rose-400">Integrated Computer Society &bull; Official Campus Merch</p>
+        <h2 class="text-2xl sm:text-4xl font-black text-white font-display tracking-tight max-w-2xl mx-auto leading-tight">
+          Reserve your official ICS gear in minutes.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto leading-relaxed">
+          Sign in with <strong class="text-slate-200">OnePass</strong>, choose your uniform sizes, verify payment online or on pickup, and track your release live.
+        </p>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+          @if(!empty($studentUser) && !empty($studentUser['onepass_authenticated']))
+            @if(!empty($isAdminUser))
+            <a href="{{ route('admin') }}" class="px-5 py-2.5 rounded-lg bg-ics-700 hover:bg-ics-600 text-white text-xs font-mono font-bold uppercase tracking-wider transition shadow-lg">
+              Open Admin Console
+            </a>
+            @else
+            <a href="#catalog-section" class="px-5 py-2.5 rounded-lg bg-ics-700 hover:bg-ics-600 text-white text-xs font-mono font-bold uppercase tracking-wider transition shadow-lg">
+              Browse Merchandise
+            </a>
+            @endif
+          @else
+          <a href="{{ route('oauth.login') }}" class="px-5 py-2.5 rounded-lg bg-ics-700 hover:bg-ics-600 text-white text-xs font-mono font-bold uppercase tracking-wider transition shadow-lg">
+            Sign In with OnePass
+          </a>
+          @endif
+          <button type="button" onclick="icsApp.openSizeGuideModal()" class="px-5 py-2.5 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-slate-700 text-slate-200 text-xs font-mono font-bold uppercase tracking-wider transition">
+            Open Size Guide
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Footer Columns: Brand & Partnerships + Legal + Institutional + Live Visitor Counter -->
+    <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-10 items-start">
+
+        <!-- Column 1: Brand Identity & Partnerships -->
+        <div class="xl:col-span-4 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Logo" class="w-7 h-7 object-contain">
+            <span class="text-lg font-black text-white font-display tracking-tight">ICS Merch Store<span class="text-rose-500">.</span></span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
+            The official apparel &amp; merchandise reservation platform for the Integrated Computer Society at Navotas Polytechnic College. Built with OnePass OIDC Single Sign-On and RA 10173 compliance.
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-semibold text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>Navotas Polytechnic College
+            </span>
+            <a href="https://onepass-gdbe.onrender.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:border-rose-500/50 text-[11px] font-semibold text-slate-300 hover:text-white transition">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>OnePass Partner &nearr;
+            </a>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-semibold text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>PayMongo Sandbox
+            </span>
+          </div>
+        </div>
+
+        <!-- Column 2: Partnerships & Legal -->
+        <div class="xl:col-span-2 space-y-3">
+          <h4 class="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-rose-400">Documentation</h4>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Privacy Policy (RA 10173)</a></li>
+            <li><a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Terms of Service</a></li>
+            <li><a href="https://onepass-gdbe.onrender.com/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">OnePass OIDC SSO</a></li>
+            <li><button type="button" onclick="icsApp.openSizeGuideModal()" class="hover:text-white transition text-left">Apparel Size Guide</button></li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Institutional -->
+        <div class="xl:col-span-2 space-y-3">
+          <h4 class="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-rose-400">Institutional</h4>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="{{ route('oauth.login') }}" class="hover:text-white transition">Student Member Login</a></li>
+            <li><a href="https://onepass-gdbe.onrender.com/onepass/login" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">OnePass Registration</a></li>
+            <li><button type="button" onclick="icsApp.openSupportModal()" class="hover:text-white transition text-left">Student Support Desk</button></li>
+            @if(!empty($isAdminUser))
+            <li><a href="{{ route('admin') }}" class="text-amber-300 hover:text-amber-200 font-semibold transition">Executive Administration &rarr;</a></li>
+            @endif
+          </ul>
+        </div>
+
+        <!-- Column 4: Live Visitor Counter (Real devices, 24h cooldown) -->
+        <div class="xl:col-span-4">
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800/90 p-4 sm:p-5 space-y-3.5 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-amber-300">Visitor Counter</span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-800/70 text-[10px] font-mono font-bold text-emerald-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="store-visitor-online">{{ number_format($storeVisitorStats['online_now'] ?? 0) }}</span> Online
+              </span>
+            </div>
+
+            <div id="store-visitor-odometer" class="flex items-center justify-center gap-1 py-2 rounded-xl bg-[#05070b] border border-slate-800/80" aria-label="Total unique visitors">
+              @foreach($storeOdometerDigits as $digit)
+              <span class="w-8 h-10 rounded-md bg-gradient-to-b from-slate-800 via-slate-950 to-slate-900 border border-slate-700/80 flex items-center justify-center font-mono text-lg font-black text-white">{{ $digit }}</span>
+              @endforeach
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5 text-center font-mono">
+              <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                <span class="block text-[9px] uppercase text-emerald-400 font-bold">Today</span>
+                <span id="store-visitor-today" class="text-sm font-black text-white">{{ number_format($storeVisitorStats['today'] ?? 0) }}</span>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                <span class="block text-[9px] uppercase text-cyan-400 font-bold">Week</span>
+                <span id="store-visitor-week" class="text-sm font-black text-white">{{ number_format($storeVisitorStats['week'] ?? 0) }}</span>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                <span class="block text-[9px] uppercase text-blue-400 font-bold">Month</span>
+                <span id="store-visitor-month" class="text-sm font-black text-white">{{ number_format($storeVisitorStats['month'] ?? 0) }}</span>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                <span class="block text-[9px] uppercase text-purple-400 font-bold">Year</span>
+                <span id="store-visitor-year" class="text-sm font-black text-white">{{ number_format($storeVisitorStats['year'] ?? 0) }}</span>
+              </div>
+              <div class="p-2 rounded-xl bg-ics-950/60 border border-ics-800/70">
+                <span class="block text-[9px] uppercase text-amber-300 font-bold">Total</span>
+                <span id="store-visitor-total" class="text-sm font-black text-amber-300">{{ number_format($storeVisitorStats['total'] ?? 0) }}</span>
+              </div>
+            </div>
+            <p class="text-[10px] font-mono text-slate-500 text-center">Real devices only &bull; 1 count per device every 24h</p>
+          </div>
+        </div>
+      </div>
+
+      @if(!empty($isAdminUser) && !empty($adminFooterStats))
+      <!-- Admin-Only Sales Strip (Strictly hidden from students & guests) -->
+      <div id="store-admin-only-summary" class="mt-8 p-4 rounded-2xl bg-[#120b10] border border-ics-800/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-rose-950 text-rose-300 border border-rose-700/70">Admin Only</span>
+          <span class="text-xs text-slate-300 font-semibold">Live Storefront Sales &amp; Stock Snapshot</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+          <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-[10px] text-cyan-400 block uppercase">Total Sold</span>
+            <strong class="text-white text-sm">{{ number_format($adminFooterStats['total_sold']) }}</strong>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-[10px] text-emerald-400 block uppercase">Total Revenue</span>
+            <strong class="text-emerald-300 text-sm">₱{{ number_format($adminFooterStats['total_revenue'], 2) }}</strong>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-[10px] text-emerald-300 block uppercase">On-Hand Stock</span>
+            <strong class="text-white text-sm">{{ number_format($adminFooterStats['total_stock']) }}</strong>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-[10px] text-amber-400 block uppercase">Reserved</span>
+            <strong class="text-amber-300 text-sm">{{ number_format($adminFooterStats['total_reserved']) }}</strong>
+          </div>
+        </div>
+      </div>
+      @endif
+    </div>
+
+    <!-- Bottom Institutional Copyright & Service Status Bar -->
+    <div class="border-t border-slate-800/80 bg-[#05070b]">
+      <div class="w-full max-w-[1780px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-slate-500">
+        <span>&copy; {{ date('Y') }} ICS Merch Store &middot; Integrated Computer Society &middot; Navotas Polytechnic College</span>
+        <span class="inline-flex items-center gap-2 text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Public service status
+        </span>
+      </div>
+    </div>
+  </footer>
+
   <!-- MODAL: PRODUCT DETAIL & SIZE SELECTOR (STUDENT VIEW) -->
   <!-- ======================================================== -->
   <div id="product-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-start justify-center p-4">
@@ -5303,6 +5482,31 @@
         } catch (e) {}
       }
 
+      updateStoreVisitorCounterUI(stats) {
+        if (!stats || typeof stats !== 'object') return;
+        const setNum = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = Number(val || 0).toLocaleString();
+        };
+        setNum('store-visitor-today', stats.today);
+        setNum('store-visitor-week', stats.week);
+        setNum('store-visitor-month', stats.month);
+        setNum('store-visitor-year', stats.year);
+        setNum('store-visitor-total', stats.total);
+        setNum('store-visitor-online', stats.online_now);
+
+        const odo = document.getElementById('store-visitor-odometer');
+        if (odo) {
+          const digits = String(Math.max(0, Number(stats.total || 0))).padStart(6, '0').split('');
+          odo.replaceChildren(...digits.map((d) => {
+            const tile = document.createElement('span');
+            tile.className = 'w-8 h-10 rounded-md bg-gradient-to-b from-slate-800 via-slate-950 to-slate-900 border border-slate-700/80 flex items-center justify-center font-mono text-lg font-black text-white';
+            tile.textContent = d;
+            return tile;
+          }));
+        }
+      }
+
       async runRealtimeSyncNow() {
         if (document.hidden || this._syncInProgress) return;
         this._syncInProgress = true;
@@ -5344,6 +5548,10 @@
               this._lastTrackedStatus = currentStatus;
               this.updateTrackerView(matchedRes);
             }
+          }
+
+          if (data.visitor_stats) {
+            this.updateStoreVisitorCounterUI(data.visitor_stats);
           }
 
           if (data.support_tickets && Array.isArray(data.support_tickets)) {

@@ -29,11 +29,13 @@ for (const filePath of [
 }
 
 const adminHtml = fs.readFileSync('resources/views/admin.blade.php', 'utf8');
+const merchHtml = fs.readFileSync('resources/views/merch.blade.php', 'utf8');
 const uiCss = fs.readFileSync('public/css/ics-ui.css', 'utf8');
 
 assert(uiCss.includes('#admin-desktop-sidebar .admin-nav-btn > span:last-child'), 'Sidebar badge selector must target direct child badge only.');
-assert(adminHtml.includes('id="admin-tab-btn-about"'), 'Admin sidebar must include About System button.');
-assert(adminHtml.includes('id="admin-sec-about"'), 'Admin view must include About System section.');
-assert(adminHtml.includes("['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about']"), 'setAdminTab must register the about tab.');
+assert(!adminHtml.includes('id="admin-tab-btn-about"'), 'Admin sidebar should not include About System tab.');
+assert(!adminHtml.includes('id="admin-sec-about"'), 'Admin view should not include About System section.');
+assert(merchHtml.includes('id="storefront-about-footer"'), 'Storefront homepage must include About System footer.');
+assert(merchHtml.includes('id="store-visitor-odometer"'), 'Storefront homepage footer must include Visitor Counter odometer.');
 
-console.log('Blade inline script and admin layout checks passed.');
+console.log('Blade inline script and layout checks passed.');
