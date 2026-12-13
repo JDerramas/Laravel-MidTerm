@@ -322,28 +322,6 @@ class MerchController extends Controller
             $adminEmails[] = strtolower(trim($adminUser->email));
         }
 
-        // Auto-sync students from reservations if not already in students table
-        try {
-            $resStudents = Reservation::select('student_name', 'student_id', 'department', 'year_level', 'contact')
-                ->whereNotNull('student_id')
-                ->distinct()
-                ->get();
-            foreach ($resStudents as $rs) {
-                if (empty($rs->student_id)) continue;
-                \App\Models\Student::firstOrCreate(
-                    ['student_id' => $rs->student_id],
-                    [
-                        'name' => $rs->student_name,
-                        'email' => strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $rs->student_id)) . '@student.npc.edu.ph',
-                        'department' => $rs->department ?: 'Associate in Information Systems (AIS)',
-                        'year_level' => $rs->year_level ?: '2nd Year',
-                        'contact' => $rs->contact,
-                        'status' => 'Pending',
-                    ]
-                );
-            }
-        } catch (\Throwable $e) {}
-
         // ALL USERS EXCEPT ADMIN (Student role only / non-admins)
         $studentUsers = \App\Models\Student::all()->filter(function ($s) use ($adminEmails) {
             $sEmail = strtolower(trim($s->email ?? ''));
@@ -414,7 +392,7 @@ class MerchController extends Controller
             'receipt_image' => 'nullable|string|max:7000000', 'receipt_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
         abort_unless($validated['student_id'] === $student['student_id'], 403, 'You can only place reservations for your signed-in account.');
-        $studentRecord = \App\Models\Student::where('student_id', $student['student_id'])->first();
+        $studentRecord = \App\Models\Student::resolveForCheckout($student);
         abort_unless($studentRecord, 403, 'Student record not found. Please sign in again.');
         abort_if($studentRecord->isBanned(), 403, 'This account cannot place reservations. Please contact the ICS council.');
         abort_if($studentRecord->isSnoozed(), 403, 'Your account is temporarily snoozed. Ordering is locked for now.');
@@ -1098,6 +1076,11 @@ class MerchController extends Controller
         $userName = !empty($validated['name']) ? trim($validated['name']) : $student->name;
         $userDept = !empty($validated['department']) ? trim($validated['department']) : ($student->department ?: 'AIS');
 
+        // Ensure the promoted student is also marked Enrolled so ordering is never blocked.
+        if ($student->status !== 'Enrolled' && !$student->isBanned()) {
+            $student->update(['status' => 'Enrolled', 'snoozed_until' => null]);
+        }
+
         $user = SystemUser::create([
             'user_code'  => strtoupper(trim($validated['user_code'])),
             'name'       => $userName,
@@ -1144,9 +1127,9 @@ class MerchController extends Controller
 
         $searchEmail = strtolower(trim($validated['email']));
 
-        // Database Guard: Ensure updated email exists in the student database
+        // Database Guard: Ensure updated email exists in students (or keep existing admin email).
         $student = \App\Models\Student::whereRaw('LOWER(TRIM(email)) = ?', [$searchEmail])->first();
-        if (!$student) {
+        if (!$student && $searchEmail !== strtolower(trim((string) $user->email))) {
             return response()->json([
                 'success' => false,
                 'message' => "Hindi mahanap ang email [{$validated['email']}] sa database. Kailangang rehistrado sa OnePass ang account na ito.",
@@ -1155,7 +1138,7 @@ class MerchController extends Controller
 
         $validated['email'] = $searchEmail;
         if (empty($validated['name'])) {
-            $validated['name'] = $student->name;
+            $validated['name'] = $student ? $student->name : $user->name;
         }
 
         $user->update($validated);
@@ -1186,6 +1169,18 @@ class MerchController extends Controller
         $request = request();
         abort_unless($this->isAuthorizedAdmin($request), 403, 'Administrator access required.');
         $user = SystemUser::findOrFail($id);
+        $actorEmail = strtolower(trim((string) (session('student_user.email') ?? session('admin_user.email') ?? '')));
+        $actorRole = strtolower(trim((string) (session('admin_user.role') ?? '')));
+        $targetRole = strtolower(trim((string) $user->role));
+        $isMasterRole = static fn (string $role): bool => str_contains($role, 'super') || str_contains($role, 'master');
+
+        if ($actorEmail !== '' && $actorEmail === strtolower(trim((string) $user->email))) {
+            return response()->json(['success' => false, 'message' => 'You cannot delete your own active administrator account.'], 403);
+        }
+        if ($isMasterRole($targetRole) && !$isMasterRole($actorRole)) {
+            return response()->json(['success' => false, 'message' => 'Only a Master/Super Admin can remove another Master/Super Admin account.'], 403);
+        }
+
         $name = $user->name;
         $code = $user->user_code;
         $user->delete();
@@ -3036,6 +3031,78 @@ class MerchController extends Controller
             'success' => true,
             'message' => 'Student ' . $student->name . ' is now approved and can place orders.',
             'student' => $student,
+        ]);
+    }
+
+    /**
+     * MODERATION: Permanently delete a single student account from the Student Directory
+     */
+    public function deleteStudent(Request $request, $id)
+    {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
+
+        $student = \App\Models\Student::findOrFail($id);
+        $name = $student->name;
+        $studentId = $student->student_id;
+        $student->delete();
+
+        $adminUser = session('student_user');
+        $adminName = $adminUser['name'] ?? 'ICS Officer';
+        $adminCode = $adminUser['student_id'] ?? ($adminUser['email'] ?? 'ADMIN');
+
+        ActivityLog::record(
+            'DELETE',
+            'Deleted student account [' . $name . ' (' . $studentId . ')] from User Management by ' . $adminName,
+            $adminCode,
+            $adminName,
+            'User Moderation'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student account ' . $name . ' deleted.',
+        ]);
+    }
+
+    /**
+     * MODERATION: Reset Student Directory (deletes all non-admin student records; keeps System Staff & Admins intact)
+     */
+    public function resetStudents(Request $request)
+    {
+        if (!$this->isAuthorizedAdmin($request)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized. Active admin session required.'], 403);
+        }
+
+        $adminEmails = SystemUser::pluck('email')
+            ->map(fn ($e) => strtolower(trim((string) $e)))
+            ->filter()
+            ->values()
+            ->all();
+
+        $query = \App\Models\Student::query();
+        if (!empty($adminEmails)) {
+            $query->whereNotIn(DB::raw('LOWER(TRIM(email))'), $adminEmails);
+        }
+        $deletedCount = $query->delete();
+
+        $adminUser = session('student_user');
+        $adminName = $adminUser['name'] ?? 'ICS Officer';
+        $adminCode = $adminUser['student_id'] ?? ($adminUser['email'] ?? 'ADMIN');
+
+        ActivityLog::record(
+            'DELETE',
+            'Reset Student Directory: removed ' . $deletedCount . ' non-admin student account(s) by ' . $adminName,
+            $adminCode,
+            $adminName,
+            'User Moderation'
+        );
+
+        return response()->json([
+            'success' => true,
+            'deleted_count' => $deletedCount,
+            'message' => 'Student Directory reset complete (' . $deletedCount . ' account(s) deleted).',
         ]);
     }
 

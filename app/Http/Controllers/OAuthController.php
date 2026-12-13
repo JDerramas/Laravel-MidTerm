@@ -275,7 +275,7 @@ class OAuthController extends Controller
                 ->where('status', 'Active')
                 ->first();
 
-            $existingStudent = Student::where('email', $email)
+            $existingStudent = Student::whereRaw('LOWER(TRIM(email)) = ?', [$email])
                 ->orWhere('student_id', $studentId)
                 ->first();
 

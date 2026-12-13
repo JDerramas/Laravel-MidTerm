@@ -66,7 +66,7 @@ class PaymentSandboxController extends Controller
         abort_unless(!empty($student['student_id']), 401, 'Please sign in before paying.');
         abort_unless(($student['onepass_authenticated'] ?? false) === true, 401, 'Please sign in with OnePass before paying.');
         abort_unless(self::onlinePaymentAvailable(), 503, 'Online payments are currently unavailable. Please choose cash on pickup.');
-        $studentRecord = \App\Models\Student::where('student_id', $student['student_id'])->first();
+        $studentRecord = \App\Models\Student::resolveForCheckout($student);
         abort_unless($studentRecord, 403, 'Student record not found. Please sign in again.');
         abort_if($studentRecord->isBanned(), 403, 'This account cannot make reservations. Please contact the ICS council.');
         abort_if($studentRecord->isSnoozed(), 403, 'Your account is temporarily snoozed. Ordering is locked for now.');

@@ -88,11 +88,13 @@ Route::get('/api/activity-logs', [MerchController::class, 'getActivityLogs'])->n
 Route::delete('/api/activity-logs', [MerchController::class, 'clearActivityLogs'])->name('api.activity.logs.clear');
 Route::post('/api/activity-logs/clear', [MerchController::class, 'clearActivityLogs']);
 
-// Student Directory & Moderation API (Snooze, Ban, Unban)
+// Student Directory & Moderation API (Snooze, Ban, Unban, Delete, Reset)
+Route::post('/api/students/reset', [MerchController::class, 'resetStudents'])->name('api.students.reset');
 Route::post('/api/students/{id}/snooze', [MerchController::class, 'snoozeStudent'])->name('api.students.snooze');
 Route::post('/api/students/{id}/ban', [MerchController::class, 'banStudent'])->name('api.students.ban');
 Route::post('/api/students/{id}/unban', [MerchController::class, 'unbanStudent'])->name('api.students.unban');
 Route::post('/api/students/{id}/approve', [MerchController::class, 'approveStudent'])->name('api.students.approve');
+Route::delete('/api/students/{id}', [MerchController::class, 'deleteStudent'])->name('api.students.delete');
 
 // Admin Message Buyer from Reservation Queue & Fetch Single Reservation Record
 Route::get('/api/reservations/{id}', [MerchController::class, 'getReservation'])->name('api.reservations.show');

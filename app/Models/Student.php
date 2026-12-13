@@ -45,6 +45,54 @@ class Student extends Model
     }
 
     /**
+     * Resolve the authoritative checkout record for an authenticated OnePass session.
+     * Matches by student_id or email, and permits Active ICS Admin/Council accounts
+     * (system_users) that intentionally skip creating a students row on OAuth login.
+     */
+    public static function resolveForCheckout(array $sessionStudent): ?self
+    {
+        $studentId = trim((string) ($sessionStudent['student_id'] ?? ''));
+        $email = strtolower(trim((string) ($sessionStudent['email'] ?? '')));
+
+        $student = null;
+        if ($studentId !== '') {
+            $student = self::where('student_id', $studentId)->first();
+        }
+        if (!$student && $email !== '') {
+            $student = self::whereRaw('LOWER(TRIM(email)) = ?', [$email])->first();
+        }
+
+        if ($student && ($student->isBanned() || $student->status === 'Enrolled')) {
+            return $student;
+        }
+
+        $activeAdmin = ($email !== '' || $studentId !== '')
+            ? SystemUser::where(function ($q) use ($email, $studentId) {
+                if ($email !== '') {
+                    $q->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
+                }
+                if ($studentId !== '') {
+                    $q->orWhereRaw('LOWER(TRIM(user_code)) = ?', [strtolower($studentId)]);
+                }
+            })->where('status', 'Active')->first()
+            : null;
+
+        if ($activeAdmin) {
+            return new self([
+                'student_id' => $studentId !== '' ? $studentId : $activeAdmin->user_code,
+                'name'       => ($student && $student->name) ? $student->name : (trim((string) ($sessionStudent['name'] ?? '')) ?: $activeAdmin->name),
+                'email'      => $email !== '' ? $email : $activeAdmin->email,
+                'department' => ($student && $student->department) ? $student->department : ($sessionStudent['department'] ?? 'Integrated Computer Society (ICS)'),
+                'year_level' => ($student && $student->year_level) ? $student->year_level : ($sessionStudent['year_level'] ?? 'Officer'),
+                'section'    => ($student && $student->section) ? $student->section : ($sessionStudent['section'] ?? 'Admin'),
+                'status'     => 'Enrolled',
+            ]);
+        }
+
+        return $student;
+    }
+
+    /**
      * Get 2-letter initials for avatar fallback
      */
     public function getInitialsAttribute(): string

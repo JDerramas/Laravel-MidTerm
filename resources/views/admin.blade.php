@@ -2227,9 +2227,19 @@
                     </span>
                   </h3>
                   <p class="text-xs text-slate-400">
-                    Lahat ng student users (walang admin). Mag-search habang nagta-type, at mag-apply ng <strong>Snooze (Warning)</strong> o <strong>Ban</strong> para sa mga abusadong account.
+                    Lahat ng student users (walang admin). Mag-search habang nagta-type, at mag-apply ng <strong>Snooze (Warning)</strong>, <strong>Ban</strong>, o <strong>Delete</strong> para sa mga lumang account.
                   </p>
                 </div>
+                @if(isset($studentUsers) && $studentUsers->count() > 0)
+                <button
+                  type="button"
+                  onclick="icsApp.resetStudentDirectory()"
+                  class="px-3.5 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-800 transition flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
+                  title="Delete all non-admin student accounts (keeps System Staff & Admins safe)">
+                  <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  <span>Reset Student Directory</span>
+                </button>
+                @endif
               </div>
 
               <!-- Real-time Live Search Input Bar -->
@@ -2349,6 +2359,13 @@
                             <span>Ban</span>
                           </button>
                           @endif
+                          <button
+                            type="button"
+                            onclick="icsApp.deleteStudent({{ $s->id }}, '{{ addslashes($s->name) }}')"
+                            class="p-1.5 rounded-xl bg-slate-900 hover:bg-rose-950 text-slate-400 hover:text-rose-300 transition border border-slate-700 hover:border-rose-800 cursor-pointer"
+                            title="Permanently delete student account">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -9024,50 +9041,6 @@
             : 'Updated reservation item per support inquiry';
         }
 
-        const modal = document.getElementById('admin-edit-reservation-modal');
-        if (modal) modal.classList.remove('hidden');
-      }
-
-      closeAdminEditReservationModal() {
-        const modal = document.getElementById('admin-edit-reservation-modal');
-        if (modal) modal.classList.add('hidden');
-      }
-
-      async submitAdminEditReservation(e) {
-        e.preventDefault();
-        if (!this.activeAdminTicketId) return;
-        const ticket = (this.supportTickets || []).find(t => t.id === this.activeAdminTicketId);
-        if (!ticket || !ticket.reservation_ref) return;
-
-        const newSize = document.getElementById('edit-res-new-size')?.value;
-        const remarks = document.getElementById('edit-res-remarks')?.value;
-        const submitBtn = document.getElementById('edit-res-submit-btn');
-
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.innerHTML = `<span>Saving Changes...</span>`;
-        }
-
-        try {
-          const res = await fetch(`{{ url('api/support-tickets') }}/${ticket.id}/edit-reservation`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-              new_size: newSize,
-              remarks: remarks,
-              admin_name: 'ICS Support Officer'
-            })
-          });
-
-          const data = await res.json();
-          if (data.success) {
-            this.showToast(data.message || 'Reservation item updated successfully!', 'success');
-            this.closeAdminEditReservationModal();
-
-            // Update local reservation item state
             const foundRes = (this.reservations || []).find(r => r.ref_code === ticket.reservation_ref);
             if (foundRes && data.reservation) {
               foundRes.items = data.reservation.items;
@@ -9181,6 +9154,44 @@
           }
         } catch (e) {
           this.showToast('Failed to approve student', 'error');
+        }
+      }
+
+      async deleteStudent(id, name) {
+        if (!confirm(`Delete student account "${name}" from User Management?\n\nThey can register again by signing in with OnePass.`)) return;
+        try {
+          const res = await fetch(`{{ url('api/students') }}/${id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            this.showToast(data.message || 'Student deleted', 'success');
+            setTimeout(() => window.location.reload(), 700);
+          } else {
+            this.showToast(data.message || 'Failed to delete student', 'error');
+          }
+        } catch (e) {
+          this.showToast('Failed to delete student', 'error');
+        }
+      }
+
+      async resetStudentDirectory() {
+        if (!confirm('Reset the Student Directory?\n\nThis deletes all non-admin student accounts from User Management. System Staff & Admin accounts will NOT be deleted.')) return;
+        try {
+          const res = await fetch(`{{ route('api.students.reset') }}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            this.showToast(data.message || 'Student Directory reset!', 'success');
+            setTimeout(() => window.location.reload(), 800);
+          } else {
+            this.showToast(data.message || 'Failed to reset student directory', 'error');
+          }
+        } catch (e) {
+          this.showToast('Failed to reset student directory', 'error');
         }
       }
 
