@@ -1824,12 +1824,12 @@
               <!-- ======================================================== -->
               <div class="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 mb-5 space-y-3">
                 <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-                  <div class="flex-1">
-                    <label class="block text-xs uppercase font-extrabold text-cyan-300 tracking-wider mb-1.5 flex items-center gap-1.5">
-                      <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                  <div class="flex-1 min-w-0">
+                    <label class="text-xs uppercase font-extrabold text-cyan-300 tracking-wider mb-1.5 flex items-center gap-1.5">
+                      <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                       <span>Download Choices (Piliin kung anong merchandise ang i-download):</span>
                     </label>
-                    <select id="report-scope-select" onchange="icsApp.onReportScopeChange(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-500 font-sans shadow-inner">
+                    <select id="report-scope-select" onchange="icsApp.onReportScopeChange(this.value)" class="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-500 font-sans shadow-inner">
                       <option value="all">All Merchandise (Master Report - Lahat ng Items)</option>
                       <optgroup label="Single Item Reports (Isa-isang Damit / Item with Buyer Details):">
                         @foreach($salesVsStock as $rItem)
@@ -1922,30 +1922,30 @@
                 </div>
               </div>
 
-              <!-- Top Synchronized Horizontal Scrollbar -->
-              <div id="reports-top-scrollbar-wrapper" class="overflow-x-auto overflow-y-hidden rounded-t-xl bg-slate-950/80 border-t border-x border-slate-800/80 mb-0.5" style="scrollbar-width: thin;">
+              <!-- Top Synchronized Horizontal Scrollbar (Desktop fallback only) -->
+              <div id="reports-top-scrollbar-wrapper" class="hidden overflow-x-auto overflow-y-hidden rounded-t-xl bg-slate-950/80 border-t border-x border-slate-800/80 mb-0.5" style="scrollbar-width: thin;">
                 <div id="reports-top-scrollbar-dummy" class="h-3" style="min-height: 12px;"></div>
               </div>
 
               <!-- Report Table -->
               <div id="reports-table-scroll-container" class="overflow-x-auto rounded-2xl border border-slate-800/80">
-                <table id="reports-sales-stock-table" class="w-full text-left text-xs sm:text-sm">
-                  <thead class="text-slate-300 bg-slate-950 uppercase text-xs font-mono font-bold border-b border-slate-800">
+                <table id="reports-sales-stock-table" class="w-full text-left text-xs">
+                  <thead class="text-slate-300 bg-slate-950 uppercase text-[11px] font-mono font-bold border-b border-slate-800">
                     <tr>
-                      <th class="py-3.5 px-3 text-center w-10">
+                      <th class="py-3 px-2.5 text-center w-9 whitespace-nowrap">
                         <input type="checkbox" id="report-select-all" onchange="icsApp.toggleAllReportCheckboxes(this.checked)" class="rounded bg-slate-950 border-slate-700 text-cyan-600 focus:ring-0 cursor-pointer" title="Select All Items">
                       </th>
-                      <th class="py-3.5 px-4">Item Code</th>
-                      <th class="py-3.5 px-4">Product Name</th>
-                      <th class="py-3.5 px-4">Category</th>
-                      <th class="py-3.5 px-4">Price</th>
-                      <th class="py-3.5 px-4 text-center">Initial Stock</th>
-                      <th class="py-3.5 px-4 text-center text-cyan-300">Claimed (Sold)</th>
-                      <th class="py-3.5 px-4 text-center">Reserved</th>
-                      <th class="py-3.5 px-4 text-center">On-Hand Stock</th>
-                      <th class="py-3.5 px-4 text-right">Revenue (PHP)</th>
-                      <th class="py-3.5 px-4 text-center">Stock Health</th>
-                      <th class="py-3.5 px-4 text-center">Download Item</th>
+                      <th class="py-3 px-2.5 whitespace-nowrap">Item Code</th>
+                      <th class="py-3 px-2.5">Product Name</th>
+                      <th class="py-3 px-2.5 whitespace-nowrap">Category</th>
+                      <th class="py-3 px-2.5 whitespace-nowrap">Price</th>
+                      <th class="py-3 px-2.5 text-center whitespace-nowrap">Initial</th>
+                      <th class="py-3 px-2.5 text-center text-cyan-300 whitespace-nowrap">Sold</th>
+                      <th class="py-3 px-2.5 text-center whitespace-nowrap">Reserved</th>
+                      <th class="py-3 px-2.5 text-center whitespace-nowrap">On-Hand</th>
+                      <th class="py-3 px-2.5 text-right whitespace-nowrap">Revenue</th>
+                      <th class="py-3 px-2.5 text-center whitespace-nowrap">Health</th>
+                      <th class="py-3 px-2.5 text-center whitespace-nowrap">Download</th>
                     </tr>
                   </thead>
                   <tbody id="reports-table-tbody" class="divide-y divide-slate-800 text-slate-300">
@@ -1960,13 +1960,13 @@
                         data-rev="{{ $rItem['revenue'] }}"
                         onclick="icsApp.toggleReportRowSelect(event, '{{ $rItem['id'] }}')">
                       <!-- Checkbox for custom selection -->
-                      <td class="py-3.5 px-3 text-center" onclick="event.stopPropagation()">
+                      <td class="py-3 px-2.5 text-center" onclick="event.stopPropagation()">
                         <input type="checkbox" class="report-row-checkbox rounded bg-slate-950 border-slate-700 text-cyan-600 focus:ring-0 cursor-pointer" value="{{ $rItem['id'] }}" onchange="icsApp.onReportRowCheckboxChange()">
                       </td>
-                      <td class="py-3.5 px-4 whitespace-nowrap">
-                        <span class="font-mono text-cyan-300 font-bold bg-cyan-950/60 px-2.5 py-1 rounded-lg border border-cyan-800/60 inline-block">{{ $rItem['item_code'] }}</span>
+                      <td class="py-3 px-2.5 whitespace-nowrap">
+                        <span class="font-mono text-cyan-300 font-bold bg-cyan-950/60 px-2 py-0.5 rounded-lg border border-cyan-800/60 inline-block">{{ $rItem['item_code'] }}</span>
                       </td>
-                      <td class="py-3.5 px-4 font-bold text-white text-xs sm:text-sm">
+                      <td class="py-3 px-2.5 font-bold text-white text-xs">
                         <div class="flex items-center gap-2">
                           @if(!empty($rItem['image_path']))
                           <img src="{{ asset($rItem['image_path']) }}" alt="{{ $rItem['name'] }}" class="w-7 h-7 rounded-lg object-cover border border-slate-700 flex-shrink-0">
@@ -1974,21 +1974,23 @@
                           <span>{{ $rItem['name'] }}</span>
                         </div>
                       </td>
-                      <td class="py-3.5 px-4 uppercase text-xs text-slate-300 whitespace-nowrap">{{ $rItem['category'] }}</td>
-                      <td class="py-3.5 px-4 font-mono text-slate-200 font-semibold whitespace-nowrap">₱{{ number_format($rItem['price'], 2) }}</td>
-                      <td class="py-3.5 px-4 text-center font-mono font-bold text-white">{{ $rItem['initial_stock'] }}</td>
+                      <td class="py-3 px-2.5 uppercase text-[11px] text-slate-300 whitespace-nowrap">{{ $rItem['category'] }}</td>
+                      <td class="py-3 px-2.5 font-mono text-slate-200 font-semibold whitespace-nowrap">₱{{ number_format($rItem['price'], 2) }}</td>
+                      <td class="py-3 px-2.5 text-center font-mono font-bold text-white">{{ $rItem['initial_stock'] }}</td>
                       
                       <!-- Claimed (Sold) with buyers count: "makikita don kung ilan bumili or ano" -->
-                      <td class="py-3.5 px-4 text-center">
-                        <span class="font-mono font-bold text-cyan-400 block text-sm">{{ $rItem['units_sold'] }}</span>
-                        <span class="font-mono text-[10px] text-cyan-300/80 block">({{ $rItem['buyer_count'] ?? count($rItem['buyers'] ?? []) }} buyers)</span>
+                      <td class="py-3 px-2.5 text-center">
+                        <div class="flex flex-col items-end lg:items-center leading-tight">
+                          <span class="font-mono font-bold text-cyan-400 text-sm">{{ $rItem['units_sold'] }}</span>
+                          <span class="font-mono text-[10px] text-cyan-300/80">({{ $rItem['buyer_count'] ?? count($rItem['buyers'] ?? []) }} buyers)</span>
+                        </div>
                       </td>
 
-                      <td class="py-3.5 px-4 text-center font-mono font-bold text-amber-400">{{ $rItem['units_reserved'] }}</td>
-                      <td class="py-3.5 px-4 text-center font-mono font-bold text-emerald-400">{{ $rItem['current_stock'] }}</td>
-                      <td class="py-3.5 px-4 text-right font-mono font-black text-white whitespace-nowrap">₱{{ number_format($rItem['revenue'], 2) }}</td>
-                      <td class="py-3.5 px-4 whitespace-nowrap text-center">
-                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold
+                      <td class="py-3 px-2.5 text-center font-mono font-bold text-amber-400">{{ $rItem['units_reserved'] }}</td>
+                      <td class="py-3 px-2.5 text-center font-mono font-bold text-emerald-400">{{ $rItem['current_stock'] }}</td>
+                      <td class="py-3 px-2.5 text-right font-mono font-black text-white whitespace-nowrap">₱{{ number_format($rItem['revenue'], 2) }}</td>
+                      <td class="py-3 px-2.5 whitespace-nowrap text-center">
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold
                           @if($rItem['status'] === 'Out of Stock') bg-rose-950 text-rose-300 border border-rose-800
                           @elseif($rItem['status'] === 'Low Stock') bg-amber-950 text-amber-300 border border-amber-800
                           @else bg-emerald-950 text-emerald-300 border border-emerald-800 @endif">
@@ -1997,14 +1999,14 @@
                       </td>
 
                       <!-- Per-Item Download Buttons: "pwede e download yung isa isa" -->
-                      <td class="py-3.5 px-4 whitespace-nowrap text-center">
-                        <div class="flex items-center justify-center gap-1.5">
-                          <a href="{{ route('reports.export', ['product_id' => $rItem['id']]) }}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 transition flex items-center gap-1 shadow-sm" title="Download CSV for {{ $rItem['name'] }} with full buyer list">
+                      <td class="py-3 px-2.5 whitespace-nowrap text-center">
+                        <div class="flex items-center justify-center gap-1">
+                          <a href="{{ route('reports.export', ['product_id' => $rItem['id']]) }}" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 transition flex items-center gap-1 shadow-sm" title="Download CSV for {{ $rItem['name'] }} with full buyer list">
                             <svg class="w-3 h-3 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             <span>CSV</span>
                           </a>
 
-                          <a href="{{ route('reports.export_pdf', ['product_id' => $rItem['id']]) }}" target="_blank" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 transition flex items-center gap-1 shadow-sm" title="View / Print PDF for {{ $rItem['name'] }} with buyer breakdown">
+                          <a href="{{ route('reports.export_pdf', ['product_id' => $rItem['id']]) }}" target="_blank" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 transition flex items-center gap-1 shadow-sm" title="View / Print PDF for {{ $rItem['name'] }} with buyer breakdown">
                             <svg class="w-3 h-3 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                             <span>PDF</span>
                           </a>
@@ -2019,14 +2021,14 @@
                   </tbody>
                   <tfoot class="bg-slate-950 text-white font-bold border-t-2 border-slate-800">
                     <tr>
-                      <td colspan="5" class="py-3.5 px-4 text-right uppercase font-mono text-slate-300">TOTALS:</td>
-                      <td class="py-3.5 px-4 text-center font-mono">{{ $totalInitialStock ?? array_sum(array_column($salesVsStock, 'initial_stock')) }}</td>
-                      <td class="py-3.5 px-4 text-center font-mono text-cyan-400 font-black">{{ $totalSoldUnits }}</td>
-                      <td class="py-3.5 px-4 text-center font-mono text-amber-400 font-black">{{ $totalReservedUnits }}</td>
-                      <td class="py-3.5 px-4 text-center font-mono text-emerald-400 font-black">{{ $totalStockUnits }}</td>
-                      <td class="py-3.5 px-4 text-right font-mono text-emerald-300 font-black text-sm sm:text-base">₱{{ number_format($totalRevenue, 2) }}</td>
-                      <td class="py-3.5 px-4 text-xs text-slate-300 font-mono text-center">100% Audited</td>
-                      <td class="py-3.5 px-4 text-xs text-slate-400 font-mono text-center">{{ count($salesVsStock) }} Items</td>
+                      <td colspan="5" class="py-3 px-2.5 text-right uppercase font-mono text-slate-300">TOTALS:</td>
+                      <td class="py-3 px-2.5 text-center font-mono">{{ $totalInitialStock ?? array_sum(array_column($salesVsStock, 'initial_stock')) }}</td>
+                      <td class="py-3 px-2.5 text-center font-mono text-cyan-400 font-black">{{ $totalSoldUnits }}</td>
+                      <td class="py-3 px-2.5 text-center font-mono text-amber-400 font-black">{{ $totalReservedUnits }}</td>
+                      <td class="py-3 px-2.5 text-center font-mono text-emerald-400 font-black">{{ $totalStockUnits }}</td>
+                      <td class="py-3 px-2.5 text-right font-mono text-emerald-300 font-black text-xs sm:text-sm whitespace-nowrap">₱{{ number_format($totalRevenue, 2) }}</td>
+                      <td class="py-3 px-2.5 text-xs text-slate-300 font-mono text-center whitespace-nowrap">100% Audited</td>
+                      <td class="py-3 px-2.5 text-xs text-slate-400 font-mono text-center whitespace-nowrap">{{ count($salesVsStock) }} Items</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -2935,6 +2937,65 @@
                 </div>
               </div>
             </div>
+
+            @if(!empty($adminUser) && session('admin_authorized'))
+            <!-- Admin-Only Executive Sales & Inventory Telemetry (Visible exclusively to verified Admin accounts) -->
+            <div id="about-admin-only-telemetry" class="bg-gradient-to-br from-[#120b10] via-slate-950 to-slate-900 rounded-3xl border border-ics-800/70 p-6 sm:p-7 shadow-2xl space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800/90">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-rose-950/90 border border-rose-700/70 flex items-center justify-center text-rose-300 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="text-base sm:text-lg font-black text-white font-display">Executive Sales &amp; Inventory Summary</h3>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-950 text-rose-300 border border-rose-700/70">Admin Only</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Restricted operational metrics visible exclusively to authorized ICS Administrator accounts.</p>
+                  </div>
+                </div>
+                <span class="text-[11px] font-mono text-amber-300 bg-amber-950/50 border border-amber-800/60 px-3 py-1.5 rounded-xl w-fit">
+                  Verified Admin: {{ $adminUser->name }} ({{ $adminUser->role ?? 'Admin' }})
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 font-mono">
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
+                  <p class="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">Total Sold</p>
+                  <p id="about-admin-total-sold" class="text-2xl font-black text-white mt-1">{{ number_format($totalSoldUnits) }}</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Claimed units</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Total Revenue</p>
+                  <p id="about-admin-total-revenue" class="text-lg sm:text-xl font-black text-emerald-300 mt-1 break-all">₱{{ number_format($totalRevenue, 2) }}</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Verified sales</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">On-Hand Stock</p>
+                  <p id="about-admin-total-stock" class="text-2xl font-black text-white mt-1">{{ number_format($totalStockUnits) }}</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Available units</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
+                  <p class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Reserved Units</p>
+                  <p id="about-admin-total-reserved" class="text-2xl font-black text-amber-300 mt-1">{{ number_format($totalReservedUnits) }}</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Held for pickup</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
+                  <p class="text-[10px] uppercase tracking-wider text-blue-400 font-bold">Active Catalog</p>
+                  <p id="about-admin-products" class="text-2xl font-black text-white mt-1">{{ number_format($totalProducts) }}</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Merch SKUs</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800">
+                  <p class="text-[10px] uppercase tracking-wider text-purple-400 font-bold">Orders Status</p>
+                  <p class="text-xs text-slate-300 mt-1.5 space-y-0.5">
+                    <span class="block">Pending: <strong id="about-admin-pending" class="text-amber-300">{{ $pendingReservationsCount }}</strong></span>
+                    <span class="block">Ready: <strong id="about-admin-ready" class="text-emerald-300">{{ $readyReservationsCount }}</strong></span>
+                    <span class="block">Claimed: <strong id="about-admin-claimed" class="text-cyan-300">{{ $claimedReservationsCount }}</strong></span>
+                  </p>
+                </div>
+              </div>
+            </div>
+            @endif
 
             <!-- Institutional Directory & Legal Footer Panel (OnePass-inspired dark minimal columns) -->
             <div class="bg-[#090b10] rounded-3xl border border-slate-800/90 p-6 sm:p-8 shadow-2xl">
@@ -4503,6 +4564,24 @@
 
             const readyEl = document.getElementById('kpi-ready-count');
             if (readyEl) readyEl.textContent = m.ready_count;
+
+            const setAboutText = (id, text) => {
+              const el = document.getElementById(id);
+              if (el) el.textContent = text;
+            };
+            setAboutText('about-admin-total-sold', Number(m.total_sold || 0).toLocaleString());
+            if (m.total_revenue !== null && m.total_revenue !== undefined) {
+              setAboutText('about-admin-total-revenue', '₱' + Number(m.total_revenue).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              }));
+            }
+            setAboutText('about-admin-total-stock', Number(m.total_stock || 0).toLocaleString());
+            setAboutText('about-admin-total-reserved', Number(m.total_reserved || 0).toLocaleString());
+            setAboutText('about-admin-products', Number(m.total_products || 0).toLocaleString());
+            setAboutText('about-admin-pending', Number(m.pending_count || 0).toLocaleString());
+            setAboutText('about-admin-ready', Number(m.ready_count || 0).toLocaleString());
+            setAboutText('about-admin-claimed', Number(m.claimed_count || 0).toLocaleString());
 
             if (this.adminTab === 'dashboard') {
               this.updateChartsRealtime(m, data.products);
