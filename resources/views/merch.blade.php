@@ -1397,6 +1397,9 @@
             <div id="modal-sizes-grid" class="flex flex-wrap gap-2">
               <!-- Rendered via JS -->
             </div>
+            <p id="modal-size-price-note" class="hidden text-[11px] text-slate-400 mt-1.5">
+              Original price applies to XS–M. Larger sizes add +₱20 per step (L to 3XL).
+            </p>
           </div>
 
           <!-- Quantity Stepper -->
@@ -2759,7 +2762,9 @@
         this.isAdminUser = {{ !empty($isAdminUser) && $isAdminUser ? 'true' : 'false' }};
         this.isSubmittingReservation = false;
 
+        this.sizeSurcharges = @json(\App\Models\Product::SIZE_SURCHARGES);
         this.cart = this.loadCartFromStorage();
+        this.syncCartPrices();
         this.currentView = 'student'; // 'student' or 'admin'
         this.adminTab = 'dashboard'; // 'dashboard', 'infomgmt', 'reservations', 'reports', 'usermgmt', 'actlogs'
         this.categoryFilter = 'all';
@@ -3640,10 +3645,13 @@
           '3XL': 1
         };
         const sizeKeys = Object.keys(sizes);
+        const hasPlusSizeSurcharge = sizeKeys.some(sz => this.getSizeSurcharge(sz) > 0);
+        document.getElementById('modal-size-price-note')?.classList.toggle('hidden', !hasPlusSizeSurcharge);
 
         sizeKeys.forEach(sz => {
           const count = sizes[sz];
           const isOut = count <= 0;
+          const surcharge = this.getSizeSurcharge(sz);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.setAttribute('aria-pressed', 'false');
@@ -3652,7 +3660,7 @@
               ? 'bg-slate-950 text-slate-600 border-slate-800 cursor-not-allowed line-through' 
               : 'bg-slate-950 hover:bg-slate-800 text-slate-200 border-slate-700 hover:border-ics-gold'
           }`;
-          btn.textContent = `${sz} (${count})`;
+          btn.textContent = surcharge > 0 ? `${sz} (${count}) +₱${surcharge}` : `${sz} (${count})`;
           btn.disabled = isOut;
           btn.onclick = () => this.selectModalSize(sz, btn);
           sizesGrid.appendChild(btn);
@@ -3670,20 +3678,60 @@
         }
       }
 
+      getSizeSurcharge(size) {
+        const key = String(size || '').trim().toUpperCase();
+        return Number((this.sizeSurcharges && this.sizeSurcharges[key]) || 0);
+      }
+
+      getUnitPriceForSize(basePrice, size) {
+        return Number((Number(basePrice || 0) + this.getSizeSurcharge(size)).toFixed(2));
+      }
+
+      syncCartPrices() {
+        if (!Array.isArray(this.cart) || !Array.isArray(this.catalog)) return;
+        let changed = false;
+        this.cart.forEach(item => {
+          const prod = this.catalog.find(p => p.item_code === item.productId || String(p.id) === String(item.productId));
+          if (!prod) return;
+          const expected = this.getUnitPriceForSize(prod.price, item.size);
+          if (Number(item.price) !== expected) {
+            item.price = expected;
+            changed = true;
+          }
+        });
+        if (changed) {
+          try { localStorage.setItem('ics_cart', JSON.stringify(this.cart)); } catch (e) {}
+        }
+      }
+
+      updateModalPricing() {
+        if (!this.selectedProduct) return;
+        const unitPrice = this.getUnitPriceForSize(this.selectedProduct.price, this.selectedSize);
+        const surcharge = this.getSizeSurcharge(this.selectedSize);
+        const priceEl = document.getElementById('modal-product-price');
+        if (priceEl) {
+          priceEl.innerHTML = surcharge > 0
+            ? `₱${unitPrice.toFixed(2)} <span class="text-xs font-sans font-semibold text-amber-300/90">(+₱${surcharge} for ${this.escapeHtml(this.selectedSize)})</span>`
+            : `₱${unitPrice.toFixed(2)}`;
+        }
+        const subEl = document.getElementById('modal-product-subtotal');
+        if (subEl) {
+          subEl.textContent = '₱' + (unitPrice * this.selectedQty).toFixed(2);
+        }
+      }
+
       selectModalSize(size, buttonEl) {
         this.selectedSize = size;
         document.querySelectorAll('#modal-sizes-grid button').forEach(b => {
           b.setAttribute('aria-pressed', String(b === buttonEl));
         });
+        this.updateModalPricing();
       }
 
       adjustQty(delta) {
         this.selectedQty = Math.max(1, this.selectedQty + delta);
         document.getElementById('modal-product-qty').textContent = this.selectedQty;
-        if (this.selectedProduct) {
-          const sub = this.selectedProduct.price * this.selectedQty;
-          document.getElementById('modal-product-subtotal').textContent = '₱' + Number(sub).toFixed(2);
-        }
+        this.updateModalPricing();
       }
 
       closeProductModal() {
@@ -3730,14 +3778,16 @@
           return;
         }
 
+        const unitPrice = this.getUnitPriceForSize(this.selectedProduct.price, this.selectedSize);
         const existing = this.cart.find(c => c.productId === this.selectedProduct.item_code && c.size === this.selectedSize);
         if (existing) {
           existing.quantity += this.selectedQty;
+          existing.price = unitPrice;
         } else {
           this.cart.push({
             productId: this.selectedProduct.item_code,
             productName: this.selectedProduct.name,
-            price: Number(this.selectedProduct.price),
+            price: unitPrice,
             size: this.selectedSize,
             quantity: this.selectedQty,
             imageSrc: this.selectedProduct.image_path

@@ -315,4 +315,72 @@ class PaymentFlowTest extends TestCase
             file_put_contents(base_path("scratch/verified-$name.html"), $response->getContent());
         }
     }
+
+    public function test_larger_sizes_apply_progressive_surcharge_while_small_and_medium_keep_base_price(): void
+    {
+        Product::create([
+            'item_code' => 'TEST-SIZED',
+            'name' => 'ICS Sized Polo',
+            'category' => 'general',
+            'price' => 400.00,
+            'current_stock' => 20,
+            'initial_stock' => 20,
+            'sizes' => ['S' => 5, 'M' => 5, 'L' => 4, 'XL' => 3, '2XL' => 2, '3XL' => 1],
+            'is_active' => true,
+        ]);
+
+        // S = 400 (+0), L = 420 (+20), 2XL = 460 (+60) -> subtotal 1280 + 10 fee = 1290
+        $res = $this->withSession(['student_user' => $this->student])->postJson('/api/reservations', $this->reservation([
+            'items' => [
+                ['productId' => 'TEST-SIZED', 'size' => 'S', 'quantity' => 1],
+                ['productId' => 'TEST-SIZED', 'size' => 'L', 'quantity' => 1],
+                ['productId' => 'TEST-SIZED', 'size' => '2XL', 'quantity' => 1],
+            ],
+        ]))->assertOk();
+
+        $res->assertJsonPath('reservation.total_amount', 1290)
+            ->assertJsonPath('reservation.items.0.price', 400)
+            ->assertJsonPath('reservation.items.1.price', 420)
+            ->assertJsonPath('reservation.items.2.price', 460);
+    }
+
+    public function test_sandbox_debit_card_enforces_strict_format_expiry_and_cvv_and_masks_card_data(): void
+    {
+        $token = $this->createPayment('Debit/Credit Card');
+        $this->get("/payment/sandbox/$token")->assertOk()->assertSee('sandbox-card-number', false);
+
+        $validYear = substr((string) ((int) now()->format('Y') + 2), -2);
+        $tooFarYear = substr((string) ((int) now()->format('Y') + 15), -2);
+        $pastYear = substr((string) ((int) now()->format('Y') - 1), -2);
+
+        $invalidPayloads = [
+            [],
+            ['card_holder' => 'J', 'card_number' => '4242424242424242', 'card_expiry' => "12/$validYear", 'card_cvc' => '123'],
+            ['card_holder' => 'Juan', 'card_number' => '123456789012345', 'card_expiry' => "12/$validYear", 'card_cvc' => '123'],
+            ['card_holder' => 'Juan', 'card_number' => '0000000000000000', 'card_expiry' => "12/$validYear", 'card_cvc' => '123'],
+            ['card_holder' => 'Juan', 'card_number' => '4242424242424242', 'card_expiry' => "13/$validYear", 'card_cvc' => '123'],
+            ['card_holder' => 'Juan', 'card_number' => '4242424242424242', 'card_expiry' => "01/$pastYear", 'card_cvc' => '123'],
+            ['card_holder' => 'Juan', 'card_number' => '4242424242424242', 'card_expiry' => "12/$tooFarYear", 'card_cvc' => '123'],
+            ['card_holder' => 'Juan', 'card_number' => '4242424242424242', 'card_expiry' => "12/$validYear", 'card_cvc' => '12'],
+        ];
+
+        foreach ($invalidPayloads as $bad) {
+            $this->postJson("/api/payment/sandbox/$token/complete", $bad)->assertUnprocessable();
+        }
+
+        $ok = $this->postJson("/api/payment/sandbox/$token/complete", [
+            'card_holder' => 'Juan Dela Cruz',
+            'card_number' => '5511 2233 4455 9876',
+            'card_expiry' => "11/$validYear",
+            'card_cvc' => '789',
+        ])->assertOk()
+            ->assertJsonPath('session.status', 'paid')
+            ->assertJsonPath('session.card_brand', 'Mastercard')
+            ->assertJsonPath('session.card_last4', '9876')
+            ->assertJsonPath('session.card_expiry', "11/$validYear");
+
+        $stored = PaymentSession::where('token', $token)->firstOrFail()->payload;
+        $this->assertArrayNotHasKey('card_number', $stored);
+        $this->assertArrayNotHasKey('card_cvc', $stored);
+    }
 }

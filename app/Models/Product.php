@@ -25,6 +25,28 @@ class Product extends Model
         'is_active',       // Active visibility flag (true/false)
     ];
 
+    public const SIZE_SURCHARGES = [
+        'L'    => 20.0,
+        'XL'   => 40.0,
+        '2XL'  => 60.0,
+        'XXL'  => 60.0,
+        '3XL'  => 80.0,
+        'XXXL' => 80.0,
+        '4XL'  => 100.0,
+    ];
+
+    public static function sizeSurcharge(?string $size): float
+    {
+        $key = strtoupper(trim((string) $size));
+
+        return (float) (self::SIZE_SURCHARGES[$key] ?? 0.0);
+    }
+
+    public static function priceForSize(float $basePrice, ?string $size): float
+    {
+        return round($basePrice + self::sizeSurcharge($size), 2);
+    }
+
     // Automatic data type casting
     protected $casts = [
         'sizes' => 'array',

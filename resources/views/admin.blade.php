@@ -564,6 +564,10 @@
             <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
             <span>Support &amp; Student Chat</span>
           </button>
+          <button type="button" onclick="icsApp.setAdminTab('about'); icsApp.closeMobileDrawer();" class="w-full text-left px-3 py-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-200 hover:text-white flex items-center gap-2.5 transition border border-slate-800">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>About System</span>
+          </button>
         </div>
       </div>
 
@@ -719,6 +723,20 @@
               <span id="admin-nav-ticket-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 font-mono text-emerald-300 font-bold shrink-0 whitespace-nowrap">
                 {{ $openTicketsCount ?? 0 }} Open
               </span>
+            </button>
+
+            <!-- 8. About System -->
+            <button
+              id="admin-tab-btn-about"
+              onclick="icsApp.setAdminTab('about')"
+              class="admin-nav-btn w-full text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="truncate">About System</span>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-amber-300 font-bold shrink-0 whitespace-nowrap">v2.0</span>
             </button>
 
           </nav>
@@ -1358,7 +1376,7 @@
                           @endif
                         </div>
                         <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $r->id }}" aria-live="polite"></p>
-                        <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
+                        
                       </div>
                     </div>
 
@@ -1786,7 +1804,7 @@
                             @endif
                           </div>
                           <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $cOrder->id }}" aria-live="polite"></p>
-                          <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
+                          
                         </div>
                       </td>
                     </tr>
@@ -2194,7 +2212,7 @@
                             @endif
                           </div>
                           <p class="buyer-location-result text-slate-500 mt-1" data-location-for="{{ $cOrder->id }}" aria-live="polite"></p>
-                          <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
+                          
                         </div>
                       </td>
                     </tr>
@@ -2640,7 +2658,7 @@
                             <button type="button" data-ip="{{ $log->ip_address }}" onclick="icsApp.fetchBuyerLocation('{{ $log->id }}', this)" class="px-2 py-2 min-h-[44px] rounded-lg text-[10px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-800/70 hover:bg-cyan-900/70 transition">Fetch location</button>
                           @endif
                           <p class="buyer-location-result text-slate-500 mt-1" aria-live="polite"></p>
-                          <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
+                          
                         </div>
                       </td>
                       <td class="py-3.5 px-4 font-mono text-slate-300 text-xs sm:text-sm">{{ $log->created_at->format('m/d/Y, h:i A') }}</td>
@@ -2865,6 +2883,85 @@
 
           </section>
 
+          <!-- ======================================================== -->
+          <!-- MODULE 8: ABOUT SYSTEM (Architecture, Credits & Compliance) -->
+          <!-- ======================================================== -->
+          <section id="admin-sec-about" class="admin-tab-section hidden space-y-6">
+            <div class="bg-gradient-to-br from-slate-900 via-slate-950 to-[#210d13] rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-xl">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                <div class="flex items-center gap-4">
+                  <div class="w-14 h-14 rounded-2xl bg-ics-800 border border-ics-600/80 flex items-center justify-center p-2 shrink-0 shadow-lg">
+                    <img src="{{ asset('images/ics-logo.png') }}" alt="ICS Logo" class="w-full h-full object-contain">
+                  </div>
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-400/30">Official Campus Platform</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white font-display mt-1">ICS Apparel &amp; Merch Reservation System</h2>
+                    <p class="text-xs sm:text-sm text-slate-400">Integrated Computer Society &bull; Inventory, Reservations &amp; Pickup Logistics Console</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                  <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold">Version 2.0</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 uppercase">{{ app()->environment() }}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Framework &amp; Runtime</p>
+                  <p class="text-sm font-bold text-white font-mono mt-1">Laravel {{ app()->version() }}</p>
+                  <p class="text-xs text-slate-400 font-mono mt-0.5">PHP {{ PHP_VERSION }}</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Authentication (SSO)</p>
+                  <p class="text-sm font-bold text-emerald-300 mt-1">OnePass OIDC v2</p>
+                  <p class="text-xs text-slate-400 mt-0.5">OAuth 2.0 + PKCE (S256)</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Database &amp; Hosting</p>
+                  <p class="text-sm font-bold text-cyan-300 mt-1">{{ strtoupper(config('database.default')) }} / TiDB Cloud</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Deployed on Render Cloud</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payments &amp; Receipts</p>
+                  <p class="text-sm font-bold text-amber-300 mt-1">PayMongo Test / QR</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Proof-of-payment verification</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Core Modules -->
+              <div class="bg-slate-900/95 rounded-3xl border border-slate-800 p-6 shadow-xl space-y-4">
+                <h3 class="text-sm font-black uppercase tracking-wider text-white">Core System Modules</h3>
+                <ul class="space-y-3 text-xs sm:text-sm text-slate-300">
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-ics-gold shrink-0"></span><span><strong class="text-white">Dashboard &amp; Top 5 Best Sales:</strong> Real-time KPIs, hourly-ranked claimed merchandise carousel, Donut stock health chart, and category bar analytics.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span><strong class="text-white">Product &amp; Inventory CRUD:</strong> Manage uniforms, sizes, pricing, active status, and product media with live storefront sync.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span><strong class="text-white">Reservation Queue &amp; Claimed Ledger:</strong> Verify payment references/receipts, mark orders Ready for Pickup or Claimed, and export CSV/PDF reports.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span><span><strong class="text-white">User Moderation, Audit Trail &amp; Helpdesk:</strong> Role-based admin access, student approval/snooze/ban controls, activity logs, and real-time support chat.</span></li>
+                </ul>
+              </div>
+
+              <!-- Privacy, Security & Legal -->
+              <div class="bg-slate-900/95 rounded-3xl border border-slate-800 p-6 shadow-xl flex flex-col justify-between space-y-5">
+                <div class="space-y-3">
+                  <h3 class="text-sm font-black uppercase tracking-wider text-white">Security, Privacy &amp; RA 10173</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Student identity is verified exclusively through OnePass SSO (<code class="text-amber-300">openid</code>, <code class="text-amber-300">profile</code>, <code class="text-amber-300">email</code>, <code class="text-amber-300">student_id</code>). No local student passwords are stored, and data processing follows Republic Act No. 10173 (Data Privacy Act of 2012) solely for ICS merchandise reservation and pickup operations.
+                  </p>
+                  <div class="flex flex-wrap gap-2.5 pt-2">
+                    <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition">Privacy Policy &nearr;</a>
+                    <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition">Terms of Service &nearr;</a>
+                    <a href="{{ route('home') }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-ics-900/80 hover:bg-ics-800 border border-ics-700 text-xs font-bold text-white transition">Open Student Storefront &nearr;</a>
+                  </div>
+                </div>
+                <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                  <span>Maintained by <strong class="text-white">Integrated Computer Society (ICS)</strong></span>
+                  <span class="font-mono text-slate-500">Logged in as {{ $adminUser->name ?? 'Admin' }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
         </div>
 
       </div>
@@ -2958,6 +3055,16 @@
       @if(($openTicketsCount ?? 0) > 0)
       <span class="absolute top-0.5 right-1 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
       @endif
+    </button>
+
+    <!-- About System -->
+    <button
+      onclick="icsApp.setAdminTab('about')"
+      id="admin-bottom-tab-about"
+      class="admin-bottom-tab flex-1 min-w-0 py-1 px-0.5 rounded-lg flex flex-col items-center justify-center text-slate-400 hover:text-white transition cursor-pointer"
+      title="About System">
+      <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span class="text-[7.5px] font-bold mt-0.5 leading-none truncate max-w-full">About</span>
     </button>
   </nav>
 
@@ -3912,7 +4019,7 @@
         try {
           const hashTab = (window.location.hash || '').replace('#', '').trim();
           const localTab = localStorage.getItem('ics_admin_active_tab');
-          const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'helpdesk'];
+          const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'helpdesk', 'about'];
           if (validTabs.includes(hashTab)) {
             initialTab = hashTab === 'helpdesk' ? 'support' : hashTab;
           } else if (validTabs.includes(localTab)) {
@@ -4760,7 +4867,7 @@
       // Admin Tab Navigation (Whiteboard wireframe tabs + Mobile quick tabs)
       setAdminTab(tabName, updateHash = true) {
         if (tabName === 'helpdesk') tabName = 'support';
-        const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support'];
+        const validTabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about'];
         if (!validTabs.includes(tabName)) tabName = 'dashboard';
 
         this.adminTab = tabName;
@@ -4776,7 +4883,7 @@
           } catch (e) {}
         }
 
-        const tabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support'];
+        const tabs = ['dashboard', 'infomgmt', 'reservations', 'claimed', 'reports', 'usermgmt', 'actlogs', 'support', 'about'];
 
         tabs.forEach(t => {
           const sec = document.getElementById(`admin-sec-${t}`);
@@ -9439,7 +9546,7 @@
               ${button}
             </div>
             <p class="buyer-location-result text-slate-500 mt-1" data-location-for="${id}" aria-live="polite">${this.escapeHtml(state?.message || '')}</p>
-            <p class="text-[10px] text-slate-600 mt-1">Approximate location. The lookup sends the IP to a geolocation service.</p>
+            
           </div>
         `;
       }

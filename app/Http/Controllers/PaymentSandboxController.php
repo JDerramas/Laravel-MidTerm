@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PaymentSandboxController extends Controller
 {
@@ -175,15 +176,67 @@ class PaymentSandboxController extends Controller
         });
     }
 
+    protected function validateSandboxCard(Request $request): array
+    {
+        $holder = trim((string) $request->input('card_holder', ''));
+        $rawNumber = preg_replace('/[\s-]+/', '', (string) $request->input('card_number', '')) ?? '';
+        $expiry = trim((string) $request->input('card_expiry', ''));
+        $cvc = trim((string) $request->input('card_cvc', ''));
+
+        if (mb_strlen($holder) < 2 || mb_strlen($holder) > 80) {
+            throw ValidationException::withMessages(['card_holder' => 'Enter the cardholder name (at least 2 characters).']);
+        }
+        if (!preg_match('/^\d{16}$/', $rawNumber) || $rawNumber === str_repeat('0', 16)) {
+            throw ValidationException::withMessages(['card_number' => 'Card number must be exactly 16 digits (cannot be all zeros).']);
+        }
+        if (!preg_match('/^(0[1-9]|1[0-2])\/(\d{2})$/', $expiry, $m)) {
+            throw ValidationException::withMessages(['card_expiry' => 'Expiry date must be in MM/YY format with month 01–12.']);
+        }
+
+        $expMonth = (int) $m[1];
+        $expYear = 2000 + (int) $m[2];
+        $nowYear = (int) now()->format('Y');
+        $nowMonth = (int) now()->format('n');
+        $maxYear = $nowYear + 10;
+
+        if ($expYear < $nowYear || ($expYear === $nowYear && $expMonth < $nowMonth)) {
+            throw ValidationException::withMessages(['card_expiry' => 'Card is expired. Enter a current or future expiry date.']);
+        }
+        if ($expYear > $maxYear) {
+            throw ValidationException::withMessages(['card_expiry' => "Expiry year cannot exceed {$maxYear}."]);
+        }
+        if (!preg_match('/^\d{3}$/', $cvc)) {
+            throw ValidationException::withMessages(['card_cvc' => 'CVV / CVC must be exactly 3 digits.']);
+        }
+
+        $prefix2 = (int) substr($rawNumber, 0, 2);
+        $prefix4 = (int) substr($rawNumber, 0, 4);
+        $brand = str_starts_with($rawNumber, '4')
+            ? 'Visa'
+            : (($prefix2 >= 51 && $prefix2 <= 55) || ($prefix4 >= 2221 && $prefix4 <= 2720) ? 'Mastercard' : 'Sandbox Card');
+
+        return [
+            'card_brand'  => $brand,
+            'card_last4'  => substr($rawNumber, -4),
+            'card_expiry' => $expiry,
+        ];
+    }
+
     public function completePayment(Request $request, string $token)
     {
         abort_unless(self::sandboxEnabled(), 403, 'Test payments are disabled.');
 
-        return DB::transaction(function () use ($token) {
+        return DB::transaction(function () use ($request, $token) {
             $payment = $this->findSession($token, true);
             $data = $payment->payload;
             abort_if(!empty($data['paymongo_session_id']), 409, 'Complete this payment through PayMongo.');
             if ($data['status'] !== 'paid') {
+                if (($data['method'] ?? '') === 'Debit/Credit Card') {
+                    $cardMeta = $this->validateSandboxCard($request);
+                    $data['card_brand'] = $cardMeta['card_brand'];
+                    $data['card_last4'] = $cardMeta['card_last4'];
+                    $data['card_expiry'] = $cardMeta['card_expiry'];
+                }
                 $data['status'] = 'paid';
                 $data['provider'] = 'sandbox';
                 $data['is_test'] = true;

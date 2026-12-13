@@ -55,8 +55,9 @@ class CheckoutCart
             if ($totals[$product->id] > $product->current_stock || (is_array($product->sizes) && $sizes[$product->id][$size] > ($product->sizes[$size] ?? 0))) {
                 throw ValidationException::withMessages(["items.$index" => "Not enough stock for {$product->name} ($size). Please update your cart."]);
             }
-            $subtotal += (int) round($product->price * 100) * $qty;
-            $normalized[] = ['productId' => $product->item_code, 'name' => $product->name, 'size' => $size, 'quantity' => $qty, 'price' => $product->price, 'image' => $product->image_path];
+            $unitPrice = Product::priceForSize((float) $product->price, $size);
+            $subtotal += (int) round($unitPrice * 100) * $qty;
+            $normalized[] = ['productId' => $product->item_code, 'name' => $product->name, 'size' => $size, 'quantity' => $qty, 'price' => $unitPrice, 'image' => $product->image_path];
             $products[$product->id] = $product;
         }
 

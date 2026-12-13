@@ -18,6 +18,7 @@
   $canDemo = $sandboxEnabled && empty($paymentData['paymongo_session_id']);
   $isDemo = $paymentData['is_test'] ?? (!$isPaid && ($canDemo || str_starts_with(config('services.paymongo.secret_key'), 'sk_test_')));
   $methodLabel = str_replace(' Online', '', $paymentData['method']);
+  $isCardMethod = ($paymentData['method'] ?? '') === 'Debit/Credit Card';
 @endphp
 <body class="payment-page{{ $isPaid ? ' is-paid' : '' }}">
   <main class="payment-shell">
@@ -71,7 +72,7 @@
         </dl>
         <div id="payment-success" class="wallet-receipt{{ $isPaid ? '' : ' hidden' }}" role="status">
           <strong id="payment-success-title">{{ !empty($paymentData['is_test']) ? 'Demo payment complete. No money was charged.' : 'Payment confirmed.' }}</strong>
-          <dl><div><dt id="payment-reference-label">Payment Reference</dt><dd id="payment-reference">{{ $paymentData['wallet_reference'] ?? $paymentData['reference_number'] ?? '' }}</dd></div><div><dt>Completed on</dt><dd id="payment-date">{{ $paymentData['paid_display'] ?? '' }}</dd></div></dl>
+          <dl><div><dt id="payment-reference-label">Payment Reference</dt><dd id="payment-reference">{{ $paymentData['wallet_reference'] ?? $paymentData['reference_number'] ?? '' }}</dd></div><div id="payment-card-summary-row" class="{{ empty($paymentData['card_last4']) ? 'hidden' : '' }}"><dt>Card Used</dt><dd id="payment-card-summary">{{ !empty($paymentData['card_last4']) ? (($paymentData['card_brand'] ?? 'Card').' •••• '.$paymentData['card_last4'].' (Exp '.($paymentData['card_expiry'] ?? '').')') : '' }}</dd></div><div><dt>Completed on</dt><dd id="payment-date">{{ $paymentData['paid_display'] ?? '' }}</dd></div></dl>
           <p>Return to the store and confirm your reservation to get your claim slip.</p>
         </div>
         <div id="payment-actions" class="{{ $isPaid ? 'hidden' : '' }}">
@@ -80,8 +81,35 @@
             <p class="wallet-help">{{ $isDemo ? 'Use test payment details on PayMongo’s checkout page.' : 'Enter your wallet or card details on PayMongo’s checkout page.' }}</p>
           @endif
           @if($canDemo)
+            @if($isCardMethod)
+              <div id="sandbox-card-form" class="sandbox-card-box">
+                <div class="sandbox-card-head">
+                  <strong>Sandbox Debit / Credit Card</strong>
+                  <span id="sandbox-card-brand" class="sandbox-card-brand">Sandbox Card</span>
+                </div>
+                <div class="sandbox-field">
+                  <label for="sandbox-card-holder">Cardholder Name</label>
+                  <input type="text" id="sandbox-card-holder" autocomplete="cc-name" maxlength="80" value="{{ $paymentData['student_name'] ?? '' }}" placeholder="Name on card">
+                </div>
+                <div class="sandbox-field">
+                  <label for="sandbox-card-number">Card Number (16 digits)</label>
+                  <input type="text" id="sandbox-card-number" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="4242 4242 4242 4242">
+                </div>
+                <div class="sandbox-card-row">
+                  <div class="sandbox-field">
+                    <label for="sandbox-card-expiry">Expiry (MM/YY)</label>
+                    <input type="text" id="sandbox-card-expiry" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY">
+                  </div>
+                  <div class="sandbox-field">
+                    <label for="sandbox-card-cvc">CVV / CVC</label>
+                    <input type="text" id="sandbox-card-cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="3" placeholder="123">
+                  </div>
+                </div>
+                <p class="sandbox-card-hint">Sandbox mode: enter any 16-digit card number, valid future expiry (within 10 years), and 3-digit CVV. No real charge will be made.</p>
+              </div>
+            @endif
             <button type="button" id="test-payment-button" class="{{ $providerConfigured ? 'wallet-alternative' : 'wallet-pay' }}" aria-describedby="payment-demo-help">Demo Pay ₱{{ number_format($paymentData['amount'], 2) }}</button>
-            <p id="payment-demo-help" class="wallet-help">Try the checkout. No wallet login or real charge.</p>
+            <p id="payment-demo-help" class="wallet-help">{{ $isCardMethod ? 'Test card checkout. Validated locally without charging a real card.' : 'Try the checkout. No wallet login or real charge.' }}</p>
           @elseif(!$providerConfigured)
             <p class="payment-notice">Online checkout is currently unavailable. Return to the store to choose cash on pickup or submit a wallet receipt for council verification.</p>
           @endif
@@ -118,6 +146,12 @@
       document.getElementById('payment-reference-label').textContent = label;
       document.getElementById('payment-reference').textContent = reference;
       document.getElementById('payment-date').textContent = data.paid_display || '';
+      const cardRow = document.getElementById('payment-card-summary-row');
+      const cardSummary = document.getElementById('payment-card-summary');
+      if (cardRow && cardSummary && data.card_last4) {
+        cardSummary.textContent = `${data.card_brand || 'Card'} •••• ${data.card_last4}${data.card_expiry ? ` (Exp ${data.card_expiry})` : ''}`;
+        cardRow.classList.remove('hidden');
+      }
       const message = {type: 'ICS_PAYMENT_SUCCESS', token: data.token};
       if (window.opener && !window.opener.closed) window.opener.postMessage(message, STORE_ORIGIN);
       if (typeof BroadcastChannel !== 'undefined') {
@@ -143,16 +177,94 @@
         if (manual) {errorBox.textContent = error.message; errorBox.classList.remove('hidden');}
       } finally {checking = false; button.disabled = false; button.removeAttribute('aria-busy');}
     }
+    const cardHolderInput = document.getElementById('sandbox-card-holder');
+    const cardNumberInput = document.getElementById('sandbox-card-number');
+    const cardExpiryInput = document.getElementById('sandbox-card-expiry');
+    const cardCvcInput = document.getElementById('sandbox-card-cvc');
+    const cardBrandBadge = document.getElementById('sandbox-card-brand');
+
+    function detectCardBrand(digits) {
+      if (digits.startsWith('4')) return 'Visa';
+      const p2 = parseInt(digits.slice(0, 2), 10);
+      const p4 = parseInt(digits.slice(0, 4), 10);
+      if ((p2 >= 51 && p2 <= 55) || (p4 >= 2221 && p4 <= 2720)) return 'Mastercard';
+      return 'Sandbox Card';
+    }
+
+    cardNumberInput?.addEventListener('input', () => {
+      const digits = cardNumberInput.value.replace(/\D/g, '').slice(0, 16);
+      cardNumberInput.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      if (cardBrandBadge) cardBrandBadge.textContent = detectCardBrand(digits);
+    });
+
+    cardExpiryInput?.addEventListener('input', () => {
+      const digits = cardExpiryInput.value.replace(/\D/g, '').slice(0, 4);
+      cardExpiryInput.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    });
+
+    cardCvcInput?.addEventListener('input', () => {
+      cardCvcInput.value = cardCvcInput.value.replace(/\D/g, '').slice(0, 3);
+    });
+
+    function collectValidatedSandboxCard() {
+      if (!cardNumberInput) return {};
+      const holder = (cardHolderInput?.value || '').trim();
+      const digits = cardNumberInput.value.replace(/\D/g, '');
+      const expiry = (cardExpiryInput?.value || '').trim();
+      const cvc = (cardCvcInput?.value || '').trim();
+
+      if (holder.length < 2) {
+        cardHolderInput?.focus();
+        throw new Error('Enter the cardholder name (at least 2 characters).');
+      }
+      if (!/^\d{16}$/.test(digits) || /^0{16}$/.test(digits)) {
+        cardNumberInput.focus();
+        throw new Error('Card number must be exactly 16 digits (cannot be all zeros).');
+      }
+      const match = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(expiry);
+      if (!match) {
+        cardExpiryInput?.focus();
+        throw new Error('Expiry date must be in MM/YY format with month 01–12.');
+      }
+      const expMonth = parseInt(match[1], 10);
+      const expYear = 2000 + parseInt(match[2], 10);
+      const now = new Date();
+      const nowYear = now.getFullYear();
+      const nowMonth = now.getMonth() + 1;
+      const maxYear = nowYear + 10;
+      if (expYear < nowYear || (expYear === nowYear && expMonth < nowMonth)) {
+        cardExpiryInput?.focus();
+        throw new Error('Card is expired. Enter a current or future expiry date.');
+      }
+      if (expYear > maxYear) {
+        cardExpiryInput?.focus();
+        throw new Error(`Expiry year cannot exceed ${maxYear}.`);
+      }
+      if (!/^\d{3}$/.test(cvc)) {
+        cardCvcInput?.focus();
+        throw new Error('CVV / CVC must be exactly 3 digits.');
+      }
+      return { card_holder: holder, card_number: digits, card_expiry: expiry, card_cvc: cvc };
+    }
+
     document.getElementById('check-payment-button').addEventListener('click', () => checkPayment(true));
     document.getElementById('test-payment-button')?.addEventListener('click', async (event) => {
       const button = event.currentTarget;
       const label = button.textContent;
+      errorBox.classList.add('hidden');
+      let bodyPayload = {};
+      try {
+        bodyPayload = collectValidatedSandboxCard();
+      } catch (validationErr) {
+        errorBox.textContent = validationErr.message;
+        errorBox.classList.remove('hidden');
+        return;
+      }
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
       button.textContent = 'Processing payment…';
-      errorBox.classList.add('hidden');
       try {
-        const response = await fetch(COMPLETE_URL, {method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: '{}'});
+        const response = await fetch(COMPLETE_URL, {method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: JSON.stringify(bodyPayload)});
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'Could not complete payment. Please retry.');
         showPaid(data.session);
