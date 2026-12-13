@@ -1240,6 +1240,29 @@
                 </div>
               </div>
 
+              <!-- Search Bar -->
+              <div class="mb-5 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                  </span>
+                  <input
+                    type="text"
+                    id="reservation-search-input"
+                    oninput="icsApp.filterReservations()"
+                    placeholder="Search by reference code, student name, student ID, item, or payment..."
+                    class="w-full pl-10 pr-10 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-900 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:border-amber-500 transition">
+                  <button
+                    type="button"
+                    id="reservation-search-clear-btn"
+                    onclick="icsApp.clearReservationSearch()"
+                    aria-label="Clear reservation search"
+                    class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              </div>
+
               <!-- Reservation Cards List -->
               <div id="reservations-list" class="space-y-4">
                 @foreach($reservations as $r)
@@ -1486,6 +1509,14 @@
 
                 </div>
                 @endforeach
+              </div>
+
+              <div id="reservations-search-empty" class="hidden text-center py-10 px-4 rounded-2xl bg-slate-950/50 border border-slate-800/80 mt-4">
+                <p class="text-sm font-bold text-slate-300">No matching reservations found</p>
+                <p class="text-xs text-slate-500 mt-1">Try a different reference code, student name, ID, or status filter.</p>
+                <button type="button" onclick="icsApp.clearReservationSearch(true)" class="mt-3 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
+                  Reset Search &amp; Filter
+                </button>
               </div>
 
             </div>
@@ -6957,16 +6988,67 @@
         }
       }
 
+      clearReservationSearch(resetStatus = false) {
+        const searchInput = document.getElementById('reservation-search-input');
+        if (searchInput) searchInput.value = '';
+        if (resetStatus) {
+          const statusSelect = document.getElementById('reservation-filter-status');
+          if (statusSelect) statusSelect.value = 'all';
+        }
+        this.filterReservations();
+      }
+
       filterReservations(status) {
-        const items = document.querySelectorAll('#reservations-list > div');
+        const statusSelect = document.getElementById('reservation-filter-status');
+        const activeStatus = status !== undefined ? status : (statusSelect?.value || 'all');
+        const searchInput = document.getElementById('reservation-search-input');
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const clearBtn = document.getElementById('reservation-search-clear-btn');
+        if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+
+        const items = document.querySelectorAll('#reservations-list .reservation-queue-card');
+        let visibleCount = 0;
+
         items.forEach(el => {
-          const st = el.getAttribute('data-status');
-          if (status === 'all' || st === status) {
+          const st = el.getAttribute('data-status') || '';
+          const statusMatches = (activeStatus === 'all' || st === activeStatus);
+          let queryMatches = true;
+          if (query) {
+            const haystack = [
+              el.getAttribute('data-ref'),
+              el.getAttribute('data-stuid'),
+              el.getAttribute('data-name'),
+              el.getAttribute('data-dept'),
+              el.getAttribute('data-method'),
+              el.getAttribute('data-payment-status'),
+              el.getAttribute('data-payment-ref'),
+              el.getAttribute('data-wallet-ref'),
+              el.getAttribute('data-items'),
+              el.textContent
+            ].join(' ').toLowerCase();
+            queryMatches = haystack.includes(query);
+          }
+
+          if (statusMatches && queryMatches) {
             el.classList.remove('hidden');
+            visibleCount++;
           } else {
             el.classList.add('hidden');
           }
         });
+
+        const totalBadge = document.getElementById('reservations-total-badge');
+        if (totalBadge && items.length > 0) {
+          totalBadge.textContent = (activeStatus !== 'all' || query)
+            ? `${visibleCount} of ${items.length}`
+            : `${items.length} Total`;
+        }
+
+        const emptySearchEl = document.getElementById('reservations-search-empty');
+        if (emptySearchEl) {
+          emptySearchEl.classList.toggle('hidden', !(items.length > 0 && visibleCount === 0));
+        }
+
         this.restoreReservationSelectionUI();
       }
 
@@ -9611,6 +9693,7 @@
           `;
           const totalBadge = document.getElementById('reservations-total-badge');
           if (totalBadge) totalBadge.textContent = '0 Total';
+          document.getElementById('reservations-search-empty')?.classList.add('hidden');
           this._hasRenderedInitialQueue = true;
           return;
         } else {
