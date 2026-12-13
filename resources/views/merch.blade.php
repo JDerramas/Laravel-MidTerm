@@ -731,7 +731,7 @@
         <!-- Red-Background 2-Second Swipeable Showcase with Centered IG Pagination Dots -->
         <div class="hero-feature" id="hero-feature-card" aria-roledescription="carousel" aria-label="Featured ICS Merchandise Showcase">
           <div class="feature-overline">
-            <span id="hero-slide-category">Top 5 by Sales</span>
+            <span id="hero-slide-category">Top 5 Best Sales</span>
             <span id="hero-slide-counter" class="feature-counter">1 / {{ count($heroSlides) }}</span>
           </div>
 

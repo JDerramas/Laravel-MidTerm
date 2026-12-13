@@ -818,7 +818,7 @@
               <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0 flex-1">
                   <div class="mb-4 flex flex-wrap items-center gap-2">
-                    <span class="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">Top 5 by Sales</span>
+                    <span class="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">Top 5 Best Sales</span>
                     <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>Ranking updates hourly</span>
                   </div>
                   <div class="flex items-center gap-3">
