@@ -259,14 +259,87 @@
       #admin-mobile-bottom-nav .admin-bottom-tab { flex: initial; min-width: 0; width: 100%; min-height: 44px; padding: 4px 1px; }
       #admin-mobile-bottom-nav .admin-bottom-tab svg { width: 15px; height: 15px; }
       #admin-mobile-bottom-nav .admin-bottom-tab > span:not(.absolute) { font-size: 8.5px; line-height: 1.15; }
-      .admin-tab-section .overflow-x-auto > table,
-      #admin-item-buyers-modal table { width: 100%; min-width: 0; }
-      .admin-tab-section .overflow-x-auto > table :is(th, td) {
-        white-space: normal;
-        word-break: break-word;
-        padding: 0.45rem 0.4rem;
-        font-size: 11px;
+      #claimed-top-scrollbar-wrapper,
+      #reports-top-scrollbar-wrapper { display: none !important; }
+      .admin-tab-section .overflow-x-auto {
+        border: 0 !important;
+        overflow-x: visible !important;
       }
+      .admin-tab-section .overflow-x-auto > table,
+      .admin-tab-section .overflow-x-auto > table > tbody,
+      .admin-tab-section .overflow-x-auto > table > tfoot {
+        display: block;
+        width: 100%;
+        min-width: 0;
+      }
+      .admin-tab-section .overflow-x-auto > table > thead {
+        display: none;
+      }
+      .admin-tab-section .overflow-x-auto > table > tbody > tr,
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr {
+        display: block;
+        margin-bottom: 0.75rem;
+        padding: 0.75rem 0.9rem;
+        border-radius: 1rem;
+        border: 1px solid #1e293b;
+        background: rgba(15, 23, 42, 0.85);
+      }
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: rgba(2, 6, 23, 0.92);
+      }
+      .admin-tab-section .overflow-x-auto > table > tbody > tr > td:not([colspan]),
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr > td:not([colspan]) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.45rem 0;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.65) !important;
+        background: transparent !important;
+        text-align: right !important;
+        white-space: normal !important;
+        word-break: normal !important;
+        overflow-wrap: break-word;
+        font-size: 12px;
+      }
+      .admin-tab-section .overflow-x-auto > table > tbody > tr > td:not([colspan]):last-child,
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr > td:not([colspan]):last-child {
+        border-bottom: 0 !important;
+        padding-bottom: 0.1rem;
+      }
+      .admin-tab-section .overflow-x-auto > table > tbody > tr > td:not([colspan])::before,
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr > td:not([colspan])::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        max-width: 44%;
+        text-align: left;
+        font-size: 10px;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #94a3b8;
+      }
+      .admin-tab-section .overflow-x-auto > table > tbody > tr > td:not([colspan]) > div,
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr > td:not([colspan]) > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.375rem;
+        min-width: 0;
+      }
+      .admin-tab-section .overflow-x-auto > table > tbody > tr > td[colspan],
+      .admin-tab-section .overflow-x-auto > table > tfoot > tr > td[colspan] {
+        display: block;
+        width: 100%;
+        padding: 0.4rem 0 0.6rem;
+        text-align: left !important;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.85) !important;
+      }
+      #admin-item-buyers-modal table { min-width: 640px; }
       .admin-console > [id$="-modal"] {
         align-items: flex-start;
         padding-top: max(1rem, env(safe-area-inset-top));
@@ -3980,6 +4053,8 @@
         } catch (e) {}
 
         this.setAdminTab(initialTab, true);
+        this.syncMobileTableLabels();
+        this.observeMobileTableLabels();
         setTimeout(() => this.syncTableTopScrollbars(), 200);
         window.addEventListener('resize', () => {
           this.syncTableTopScrollbars();
@@ -4296,6 +4371,34 @@
             this._adminSupportChannel.postMessage({ type: 'support_update', ticketId, ts: Date.now() });
           }
         } catch (e) {}
+      }
+
+      syncMobileTableLabels() {
+        document.querySelectorAll('.admin-tab-section .overflow-x-auto > table').forEach((table) => {
+          const headers = Array.from(table.querySelectorAll('thead th')).map((th) => {
+            if (th.querySelector('input[type="checkbox"]')) return 'Select';
+            return (th.textContent || '').replace(/\s+/g, ' ').trim();
+          });
+          table.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => {
+            let colIdx = 0;
+            Array.from(tr.children).forEach((cell) => {
+              if (cell.tagName !== 'TD') return;
+              const span = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+              if (span === 1 && !cell.getAttribute('data-label')) {
+                cell.setAttribute('data-label', headers[colIdx] || '');
+              }
+              colIdx += span;
+            });
+          });
+        });
+      }
+
+      observeMobileTableLabels() {
+        if (this._mobileTableObserver || typeof MutationObserver === 'undefined') return;
+        this._mobileTableObserver = new MutationObserver(() => this.syncMobileTableLabels());
+        document.querySelectorAll('.admin-tab-section .overflow-x-auto > table tbody').forEach((tbody) => {
+          this._mobileTableObserver.observe(tbody, { childList: true });
+        });
       }
 
       updateVisitorCounterUI(stats) {
