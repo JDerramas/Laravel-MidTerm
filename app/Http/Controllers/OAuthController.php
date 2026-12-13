@@ -19,7 +19,7 @@ class OAuthController extends Controller
     {
         $clientId = config('services.onepass.client_id');
         $clientSecret = config('services.onepass.client_secret');
-        $redirectUri = env('ONEPASS_REDIRECT_URI') ?: url('/oauth/callback');
+        $redirectUri = config('services.onepass.redirect_uri') ?: url('/oauth/callback');
         $issuerUrl = rtrim(config('services.onepass.issuer_url'), '/');
 
         // Fail closed with a clear local message instead of sending a request
@@ -74,7 +74,7 @@ class OAuthController extends Controller
 
         $clientId = config('services.onepass.client_id');
         $clientSecret = config('services.onepass.client_secret');
-        $redirectUri = env('ONEPASS_REDIRECT_URI') ?: url('/oauth/callback');
+        $redirectUri = config('services.onepass.redirect_uri') ?: url('/oauth/callback');
         $issuerUrl = rtrim(config('services.onepass.issuer_url'), '/');
         $codeVerifier = (string) session('oauth_code_verifier');
         session()->forget('oauth_code_verifier');

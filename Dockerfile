@@ -92,4 +92,4 @@ RUN mkdir -p /var/www/html/storage/framework/sessions \
 EXPOSE 80 10000
 
 # Cache configuration, routes, views, and auto-run migrations for Render cloud deployment
-CMD sh -c "touch /var/www/html/database/database.sqlite && sed -i \"s/80/\${PORT:-80}/g\" /etc/apache2/sites-available/000-default.conf /etc/apache2/ports.conf && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && apache2-foreground"
+CMD sh -c "if [ -f /etc/secrets/.env ]; then cp /etc/secrets/.env /var/www/html/.env; fi && touch /var/www/html/database/database.sqlite && sed -i \"s/80/\${PORT:-80}/g\" /etc/apache2/sites-available/000-default.conf /etc/apache2/ports.conf && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && apache2-foreground"

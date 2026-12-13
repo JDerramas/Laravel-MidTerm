@@ -43,10 +43,10 @@ return [
     ],
 
     'onepass' => [
-        'client_id' => env('ONEPASS_CLIENT_ID'),
-        'client_secret' => env('ONEPASS_CLIENT_SECRET'),
-        'issuer_url' => env('ONEPASS_ISSUER_URL', 'https://onepass-gdbe.onrender.com'),
-        'redirect_uri' => env('ONEPASS_REDIRECT_URI', 'http://127.0.0.1:8000/oauth/callback'),
+        'client_id' => trim((string) env('ONEPASS_CLIENT_ID', '')),
+        'client_secret' => trim((string) env('ONEPASS_CLIENT_SECRET', '')),
+        'issuer_url' => trim((string) env('ONEPASS_ISSUER_URL', 'https://onepass-gdbe.onrender.com')),
+        'redirect_uri' => trim((string) env('ONEPASS_REDIRECT_URI', '')),
     ],
 
     'paymongo' => [
