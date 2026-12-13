@@ -3025,13 +3025,69 @@ class MerchController extends Controller
         ]);
     }
 
+    protected function isLikelyBotRequest(Request $request): bool
+    {
+        $ua = trim((string) $request->userAgent());
+        if ($ua === '' || strlen($ua) < 8) {
+            return true;
+        }
+
+        $purpose = strtolower(trim((string) ($request->header('Sec-Purpose') ?? $request->header('Purpose') ?? $request->header('X-Purpose') ?? '')));
+        if (str_contains($purpose, 'prefetch') || str_contains($purpose, 'preview')) {
+            return true;
+        }
+
+        return (bool) preg_match(
+            '/bot\b|crawler|spider|slurp|curl|wget|python|httpx|axios|node-fetch|go-http-client|headless|phantom|playwright|puppeteer|lighthouse|uptimerobot|pingdom|datadog|statuscake|monitor|scanner|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|bingpreview/i',
+            $ua
+        );
+    }
+
     protected function recordSiteVisit(Request $request): void
     {
         try {
-            $today = now('Asia/Manila')->toDateString();
+            if ($this->isLikelyBotRequest($request)) {
+                return;
+            }
+
             $now = now();
+            $today = now('Asia/Manila')->toDateString();
             $clientIp = ActivityLog::resolveClientIp($request) ?? '0.0.0.0';
-            $visitorHash = hash('sha256', (string) config('app.key') . '|' . $clientIp . '|' . substr((string) $request->userAgent(), 0, 120));
+            $ua = substr(trim((string) $request->userAgent()), 0, 160);
+
+            $cookieDeviceId = trim((string) $request->cookie('ics_visitor_id', ''));
+            if (!preg_match('/^[a-f0-9]{32,64}$/i', $cookieDeviceId)) {
+                $cookieDeviceId = hash('sha256', (string) config('app.key') . '|fp|' . $clientIp . '|' . $ua);
+                cookie()->queue(cookie(
+                    'ics_visitor_id',
+                    $cookieDeviceId,
+                    60 * 24 * 365,
+                    '/',
+                    null,
+                    $request->isSecure(),
+                    true,
+                    false,
+                    'lax'
+                ));
+            }
+
+            $visitorHash = hash('sha256', (string) config('app.key') . '|dev|' . strtolower($cookieDeviceId));
+
+            // Strict 24-hour rolling cooldown per device: refresh online heartbeat only, never double-count.
+            $recentVisit = DB::table('site_visits')
+                ->where('visitor_hash', $visitorHash)
+                ->orderByDesc('created_at')
+                ->first();
+
+            if ($recentVisit && $recentVisit->created_at && \Illuminate\Support\Carbon::parse($recentVisit->created_at)->gt($now->copy()->subHours(24))) {
+                DB::table('site_visits')
+                    ->where('id', $recentVisit->id)
+                    ->update([
+                        'last_seen_at' => $now,
+                        'updated_at'   => $now,
+                    ]);
+                return;
+            }
 
             $updated = DB::table('site_visits')
                 ->where('visit_date', $today)
@@ -3039,6 +3095,7 @@ class MerchController extends Controller
                 ->update([
                     'views_count'  => DB::raw('views_count + 1'),
                     'last_seen_at' => $now,
+                    'created_at'   => $now,
                     'updated_at'   => $now,
                 ]);
 

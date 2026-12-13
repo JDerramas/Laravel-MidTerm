@@ -11,7 +11,7 @@ class VisitorCounterTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_visitor_counter_tracks_today_week_month_year_and_total(): void
+    public function test_visitor_counter_enforces_24h_per_device_limit_and_filters_bots(): void
     {
         $nowPht = now('Asia/Manila');
         $today = $nowPht->toDateString();
@@ -27,25 +27,47 @@ class VisitorCounterTest extends TestCase
             'updated_at' => now()->subYear(),
         ]);
 
-        // Two hits from the same storefront visitor today -> 1 unique visitor, 2 views.
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
-            ->withHeader('User-Agent', 'BrowserA/1.0')
-            ->get('/')
+        // Bots, crawlers, and prefetch requests must never be counted.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.90'])
+            ->get('/', ['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'])
+            ->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.91'])
+            ->get('/', ['User-Agent' => 'curl/8.5.0'])
+            ->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.92'])
+            ->get('/', [
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0',
+                'Sec-Purpose' => 'prefetch',
+            ])
             ->assertOk();
 
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
-            ->withHeader('User-Agent', 'BrowserA/1.0')
-            ->get('/')
+        $this->assertSame(0, DB::table('site_visits')->where('visit_date', $today)->count());
+
+        // Real person on Device A visits -> counted ONCE and issued persistent ics_visitor_id cookie.
+        $firstRes = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
+            ->get('/', ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
+            ->assertOk();
+        $firstRes->assertCookie('ics_visitor_id');
+
+        // Repeat visit on same device (even after switching network IP) keeps same cookie -> still 1 count.
+        $encryptedCookie = collect($firstRes->headers->getCookies())
+            ->first(fn ($c) => $c->getName() === 'ics_visitor_id')
+            ?->getValue();
+        $this->assertNotEmpty($encryptedCookie);
+
+        $this->withUnencryptedCookie('ics_visitor_id', $encryptedCookie)
+            ->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])
+            ->get('/', ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
             ->assertOk();
 
-        // One hit from a second distinct visitor today -> +1 unique visitor, +1 view.
+        // Second distinct real device visits (no Device A cookie) -> +1 visitor, +1 view.
+        $this->unencryptedCookies = [];
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.11'])
-            ->withHeader('User-Agent', 'BrowserB/1.0')
-            ->get('/')
+            ->get('/', ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'])
             ->assertOk();
 
         $this->assertSame(2, DB::table('site_visits')->where('visit_date', $today)->count());
-        $this->assertSame(3, (int) DB::table('site_visits')->where('visit_date', $today)->sum('views_count'));
+        $this->assertSame(2, (int) DB::table('site_visits')->where('visit_date', $today)->sum('views_count'));
 
         // Authorized admin receives live visitor_stats in realtime sync.
         $admin = SystemUser::create([
@@ -72,13 +94,36 @@ class VisitorCounterTest extends TestCase
             ->assertJsonPath('visitor_stats.month', 2)
             ->assertJsonPath('visitor_stats.year', 2)
             ->assertJsonPath('visitor_stats.total', 3)
-            ->assertJsonPath('visitor_stats.views_today', 3)
-            ->assertJsonPath('visitor_stats.total_views', 7)
+            ->assertJsonPath('visitor_stats.views_today', 2)
+            ->assertJsonPath('visitor_stats.total_views', 6)
             ->assertJsonPath('visitor_stats.online_now', 2);
 
         // Storefront sync does not expose admin visitor_stats.
         $this->getJson('/api/realtime/sync')
             ->assertOk()
             ->assertJsonPath('visitor_stats', null);
+    }
+
+    public function test_same_device_is_counted_again_after_24_hours(): void
+    {
+        $deviceId = bin2hex(random_bytes(16));
+        $visitorHash = hash('sha256', (string) config('app.key') . '|dev|' . strtolower($deviceId));
+
+        DB::table('site_visits')->insert([
+            'visit_date' => now('Asia/Manila')->subDays(2)->toDateString(),
+            'visitor_hash' => $visitorHash,
+            'views_count' => 1,
+            'last_seen_at' => now()->subHours(30),
+            'created_at' => now()->subHours(30),
+            'updated_at' => now()->subHours(30),
+        ]);
+
+        $this->withCookie('ics_visitor_id', $deviceId)
+            ->withServerVariables(['REMOTE_ADDR' => '203.0.113.55'])
+            ->get('/', ['User-Agent' => 'Mozilla/5.0 (Android 14; Mobile) Chrome/130.0.0.0'])
+            ->assertOk();
+
+        $this->assertSame(1, DB::table('site_visits')->where('visit_date', now('Asia/Manila')->toDateString())->count());
+        $this->assertSame(2, (int) DB::table('site_visits')->sum('views_count'));
     }
 }

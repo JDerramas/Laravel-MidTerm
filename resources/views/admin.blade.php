@@ -2904,6 +2904,7 @@
                     @endforeach
                   </div>
                   <p class="text-[11px] font-mono uppercase tracking-widest text-slate-400">Total Unique Visitors</p>
+                  <p class="text-[10px] font-mono text-slate-500">Real devices only &bull; 1 count per device every 24h</p>
                 </div>
 
                 <!-- Today / Week / Month / Year / Total Breakdown -->
