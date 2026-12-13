@@ -24,6 +24,8 @@ class MerchController extends Controller
      */
     public function index(Request $request)
     {
+        $this->recordSiteVisit($request);
+
         // 1. Fetch active merchandise products for the catalog
         $products = Product::where('is_active', true)->orderBy('id', 'asc')->get();
 
@@ -339,6 +341,9 @@ class MerchController extends Controller
             ->get();
         $claimedReservations->makeVisible('ip_address');
 
+        $this->recordSiteVisit($request);
+        $visitorStats = $this->getVisitorStats();
+
         // 8. Return dedicated admin blade view
         return view('admin', compact(
             'products',
@@ -362,7 +367,8 @@ class MerchController extends Controller
             'readyReservationsCount',
             'claimedReservationsCount',
             'salesVsStock',
-            'categoryStats'
+            'categoryStats',
+            'visitorStats'
         ));
     }
 
@@ -2780,6 +2786,7 @@ class MerchController extends Controller
             'active_ticket'        => $activeTicket,
             'open_tickets_count'   => $openTicketsCount,
             'activity_logs'        => $activityLogs,
+            'visitor_stats'        => $scope === 'admin' ? $this->getVisitorStats() : null,
             'metrics'              => [
                 'total_products'   => $products->count(),
                 'total_stock'      => $totalStockUnits,
@@ -3021,6 +3028,65 @@ class MerchController extends Controller
             'message' => 'Student ' . $student->name . ' is now approved and can place orders.',
             'student' => $student,
         ]);
+    }
+
+    protected function recordSiteVisit(Request $request): void
+    {
+        try {
+            $today = now('Asia/Manila')->toDateString();
+            $now = now();
+            $visitorHash = hash('sha256', (string) config('app.key') . '|' . ($request->ip() ?? '0.0.0.0') . '|' . substr((string) $request->userAgent(), 0, 120));
+
+            $updated = DB::table('site_visits')
+                ->where('visit_date', $today)
+                ->where('visitor_hash', $visitorHash)
+                ->update([
+                    'views_count'  => DB::raw('views_count + 1'),
+                    'last_seen_at' => $now,
+                    'updated_at'   => $now,
+                ]);
+
+            if ($updated === 0) {
+                DB::table('site_visits')->insertOrIgnore([
+                    'visit_date'   => $today,
+                    'visitor_hash' => $visitorHash,
+                    'views_count'  => 1,
+                    'last_seen_at' => $now,
+                    'created_at'   => $now,
+                    'updated_at'   => $now,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Non-blocking: never break page rendering if site_visits is unavailable.
+        }
+    }
+
+    protected function getVisitorStats(): array
+    {
+        try {
+            $nowPht = now('Asia/Manila');
+            $today = $nowPht->toDateString();
+            $weekStart = $nowPht->copy()->startOfWeek()->toDateString();
+            $monthStart = $nowPht->copy()->startOfMonth()->toDateString();
+            $yearStart = $nowPht->copy()->startOfYear()->toDateString();
+            $onlineCutoff = now()->subMinutes(5);
+
+            return [
+                'today'       => (int) DB::table('site_visits')->where('visit_date', $today)->count(),
+                'week'        => (int) DB::table('site_visits')->where('visit_date', '>=', $weekStart)->distinct()->count('visitor_hash'),
+                'month'       => (int) DB::table('site_visits')->where('visit_date', '>=', $monthStart)->distinct()->count('visitor_hash'),
+                'year'        => (int) DB::table('site_visits')->where('visit_date', '>=', $yearStart)->distinct()->count('visitor_hash'),
+                'total'       => (int) DB::table('site_visits')->distinct()->count('visitor_hash'),
+                'views_today' => (int) DB::table('site_visits')->where('visit_date', $today)->sum('views_count'),
+                'total_views' => (int) DB::table('site_visits')->sum('views_count'),
+                'online_now'  => (int) DB::table('site_visits')->where('last_seen_at', '>=', $onlineCutoff)->distinct()->count('visitor_hash'),
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'today' => 0, 'week' => 0, 'month' => 0, 'year' => 0,
+                'total' => 0, 'views_today' => 0, 'total_views' => 0, 'online_now' => 0,
+            ];
+        }
     }
 
     /**
