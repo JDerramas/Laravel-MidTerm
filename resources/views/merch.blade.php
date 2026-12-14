@@ -1720,14 +1720,14 @@
           <div class="checkout-summary p-4 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950/40 border border-slate-800 shadow-inner mb-3">
             <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-black text-sm">
-                  JD
+                <div id="pm-header-initials" class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-black text-sm">
+                  {{ $activeStudent['initials'] ?? 'IC' }}
                 </div>
                 <div>
                   <h4 class="text-xs font-black text-white uppercase tracking-wider" id="pm-header-order-title">ICS Merchandise Order</h4>
                   <p class="text-[10px] text-slate-400">
-                    Billed to <strong class="text-white" id="pm-header-billed-name">{{ $activeStudent['name'] ?? 'JILO DERRAMAS' }}</strong>, 
-                    <span class="text-blue-300 font-mono" id="pm-header-billed-email">{{ $activeStudent['email'] ?? ($activeStudent['student_id'] . '@student.npc.edu.ph') }}</span>
+                    Billed to <strong class="text-white" id="pm-header-billed-name">{{ $activeStudent['name'] ?? 'ICS Student' }}</strong>, 
+                    <span class="text-blue-300 font-mono" id="pm-header-billed-email">{{ $activeStudent['email'] ?? (($activeStudent['student_id'] ?? 'student') . '@student.npc.edu.ph') }}</span>
                   </p>
                 </div>
               </div>
@@ -1740,7 +1740,7 @@
             <!-- Breakdown Summary Rows -->
             <div class="pt-2.5 space-y-1.5 text-[11px]">
               <div class="flex items-center justify-between text-slate-300">
-                <span class="text-slate-400">ICS Apparel & Merch Reservation (<span id="pm-summary-student-name">{{ $activeStudent['name'] ?? 'JILO DERRAMAS' }}</span>)</span>
+                <span class="text-slate-400">ICS Apparel & Merch Reservation (<span id="pm-summary-student-name">{{ $activeStudent['name'] ?? 'ICS Student' }}</span>)</span>
                 <span class="font-mono font-semibold text-white" id="pm-breakdown-subtotal">₱0.00</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
@@ -2872,6 +2872,15 @@
         if (inYear) inYear.value = u.year_level || '2nd Year';
         const inContact = document.getElementById('chk-contact');
         if (inContact) inContact.value = u.contact || 'Verified Student';
+
+        const pmInit = document.getElementById('pm-header-initials');
+        if (pmInit) pmInit.textContent = u.initials || (u.name ? u.name.slice(0, 2).toUpperCase() : 'IC');
+        const pmBilledName = document.getElementById('pm-header-billed-name');
+        if (pmBilledName) pmBilledName.textContent = u.name || 'ICS Student';
+        const pmBilledEmail = document.getElementById('pm-header-billed-email');
+        if (pmBilledEmail) pmBilledEmail.textContent = u.email || `${u.student_id || 'student'}@student.npc.edu.ph`;
+        const pmSummaryName = document.getElementById('pm-summary-student-name');
+        if (pmSummaryName) pmSummaryName.textContent = u.name || 'ICS Student';
 
         const avatarBox = document.getElementById('chk-display-avatar');
         if (avatarBox) {
@@ -4376,6 +4385,18 @@
         const refresh = data => {if (data?.type === 'ICS_PAYMENT_SUCCESS' && data.token === this.sandboxToken) this.pollSandboxPaymentStatus();};
         window.addEventListener('message', event => {if (event.origin === window.location.origin) refresh(event.data);});
         if (typeof BroadcastChannel !== 'undefined') {this.paymentBroadcastChannel = new BroadcastChannel('ics_payment_channel'); this.paymentBroadcastChannel.onmessage = event => refresh(event.data);}
+        window.addEventListener('storage', event => {
+          if (event.key !== 'ics_payment_paid_token' || !event.newValue) return;
+          try {
+            const payload = JSON.parse(event.newValue);
+            if (payload?.token && payload.token === this.sandboxToken) this.pollSandboxPaymentStatus();
+          } catch (e) {}
+        });
+        const syncOnReturn = () => {
+          if (!document.hidden && this.sandboxToken && !this.isRealtimePaymentVerified) this.pollSandboxPaymentStatus();
+        };
+        window.addEventListener('focus', syncOnReturn);
+        document.addEventListener('visibilitychange', syncOnReturn);
       }
 
       handleVerifiedSandboxPayment(session, restoring = false) {
@@ -4527,6 +4548,9 @@
 
         const paymentRef = (document.getElementById('chk-gcash-ref')?.value || '').trim();
         document.getElementById('checkout-error')?.classList.add('hidden');
+        if (this.selectedPaymentMethod === 'Debit/Credit Card' && !this.isRealtimePaymentVerified && this.sandboxToken) {
+          await this.pollSandboxPaymentStatus();
+        }
         if (this.selectedPaymentMethod === 'Debit/Credit Card' && !this.isRealtimePaymentVerified) {this.showToast('Complete card payment in the portal before confirming your reservation.', 'warning'); return;}
 
         if (!this.isRealtimePaymentVerified && ['GCash Online', 'Maya Online'].includes(this.selectedPaymentMethod)) {

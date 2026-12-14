@@ -82,6 +82,11 @@ html { overflow-x: clip; }
 .wallet-footer { margin: 20px 0 0; text-align: center; color: var(--wallet-muted); font-size: 11px; line-height: 1.6; }
 .sandbox-card-box { margin: 4px 0 14px; padding: 14px; border: 1px solid var(--wallet-rule); border-radius: 14px; background: var(--wallet-soft); }
 .sandbox-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 12px; }
+.sandbox-card-head-right { display: flex; align-items: center; gap: 6px; }
+.sandbox-random-btn { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--wallet-rule); background: var(--wallet-paper); color: var(--wallet-ink); font-size: 10px; font-weight: 700; cursor: pointer; }
+.sandbox-random-btn:hover { border-color: var(--wallet-blue); color: var(--wallet-blue); }
+.sandbox-inline-error { margin: 12px 0 0 !important; }
+.sandbox-submit-btn { margin-top: 12px; }
 .sandbox-card-brand { padding: 3px 8px; border-radius: 999px; background: var(--wallet-blue-soft); color: var(--wallet-blue); font-size: 10px; font-weight: 700; }
 .sandbox-field { margin-bottom: 10px; }
 .sandbox-field label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--wallet-muted); }

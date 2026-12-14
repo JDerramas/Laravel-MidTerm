@@ -179,9 +179,16 @@ class PaymentSandboxController extends Controller
     protected function validateSandboxCard(Request $request): array
     {
         $holder = trim((string) $request->input('card_holder', ''));
-        $rawNumber = preg_replace('/[\s-]+/', '', (string) $request->input('card_number', '')) ?? '';
-        $expiry = trim((string) $request->input('card_expiry', ''));
-        $cvc = trim((string) $request->input('card_cvc', ''));
+        $rawNumber = preg_replace('/\D+/', '', (string) $request->input('card_number', '')) ?? '';
+        $expiryRaw = trim((string) $request->input('card_expiry', ''));
+        if (preg_match('/^(\d{1,2})\s*\/\s*(\d{2}|\d{4})$/', $expiryRaw, $em)) {
+            $expiry = str_pad($em[1], 2, '0', STR_PAD_LEFT).'/'.substr($em[2], -2);
+        } elseif (preg_match('/^(\d{2})(\d{2})$/', $expiryRaw, $em)) {
+            $expiry = $em[1].'/'.$em[2];
+        } else {
+            $expiry = $expiryRaw;
+        }
+        $cvc = preg_replace('/\D+/', '', (string) $request->input('card_cvc', '')) ?? '';
 
         if (mb_strlen($holder) < 2 || mb_strlen($holder) > 80) {
             throw ValidationException::withMessages(['card_holder' => 'Enter the cardholder name (at least 2 characters).']);
