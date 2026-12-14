@@ -18,6 +18,14 @@ class SystemUser extends Model
     ];
 
     /**
+     * Institutional emails provisioned directly as Active Admins on first sign-in / check
+     * if they do not yet have an explicit record in system_users.
+     */
+    public const DEFAULT_ADMIN_EMAILS = [
+        'ebula251056@navotaspolytechniccollege.edu.ph',
+    ];
+
+    /**
      * Student / Student Member roles never grant Admin Console access.
      */
     public function isAdminRole(): bool
@@ -45,12 +53,34 @@ class SystemUser extends Model
             if ($cleanCode !== '') {
                 $query->orWhereRaw('LOWER(TRIM(user_code)) = ?', [$cleanCode]);
             }
-        })->where('status', 'Active')->get();
+        })->get();
 
         foreach ($candidates as $candidate) {
-            if ($candidate->isAdminRole()) {
+            if ($candidate->status === 'Active' && $candidate->isAdminRole()) {
                 return $candidate;
             }
+        }
+
+        if ($candidates->isEmpty() && $cleanEmail !== '' && in_array($cleanEmail, self::DEFAULT_ADMIN_EMAILS, true)) {
+            $derivedCode = trim((string) $code);
+            if ($derivedCode === '' && preg_match('/(\d{4,})@/', $cleanEmail, $m)) {
+                $derivedCode = $m[1];
+            }
+            if ($derivedCode === '') {
+                $derivedCode = 'ADM-' . strtoupper(substr(md5($cleanEmail), 0, 6));
+            }
+            if (self::whereRaw('LOWER(TRIM(user_code)) = ?', [strtolower($derivedCode)])->exists()) {
+                $derivedCode = $derivedCode . '-' . strtoupper(substr(md5($cleanEmail), 0, 4));
+            }
+
+            return self::create([
+                'user_code'  => $derivedCode,
+                'name'       => 'E. Bula',
+                'email'      => $cleanEmail,
+                'role'       => 'Admin',
+                'department' => 'Associate in Information Systems (AIS)',
+                'status'     => 'Active',
+            ]);
         }
 
         return null;

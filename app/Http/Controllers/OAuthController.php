@@ -269,6 +269,12 @@ class OAuthController extends Controller
 
             // 3. Resolve the local moderation record. OnePass proves identity, not approval.
             $isAdmin = SystemUser::findActiveAdmin($email, $studentId);
+            if ($isAdmin && $name !== '' && $name !== 'Verified Student' && in_array($isAdmin->name, ['E. Bula', 'ICS Admin'], true)) {
+                $adminSync = ['name' => $name];
+                if (!empty($course)) $adminSync['department'] = $course;
+                if (!empty($avatar)) $adminSync['avatar'] = $avatar;
+                $isAdmin->update($adminSync);
+            }
 
             $existingStudent = Student::whereRaw('LOWER(TRIM(email)) = ?', [$email])
                 ->orWhere('student_id', $studentId)

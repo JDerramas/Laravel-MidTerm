@@ -306,4 +306,23 @@ class StudentCheckoutResolutionTest extends TestCase
         // Storefront no longer treats them as Admin (no Admin-Only summary strip).
         $this->withSession($memberSession)->get('/')->assertOk()->assertDontSee('store-admin-only-summary', false);
     }
+
+    public function test_default_admin_email_ebula_gets_direct_admin_access(): void
+    {
+        $session = [
+            'student_user' => [
+                'student_id' => '251056',
+                'name' => 'Ebula Admin',
+                'email' => 'ebula251056@navotaspolytechniccollege.edu.ph',
+                'onepass_authenticated' => true,
+            ],
+        ];
+
+        $this->withSession($session)->get('/admin')->assertOk();
+        $this->assertDatabaseHas('system_users', [
+            'email' => 'ebula251056@navotaspolytechniccollege.edu.ph',
+            'role' => 'Admin',
+            'status' => 'Active',
+        ]);
+    }
 }
