@@ -174,11 +174,7 @@ class MerchController extends Controller
         // Check if user's email or user_code is an Active Administrator/Officer (never Student/Student Member)
         $adminUser = SystemUser::findActiveAdmin($userEmail, $userCode);
 
-        if (!$userEmail && !$userCode) {
-            return redirect()->route('oauth.login', ['intended' => 'admin']);
-        }
-
-        if (!$adminUser) {
+        if ((!$userEmail && !$userCode) || !$adminUser) {
             $request->session()->forget([
                 'admin_authorized',
                 'admin_authorized_id',
