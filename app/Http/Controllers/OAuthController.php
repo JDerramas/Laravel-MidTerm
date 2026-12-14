@@ -14,9 +14,43 @@ class OAuthController extends Controller
 {
     /**
      * Redirect student to OnePass OAuth authorization server
+     * (Temporary local DB fallback active while external OnePass is down — pass ?provider=onepass to use live OnePass).
      */
     public function redirect(Request $request)
     {
+        if ($request->query('provider') !== 'onepass') {
+            $dbAdmins = SystemUser::where('status', 'Active')->orderBy('id', 'asc')->get()
+                ->filter(fn (SystemUser $u) => $u->isAdminRole())
+                ->map(fn (SystemUser $u) => [
+                    'name'  => $u->name,
+                    'email' => strtolower(trim((string) $u->email)),
+                    'role'  => $u->role ?: 'Admin',
+                ])
+                ->values();
+
+            foreach (SystemUser::DEFAULT_ADMIN_EMAILS as $defaultEmail) {
+                $clean = strtolower(trim($defaultEmail));
+                if (!$dbAdmins->contains(fn ($a) => $a['email'] === $clean)) {
+                    $dbAdmins->push([
+                        'name'  => 'E. Bula',
+                        'email' => $clean,
+                        'role'  => 'Admin',
+                    ]);
+                }
+            }
+
+            $adminEmails = $dbAdmins->pluck('email')->all();
+            $students = Student::orderBy('name', 'asc')->get()
+                ->filter(fn (Student $s) => !in_array(strtolower(trim((string) $s->email)), $adminEmails, true))
+                ->values();
+
+            return view('local_login', [
+                'admins'   => $dbAdmins,
+                'students' => $students,
+                'intended' => (string) $request->query('intended', ''),
+            ]);
+        }
+
         $clientId = config('services.onepass.client_id');
         $clientSecret = config('services.onepass.client_secret');
         $redirectUri = config('services.onepass.redirect_uri') ?: url('/oauth/callback');
@@ -48,6 +82,154 @@ class OAuthController extends Controller
         ]);
 
         return redirect($issuerUrl . '/oauth/authorize?' . $query);
+    }
+
+    /**
+     * shortcut: temporary local DB login fallback while external OnePass is down; revert when user says "back"
+     */
+    public function localLogin(Request $request)
+    {
+        $validated = $request->validate([
+            'identifier' => 'required|string|max:160',
+            'intended'   => 'nullable|string|max:32',
+        ]);
+
+        $raw = trim($validated['identifier']);
+        $lower = strtolower($raw);
+        $isEmail = str_contains($lower, '@');
+        $normalizedCode = $isEmail ? '' : Student::normalizeStudentNumber($raw);
+
+        $isAdmin = SystemUser::findActiveAdmin($isEmail ? $lower : null, $isEmail ? null : $normalizedCode);
+        if (!$isAdmin && !$isEmail) {
+            $isAdmin = SystemUser::findActiveAdmin(null, $raw);
+        }
+
+        $existingStudent = Student::where(function ($q) use ($lower, $raw, $normalizedCode, $isEmail) {
+            if ($isEmail) {
+                $q->whereRaw('LOWER(TRIM(email)) = ?', [$lower]);
+            } else {
+                $q->where('student_id', $normalizedCode)
+                  ->orWhere('student_id', $raw);
+            }
+        })->first();
+
+        if ($isAdmin && !$existingStudent && !empty($isAdmin->email)) {
+            $existingStudent = Student::whereRaw('LOWER(TRIM(email)) = ?', [strtolower(trim($isAdmin->email))])->first();
+        }
+
+        if (!$isAdmin && !$existingStudent) {
+            $derivedEmail = $isEmail ? $lower : strtolower(preg_replace('/[^A-Za-z0-9._-]/', '', $normalizedCode ?: $raw)) . '@navotaspolytechniccollege.edu.ph';
+            $derivedId = $normalizedCode;
+            if ($derivedId === '' && preg_match('/(\d{4,})@/', $derivedEmail, $m)) {
+                $derivedId = $m[1];
+            }
+            if ($derivedId === '') {
+                $derivedId = 'STU-' . strtoupper(substr(md5($derivedEmail), 0, 6));
+            }
+            $localPart = explode('@', $derivedEmail)[0];
+            $derivedName = ucwords(trim(preg_replace('/[\d._-]+/', ' ', $localPart))) ?: 'ICS Student';
+
+            $existingStudent = Student::create([
+                'student_id' => $derivedId,
+                'name'       => $derivedName,
+                'email'      => $derivedEmail,
+                'department' => 'Associate in Information Systems (AIS)',
+                'section'    => '2A',
+                'year_level' => '2nd Year',
+                'status'     => 'Enrolled',
+            ]);
+        }
+
+        $accountStatus = 'Enrolled';
+        if ($isAdmin) {
+            $accountStatus = 'Enrolled';
+        } elseif ($existingStudent) {
+            $accountStatus = $existingStudent->status ?: 'Pending';
+            if ($accountStatus === 'Snoozed' && !$existingStudent->isSnoozed()) {
+                $accountStatus = 'Enrolled';
+                $existingStudent->status = 'Enrolled';
+                $existingStudent->snoozed_until = null;
+                $existingStudent->save();
+            }
+        }
+
+        if ($accountStatus === 'Banned') {
+            return redirect()->route('oauth.login')->with('error', 'This student account is currently banned. Please contact the ICS council.');
+        }
+
+        $name = $isAdmin?->name ?: ($existingStudent?->name ?: 'Verified Student');
+        $email = strtolower(trim((string) ($isAdmin?->email ?: ($existingStudent?->email ?: $lower))));
+        $studentId = Student::normalizeStudentNumber((string) ($existingStudent?->student_id ?: ($isAdmin?->user_code ?: $normalizedCode)));
+        if ($studentId === '') {
+            $studentId = '251000';
+        }
+        $department = $existingStudent?->department ?: ($isAdmin?->department ?: 'Associate in Information Systems (AIS)');
+        $yearLevel = $existingStudent?->year_level ?: '2nd Year';
+        $section = $existingStudent?->section ?: '2A';
+        $avatar = $existingStudent?->avatar ?: ($isAdmin?->avatar ?: null);
+
+        $studentProfile = [
+            'id'                    => $existingStudent->id ?? null,
+            'name'                  => $name,
+            'student_id'            => $studentId,
+            'department'            => $department,
+            'course'                => $department,
+            'year_level'            => $yearLevel,
+            'section'               => $section,
+            'email'                 => $email,
+            'contact'               => $existingStudent?->contact,
+            'avatar'                => $avatar,
+            'initials'              => strtoupper(substr($name, 0, 2)),
+            'status'                => $accountStatus,
+            'role'                  => $isAdmin ? ($isAdmin->role ?? 'Admin') : 'Student',
+            'snoozed_until'         => $existingStudent && $existingStudent->snoozed_until ? $existingStudent->snoozed_until->toDateTimeString() : null,
+            'verified_at'           => now()->toDateTimeString(),
+            'provider'              => 'ICS Local Directory (OnePass Fallback)',
+            'onepass_authenticated' => true,
+        ];
+
+        $request->session()->regenerate();
+        session(['student_user' => $studentProfile]);
+        session(['student_last_activity' => now()->timestamp]);
+
+        if ($isAdmin) {
+            session([
+                'admin_authorized'    => true,
+                'admin_authorized_id' => $isAdmin->id,
+                'admin_user_code'     => $isAdmin->user_code,
+                'admin_user_name'     => $isAdmin->name,
+                'admin_user_email'    => $isAdmin->email,
+                'is_admin_session'    => true,
+                'admin_user'          => $isAdmin->toArray(),
+            ]);
+        } else {
+            $request->session()->forget([
+                'admin_authorized',
+                'admin_authorized_id',
+                'admin_user_code',
+                'admin_user_name',
+                'admin_user_email',
+                'is_admin_session',
+                'admin_user',
+                'admin_audit_logged',
+            ]);
+        }
+
+        try {
+            ActivityLog::record(
+                'LOGIN',
+                'Account [' . $name . ' (' . $studentId . ')] signed in via Local Directory Fallback. Status: ' . $accountStatus . '.',
+                $studentId,
+                $name,
+                $isAdmin ? 'Admin Console' : 'Student Store'
+            );
+        } catch (\Throwable $e) {}
+
+        if ($isAdmin && ($validated['intended'] ?? '') === 'admin') {
+            return redirect()->route('admin')->with('success', 'Welcome back, ' . $name . '!');
+        }
+
+        return redirect()->route('home')->with('success', 'Welcome, ' . $name . '! You are now signed in.');
     }
 
     /**

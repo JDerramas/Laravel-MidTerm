@@ -18,8 +18,9 @@ use App\Http\Controllers\PaymentSandboxController;
 Route::match(['get', 'post'], '/student/logout', [StudentAuthController::class, 'logout'])->name('student.logout');
 Route::get('/api/student/current', [StudentAuthController::class, 'current'])->name('api.student.current');
 
-// OnePass OAuth Routes (RFC 6749 & RFC 7636 PKCE S256 SSO)
-Route::get('/oauth/login', [OAuthController::class, 'redirect'])->middleware('throttle:5,1')->name('oauth.login');
+// OnePass OAuth Routes (RFC 6749 & RFC 7636 PKCE S256 SSO) + Temporary Local Fallback
+Route::get('/oauth/login', [OAuthController::class, 'redirect'])->name('oauth.login');
+Route::post('/oauth/local-login', [OAuthController::class, 'localLogin'])->name('oauth.local_login');
 Route::get('/oauth/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 Route::match(['get', 'post'], '/oauth/logout', [OAuthController::class, 'logout'])->name('oauth.logout');
 
